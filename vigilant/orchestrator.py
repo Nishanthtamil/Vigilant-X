@@ -18,6 +18,9 @@ from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
+from vigilant.exceptions import CPGUnavailableError, CPGBuildError
+from vigilant.preflight import run_preflight
+from vigilant.models import AnalysisQuality
 from vigilant.config import CodeLaw, get_settings
 from vigilant.ingestion.cpg_builder import CPGBuilder
 from vigilant.ingestion.intent_parser import IntentParser
@@ -26,7 +29,7 @@ from vigilant.analysis.concolic_engine import ConcolicEngine
 from vigilant.communication.pr_commenter import PRCommenter
 from vigilant.communication.reviewer import Reviewer
 from vigilant.llm_client import LLMClient
-from vigilant.models import AgentState, PRContext, VulnerabilityStatus
+from vigilant.models import AgentState, PRContext, VulnerabilityStatus, CPGSummary
 from vigilant.validation.poc_generator import PoCGenerator
 from vigilant.validation.sandbox_runner import SandboxRunner
 
@@ -57,6 +60,30 @@ class _RateLimiter:
 _LLM_RATE_LIMITER = _RateLimiter(rps=0.15)  # 9 RPM sustained - extremely safe for 90k TPM budget
 
 
+def _get_caller_depth_score(file_path: str) -> float:
+    """
+    Query Neo4j for how many distinct files call into this file.
+    Returns a bonus score capped at 5.0.
+    Returns 0.0 if Neo4j is unavailable (non-fatal).
+    """
+    try:
+        from vigilant.ingestion.cpg_builder import get_driver
+        with get_driver().session() as s:
+            result = s.run(
+                """
+                MATCH (:CPGNode {file_path: $fp})
+                      <-[:CALL*1..3]-(caller:CPGNode)
+                WHERE caller.file_path <> $fp
+                RETURN count(DISTINCT caller.file_path) AS cnt
+                """,
+                fp=file_path,
+            )
+            rec = result.single()
+            count = rec["cnt"] if rec else 0
+            return min(count * 0.15, 5.0)
+    except Exception:
+        return 0.0
+
 class DeepScanBudget:
     """
     Controls Deep Scan concurrency and total file budget per PR run.
@@ -80,17 +107,26 @@ class DeepScanBudget:
         def _score(arg: tuple) -> float:
             f_rel, f_path, rules = arg
             score = 0.0
-            # In-PR files are highest priority
+
             if f_rel in changed_set:
                 score += 10.0
-            # File extension signals — compiled languages > scripts
+
+            # Call-depth score: files depended upon by many others are
+            # higher priority because a vulnerability there has wider impact
+            score += _get_caller_depth_score(f_rel)
+
             ext = Path(f_rel).suffix
-            if ext in (".cpp", ".cc", ".c"):
-                score += 3.0
-            elif ext in (".py", ".ts", ".js"):
-                score += 2.0
-            # More critical rules = more likely to find something
-            critical_count = sum(1 for r in rules if r.severity.value == "CRITICAL")
+            score += {
+                ".cpp": 3.0, ".cc": 3.0, ".c": 3.0,
+                ".java": 2.5,
+                ".py": 2.0, ".ts": 2.0, ".js": 2.0,
+                ".go": 1.5, ".rb": 1.5,
+                ".rs": 1.0,
+            }.get(ext, 0.5)
+
+            critical_count = sum(
+                1 for r in rules if r.severity.value == "CRITICAL"
+            )
             score += critical_count * 0.5
             return score
 
@@ -158,7 +194,36 @@ def node_ingest(state: dict[str, Any]) -> dict[str, Any]:
         )
         agent.cpg_summary = cpg_summary
         logger.info("[Ingestion] CPG: %s", cpg_summary.model_dump())
+
+    except CPGUnavailableError as e:
+        agent.cpg_summary = CPGSummary(
+            ingestion_mode="unavailable",
+            cpg_tier="unavailable",
+            nodes_created=0,
+            edges_created=0,
+        )
+        agent.errors.append(f"CPG_UNAVAILABLE: {e}")
+        logger.warning(
+            "[Ingestion] No CPG backend — graph analysis disabled. "
+            "Deep Scan will provide ~55%% coverage."
+        )
+
+    except CPGBuildError as e:
+        agent.cpg_summary = CPGSummary(
+            ingestion_mode=f"failed_{e.tier}",
+            cpg_tier="unavailable",
+            nodes_created=0,
+        )
+        agent.errors.append(f"CPG_BUILD_FAILED ({e.tier}): {e.reason}")
+        if e.stderr:
+            logger.error("[Ingestion] CPG stderr: %s", e.stderr[-500:])
+
     except Exception as e:
+        agent.cpg_summary = CPGSummary(
+            ingestion_mode="failed_unknown",
+            cpg_tier="unavailable",
+            nodes_created=0,
+        )
         agent.errors.append(f"CPG build error: {e}")
         logger.error("[Ingestion] CPG error: %s", e)
 
@@ -181,21 +246,48 @@ def node_analyze(state: dict[str, Any]) -> dict[str, Any]:
     ctx = agent.pr_context
     repo_path = Path(ctx.repo_path) if ctx else None
 
-    try:
-        # ── Phase 1: Graph-based taint analysis ─────────────────────────────
-        logger.info("[Analysis] Running taint tracker")
-        code_law = CodeLaw(repo_path=repo_path)
-        tracker = TaintTracker(code_law=code_law, repo_path=repo_path)
-        paths = tracker.find_taint_paths(
-            pr_intent=agent.pr_intent,
-            changed_files=ctx.changed_files if ctx else None
+    cpg_available = (
+        agent.cpg_summary is not None
+        and agent.cpg_summary.ingestion_mode not in (
+            "unavailable", "failed_joern", "failed_clang",
+            "failed_unknown",
         )
-        logger.info("[Analysis] Found %d taint paths", len(paths))
+        and agent.cpg_summary.nodes_created > 0
+    )
 
-        logger.info("[Analysis] Running concolic engine")
-        engine = ConcolicEngine()
-        graph_vulns = engine.analyze(paths)
+    if not cpg_available:
+        logger.info(
+            "[Analysis] CPG unavailable (mode=%s, nodes=%d) — "
+            "skipping graph analysis, running deep scan only",
+            agent.cpg_summary.ingestion_mode
+            if agent.cpg_summary else "none",
+            agent.cpg_summary.nodes_created
+            if agent.cpg_summary else 0,
+        )
 
+    code_law = CodeLaw(repo_path=repo_path)
+    engine = ConcolicEngine()
+    graph_vulns = []
+    paths = []
+
+    if cpg_available:
+        try:
+            # ── Phase 1: Graph-based taint analysis ─────────────────────────────
+            logger.info("[Analysis] Running taint tracker")
+            tracker = TaintTracker(code_law=code_law, repo_path=repo_path)
+            paths = tracker.find_taint_paths(
+                pr_intent=agent.pr_intent,
+                changed_files=ctx.changed_files if ctx else None
+            )
+            logger.info("[Analysis] Found %d taint paths", len(paths))
+
+            logger.info("[Analysis] Running concolic engine")
+            graph_vulns = engine.analyze(paths)
+        except Exception as e:
+            agent.errors.append(f"Graph analysis error: {e}")
+            logger.error("[Analysis] Graph analysis failed: %s", e)
+
+    try:
         # ── Phase 2: LLM Deep Scan — ALWAYS runs, independent of Phase 1 ───
         # Phase 1 finds cross-file flow. Phase 2 finds local patterns.
         # Both are needed. Neither is a fallback for the other.
@@ -382,47 +474,57 @@ def node_validate(state: dict[str, Any]) -> dict[str, Any]:
                 result = sandbox_inst.run(vuln, poc)
                 agent.sandbox_results[vuln.vuln_id] = result
 
-                if not result.passed and not result.compilation_error:
-                    # Confirmed crash — upgrade to SANDBOX_VERIFIED
-                    vuln = vuln.model_copy(update={"status": VulnerabilityStatus.SANDBOX_VERIFIED})
-                    logger.info("[Validation] Sandbox CRASH confirmed: %s", result.crash_type)
+                sandbox_actually_ran = (
+                    result.compilation_error != "SANDBOX_UNAVAILABLE"
+                )
 
-                elif result.passed:
-                    # Sandbox passed.
+                if not result.passed and not result.compilation_error:
+                    vuln = vuln.model_copy(
+                        update={"status": VulnerabilityStatus.SANDBOX_VERIFIED}
+                    )
+                    logger.info(
+                        "[Validation] Sandbox CRASH confirmed: %s",
+                        result.crash_type,
+                    )
+
+                elif result.passed and sandbox_actually_ran:
                     ran_correct_sanitizer = not (
                         getattr(vuln, "requires_msan", False)
                         and sanitizer_type not in ("memory",)
                     )
                     if ran_correct_sanitizer:
-                        old_status = vuln.status
-                        # If sandbox passed with correct sanitizer, it's a false positive or not exploitable.
-                        # Downgrade to WARNING (to distinguish from Verified)
-                        vuln = vuln.model_copy(update={"status": VulnerabilityStatus.WARNING})
+                        vuln = vuln.model_copy(
+                            update={"status": VulnerabilityStatus.WARNING}
+                        )
                         logger.info(
-                            "[Validation] Sandbox PASSED with correct sanitizer. "
-                            "Downgrading %s: %s → WARNING",
-                            vuln.vuln_id[:8], old_status,
+                            "[Validation] Sandbox PASSED correct sanitizer — "
+                            "downgrading %s -> WARNING", vuln.vuln_id[:8],
                         )
                     else:
-                        # Wrong sanitizer for this vuln class — preserve PROVEN
                         logger.info(
-                            "[Validation] Sandbox PASSED but wrong sanitizer (%s) "
-                            "for MSan-class vuln %s — preserving %s status",
+                            "[Validation] Sandbox PASSED but wrong sanitizer "
+                            "(%s) for MSan-class vuln %s — preserving %s",
                             sanitizer_type, vuln.vuln_id[:8], vuln.status,
                         )
-                elif result.compilation_error:
-                    # PoC couldn't compile — infrastructure issue, not proof of safety.
-                    # Keep as is or downgrade PROVEN to LIKELY.
+
+                elif not sandbox_actually_ran:
+                    logger.info(
+                        "[Validation] Sandbox unavailable for %s — "
+                        "preserving status %s",
+                        vuln.vuln_id[:8], vuln.status,
+                    )
+
+                elif (result.compilation_error
+                      and result.compilation_error != "SANDBOX_UNAVAILABLE"):
                     if vuln.status == VulnerabilityStatus.PROVEN:
-                        vuln = vuln.model_copy(update={"status": VulnerabilityStatus.LIKELY})
+                        vuln = vuln.model_copy(
+                            update={"status": VulnerabilityStatus.LIKELY}
+                        )
                         logger.info(
                             "[Validation] PoC compile error for %s — "
-                            "downgrading PROVEN → LIKELY (infrastructure issue)",
+                            "downgrading PROVEN -> LIKELY",
                             vuln.vuln_id[:8],
                         )
-                    else:
-                        # already LIKELY or similar
-                        pass
             else:
                 logger.info("[Validation] dry-run: skipping sandbox for %s", vuln.vuln_id[:8])
 
@@ -462,6 +564,7 @@ def node_communicate(state: dict[str, Any]) -> dict[str, Any]:
             repo_path=repo_path,
             pr_intent=agent.pr_intent,
             changed_files=ctx.changed_files,
+            analysis_quality=agent.analysis_quality,
         )
 
         commenter = PRCommenter()
@@ -472,7 +575,7 @@ def node_communicate(state: dict[str, Any]) -> dict[str, Any]:
         # Write SARIF output
         from vigilant.communication.sarif_writer import write_sarif
         sarif_out = Path(ctx.repo_path) / "vigilant-results.sarif"
-        write_sarif(agent, sarif_out)
+        write_sarif(agent, sarif_out, repo_root=ctx.repo_path)
         logger.info("[Communication] SARIF written to %s", sarif_out)
 
     except Exception as e:
@@ -532,6 +635,10 @@ def run_review(
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
+    from vigilant.preflight import run_preflight
+    from vigilant.models import AnalysisQuality
+    preflight = run_preflight(repo_path=Path(repo_path))
+
     initial_state = AgentState(
         pr_context=PRContext(
             repo_path=repo_path,
@@ -542,6 +649,13 @@ def run_review(
             pr_title=pr_title,
             pr_body=pr_body,
             github_repo=github_repo,
+        ),
+        analysis_quality=AnalysisQuality(
+            cpg_tier=preflight.cpg_tier,
+            neo4j_available=preflight.neo4j_available,
+            sandbox_available=preflight.sandbox_available,
+            z3_available=preflight.z3_available,
+            coverage_estimate=preflight.coverage_estimate,
         ),
         dry_run=dry_run,
     ).model_dump()

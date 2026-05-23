@@ -38,13 +38,44 @@ class LLMClient:
     def __init__(self, provider: LLMProvider | None = None) -> None:
         settings = get_settings()
         self.settings = settings
-        
-        # ABSOLUTE FORCE for benchmark
-        self.provider = LLMProvider.GROQ
-        logger.info("LLMClient: !!! ABSOLUTE FORCE GROQ !!!")
-            
+
+        # Provider resolution order:
+        # 1. Explicit constructor argument (used in tests / direct instantiation)
+        # 2. LLM_PROVIDER environment variable / .env setting
+        # 3. Auto-detect: use whichever provider has a key configured
+        if provider is not None:
+            self.provider = provider
+        elif settings.llm_provider:
+            self.provider = settings.llm_provider
+        else:
+            # Auto-detect based on available keys
+            if settings.groq_api_key or settings.groq_api_keys:
+                self.provider = LLMProvider.GROQ
+            elif settings.anthropic_api_key:
+                self.provider = LLMProvider.ANTHROPIC
+            elif settings.openai_api_key:
+                self.provider = LLMProvider.OPENAI
+            else:
+                # Default to Groq — will fail with a clear error at init time
+                self.provider = LLMProvider.GROQ
+
+        logger.info(
+            "LLMClient: provider=%s model=%s",
+            self.provider.value,
+            self._get_model_name(),
+        )
         self._client: Any = None
         self._init_client()
+
+    def _get_model_name(self) -> str:
+        """Return the configured model name for the active provider."""
+        if self.provider == LLMProvider.GROQ:
+            return self.settings.groq_model
+        elif self.provider == LLMProvider.OPENAI:
+            return self.settings.openai_model
+        elif self.provider == LLMProvider.ANTHROPIC:
+            return self.settings.anthropic_model
+        return "unknown"
 
     # ── Provider initialization ───────────────────────────────────────────────
 

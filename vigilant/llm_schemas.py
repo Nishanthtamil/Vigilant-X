@@ -12,10 +12,16 @@ class APISurfaceLLMResponse(BaseModel):
 
 class DeepScanFinding(BaseModel):
     rule_id: str
-    severity: str  # "CRITICAL" | "ADVISORY"
+    severity: str                   # "CRITICAL" | "ADVISORY"
     line_number: int = 0
+    line_range_start: int = 0       # start of vulnerable block
+    line_range_end: int = 0         # end of vulnerable block
+    vulnerable_code: str = ""       # exact vulnerable snippet verbatim
     explanation: str = ""
     verified_fix: str = ""
+    taint_source: str = ""          # where untrusted data enters
+    taint_sink: str = ""            # what dangerous operation it reaches
+    requires_user_input: bool = True  # exploitable from outside?
 
 class DeepScanLLMResponse(BaseModel):
     findings: list[DeepScanFinding] = []

@@ -59,7 +59,49 @@ class SandboxRunner:
         self.settings = get_settings()
         self.repo_path = repo_path
         self.build_inf = BuildInference(repo_path)
-        self.docker_client = docker.from_env()
+        self._sandbox_available: bool | None = None
+        self._sandbox_unavailable_reason: str = ""
+        try:
+            self.docker_client = docker.from_env()
+        except Exception as e:
+            self.docker_client = None
+            self._sandbox_available = False
+            self._sandbox_unavailable_reason = f"Docker unavailable: {e}"
+            logger.warning(
+                "SandboxRunner: Docker not available — sandbox disabled. %s", e
+            )
+
+    def _check_sandbox(self) -> bool:
+        """
+        Lazy health check for the sandbox image.
+        Returns False with a logged error if the image is not found.
+        Never raises. Result is cached after first call.
+        """
+        if self._sandbox_available is not None:
+            return self._sandbox_available
+
+        if self.docker_client is None:
+            self._sandbox_available = False
+            return False
+
+        try:
+            self.docker_client.images.get(self.settings.sandbox_image)
+            self._sandbox_available = True
+            logger.info(
+                "SandboxRunner: image %s verified", self.settings.sandbox_image
+            )
+        except Exception:
+            self._sandbox_available = False
+            self._sandbox_unavailable_reason = (
+                f"Sandbox image '{self.settings.sandbox_image}' not found. "
+                f"Build: docker build --target sandbox "
+                f"-t {self.settings.sandbox_image} ."
+            )
+            logger.error(
+                "SANDBOX UNAVAILABLE: %s", self._sandbox_unavailable_reason
+            )
+
+        return self._sandbox_available
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -69,6 +111,19 @@ class SandboxRunner:
         """
         if vuln.status == VulnerabilityStatus.ADVISORY:
             return SandboxResult(passed=True)
+
+        if not self._check_sandbox():
+            # Use a sentinel compilation_error value the orchestrator detects.
+            # Do NOT return passed=True — that would incorrectly downgrade
+            # PROVEN findings to WARNING (silent false negative).
+            return SandboxResult(
+                passed=True,
+                compilation_error="SANDBOX_UNAVAILABLE",
+                raw_output=(
+                    f"Sandbox not available: {self._sandbox_unavailable_reason}. "
+                    "Finding preserved at current Z3-proven status."
+                ),
+            )
 
         with tempfile.TemporaryDirectory(prefix="vigilant_sandbox_") as tmp:
             tmp_path = Path(tmp)

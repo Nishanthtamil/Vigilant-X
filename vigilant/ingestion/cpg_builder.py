@@ -126,14 +126,21 @@ def hash_file(path: Path) -> str:
 
 def _run_joern(repo_path: Path, files: list[str] | None = None) -> dict[str, Any]:
     """
-    Invoke Joern to generate a CPG for the given repo (or subset of files).
+    Invoke Joern to generate a CPG for the given repo or subset of files.
 
-    Returns a dict representing the CPG JSON produced by Joern's export.
-    Three-tier fallback: Joern → clang-tidy → regex stub.
+    Two-tier fallback: Joern -> clang-tidy.
+    The regex stub has been removed. If neither tool is available,
+    CPGUnavailableError is raised so the orchestrator can activate
+    Deep Scan only mode with honest user-visible degradation.
+
+    Raises:
+        CPGBuildError: Joern or clang-tidy is present but failed.
+        CPGUnavailableError: Neither tool is available on PATH.
     """
+    from vigilant.exceptions import CPGBuildError, CPGUnavailableError
+
     joern_bin = _find_joern()
     if joern_bin is not None:
-        # Tier 1: full Joern analysis
         with tempfile.TemporaryDirectory(prefix="joern_export_") as tmp:
             output_path = Path(tmp) / "cpg_export.json"
             cmd = [
@@ -146,24 +153,37 @@ def _run_joern(repo_path: Path, files: list[str] | None = None) -> dict[str, Any
                 cmd += ["--param", f"files={','.join(files)}"]
 
             logger.info("Running Joern: %s", " ".join(cmd))
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+            result = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=600
+            )
             if result.returncode == 0 and output_path.exists():
-                return json.loads(output_path.read_text())
-            logger.error("Joern failed: %s", result.stderr)
+                try:
+                    return json.loads(output_path.read_text())
+                except json.JSONDecodeError as e:
+                    raise CPGBuildError(
+                        tier="joern",
+                        reason=f"Joern output is not valid JSON: {e}",
+                        stderr=result.stderr[-2000:],
+                        recoverable=True,
+                    )
+            raise CPGBuildError(
+                tier="joern",
+                reason=f"Joern exited with code {result.returncode}",
+                stderr=result.stderr[-2000:],
+                recoverable=True,
+            )
 
-    # Tier 2: clang-tidy (AST-based, handles templates/macros/RAII)
+    # Tier 2: clang-tidy — C/C++ only, AST-based
     clang_result = _clang_tidy_cpg(repo_path, files)
     if clang_result is not None:
-        logger.info("Using clang-tidy CPG (Joern unavailable)")
+        logger.info(
+            "CPG: Using clang-tidy (Joern unavailable). "
+            "Coverage ~50%% of Joern. Templates/macros/cross-TU flows may be missed."
+        )
         return clang_result
 
-    # Tier 3: regex stub (last resort)
-    logger.warning(
-        "Joern AND clang-tidy unavailable — using regex stub CPG. "
-        "Install Joern for production-grade analysis, or clang-tidy for improved coverage. "
-        "Macro-hidden sinks, RAII patterns, and template vulnerabilities will be missed."
-    )
-    return _stub_cpg(repo_path, files)
+    # Neither tool available — fail loudly, never silently degrade
+    raise CPGUnavailableError()
 
 
 def _find_joern() -> str | None:
@@ -312,178 +332,6 @@ def _clang_check_to_sink(check: str, msg: str) -> str | None:
     return None
 
 
-def _stub_cpg(repo_path: Path, files: list[str] | None) -> dict[str, Any]:
-    """
-    Regex-based CPG stub used when Joern is unavailable.
-    All file_path values are emitted as repo-relative POSIX strings to match
-    the format used by changed_files throughout the pipeline.
-    """
-    import re
-
-    SOURCES = {
-        "argv", "scanf", "fgets", "read", "fread", "recv", "gets",
-        "getenv", "SysAllocString", "SysAllocStringLen",
-        # Juliet helper patterns
-        "getData", "getInput", "helperBad",
-    }
-    SINKS = {
-        "memcpy", "strcpy", "strcat", "sprintf", "vsprintf",
-        "free", "memset", "memmove", "strncpy", "system", "delete",
-        "SysFreeString", "CopyTo", "Attach", "Detach",
-    }
-
-    target_files = files or [
-        str(p) for ext in ("*.cpp", "*.cc", "*.c", "*.h")
-        for p in repo_path.rglob(ext)
-    ]
-
-    nodes: list[dict] = []
-    edges: list[dict] = []
-    func_name_to_id: dict[str, str] = {}
-    file_parse_cache: dict[str, tuple[str, list]] = {}
-
-    def _rel(path_obj: Path) -> str:
-        """Always return a repo-relative POSIX string."""
-        try:
-            return path_obj.relative_to(repo_path).as_posix()
-        except ValueError:
-            return path_obj.as_posix()
-
-    FUNC_RE = re.compile(
-        r"(?:template\s*<[^>]+>\s*)?"
-        r"(?:\w[\w\s\*&<>]+\s+)"
-        r"(?P<name>\w+)"
-        r"\s*\([^)]*\)"
-        r"(?:\s*const)?(?:\s*override)?(?:\s*noexcept)?"
-        r"\s*\{",
-        re.MULTILINE,
-    )
-
-    # Pass 1: find all functions
-    for fpath in target_files:
-        p = Path(fpath)
-        if not p.exists():
-            continue
-        src_text = p.read_text(errors="replace")
-        rel = _rel(p)
-        matches = []
-
-        for match in FUNC_RE.finditer(src_text):
-            line_start = src_text[: match.start()].count("\n") + 1
-            body_start = match.end() - 1
-            body_text = src_text[body_start:]
-            depth, end_idx = 0, len(body_text) - 1
-            for i, ch in enumerate(body_text):
-                if ch == "{":
-                    depth += 1
-                elif ch == "}":
-                    depth -= 1
-                    if depth == 0:
-                        end_idx = i
-                        break
-            body = body_text[: end_idx + 1]
-            line_end = line_start + body.count("\n")
-
-            func_id = str(uuid.uuid4())
-            fname = match.group("name")
-            func_name_to_id[fname] = func_id
-            nodes.append({
-                "node_id": func_id,
-                "file_path": rel,          # <-- repo-relative POSIX
-                "function_name": fname,
-                "line_start": line_start,
-                "line_end": line_end,
-                "node_type": "AST_FUNC",
-                "code": (match.group(0) + body)[:2000],
-            })
-            matches.append((match, fname, func_id, body, line_start))
-        file_parse_cache[fpath] = (src_text, matches)
-
-    # Pass 2: find sources, sinks, internal calls
-    for fpath in target_files:
-        if fpath not in file_parse_cache:
-            continue
-        src_text, matches = file_parse_cache[fpath]
-        p = Path(fpath)
-        rel = _rel(p)
-
-        for match, fname, func_id, body, line_start in matches:
-            # argv access
-            for m in re.finditer(r"\bargv\[\d+\]", body):
-                cid = str(uuid.uuid4())
-                cline = line_start + body[: m.start()].count("\n")
-                nodes.append({
-                    "node_id": cid,
-                    "file_path": rel,      # <-- repo-relative POSIX
-                    "function_name": "argv",
-                    "line_start": cline,
-                    "line_end": cline,
-                    "node_type": "CALL_SOURCE",
-                    "code": m.group(0),
-                })
-                edges.append({"src": cid, "dst": func_id, "type": "CALL"})
-
-            # Juliet-style: detect calls to functions containing 'source', 'input', 'bad'
-            # that appear to read external data
-            JULIET_SOURCE_RE = re.compile(
-                r'\b(\w*(?:source|getData|getInput|helperBad)\w*)\s*\(',
-                re.IGNORECASE
-            )
-            for m in JULIET_SOURCE_RE.finditer(body):
-                cname = m.group(1)
-                if cname == fname:  # skip recursive self-calls
-                    continue
-                cid = str(uuid.uuid4())
-                cline = line_start + body[:m.start()].count("\n")
-                nodes.append({
-                    "node_id": cid,
-                    "file_path": rel,
-                    "function_name": cname,
-                    "line_start": cline,
-                    "line_end": cline,
-                    "node_type": "CALL_SOURCE",
-                    "code": m.group(0),
-                })
-                edges.append({"src": cid, "dst": func_id, "type": "CALL"})
-
-            # function calls
-            for call in re.finditer(r"\b(\w+)\s*\(", body):
-                cname = call.group(1)
-                cline = line_start + body[: call.start()].count("\n")
-                cid = str(uuid.uuid4())
-
-                node_type = "CALL"
-                if cname in SOURCES:
-                    node_type = "CALL_SOURCE"
-                elif cname in SINKS:
-                    node_type = "CALL_SINK"
-
-                nodes.append({
-                    "node_id": cid,
-                    "file_path": rel,      # <-- repo-relative POSIX
-                    "function_name": cname,
-                    "line_start": cline,
-                    "line_end": cline,
-                    "node_type": node_type,
-                    "code": call.group(0),
-                })
-
-                if node_type == "CALL_SOURCE":
-                    edges.append({"src": cid, "dst": func_id, "type": "CALL"})
-                else:
-                    edges.append({"src": func_id, "dst": cid, "type": "CALL"})
-
-                if cname in func_name_to_id:
-                    edges.append({
-                        "src": cid,
-                        "dst": func_name_to_id[cname],
-                        "type": "CALL",
-                    })
-
-    return {"nodes": nodes, "edges": edges}
-
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Stable repo ID
 # ─────────────────────────────────────────────────────────────────────────────
@@ -557,31 +405,112 @@ class CPGBuilder:
         base_commit: str = "",
         force_full: bool = False,
     ) -> CPGSummary:
-        """Entry point for PR-scoped or full codebase ingestion."""
+        """
+        Entry point for PR-scoped or full codebase ingestion.
+        Acquires a per-repo distributed lock to prevent concurrent PR
+        analysis from corrupting the shared Neo4j graph.
+        """
         run_id = uuid.uuid4().hex
         repo_id = _stable_repo_id(repo_path)
-        if force_full or not self._has_existing_cpg(repo_id):
-            return self._full_parse(repo_path, run_id=run_id, repo_id=repo_id)
 
-        from vigilant.ingestion.backends import get_backend
-        # Group files by backend type for efficient batching
-        by_backend: dict[str, tuple[Any, list[str]]] = {}
-        for f in changed_files:
-            ext = Path(f).suffix
-            backend = get_backend(ext)
-            backend_name = type(backend).__name__
-            if backend_name not in by_backend:
-                by_backend[backend_name] = (backend, [])
-            by_backend[backend_name][1].append(f)
+        with self._acquire_repo_lock(repo_id, timeout=300):
+            if force_full or not self._has_existing_cpg(repo_id):
+                return self._full_parse(
+                    repo_path, run_id=run_id, repo_id=repo_id
+                )
 
-        # Process each group
-        total = CPGSummary(ingestion_mode="incremental")
-        for backend_name, (backend, files) in by_backend.items():
-            logger.info("CPG: Using backend %s for files: %s", backend_name, files)
-            result = self._incremental_update(repo_path, files, backend=backend, run_id=run_id, repo_id=repo_id)
-            total.nodes_created += result.nodes_created
-            total.edges_created += result.edges_created
-        return total
+            from vigilant.ingestion.backends import get_backend
+            by_backend: dict[str, tuple[Any, list[str]]] = {}
+            for f in changed_files:
+                ext = Path(f).suffix
+                backend = get_backend(ext)
+                backend_name = type(backend).__name__
+                if backend_name not in by_backend:
+                    by_backend[backend_name] = (backend, [])
+                by_backend[backend_name][1].append(f)
+
+            total = CPGSummary(ingestion_mode="incremental")
+            for backend_name, (backend, files) in by_backend.items():
+                logger.info(
+                    "CPG: Using backend %s for files: %s", backend_name, files
+                )
+                result = self._incremental_update(
+                    repo_path, files,
+                    backend=backend, run_id=run_id, repo_id=repo_id,
+                )
+                total.nodes_created += result.nodes_created
+                total.edges_created += result.edges_created
+            return total
+
+    def _acquire_repo_lock(self, repo_id: str, timeout: int = 300):
+        """
+        Context manager that acquires a per-repo advisory lock in Neo4j.
+        Prevents concurrent PRs from the same repo corrupting the graph.
+        Uses Neo4j MERGE with a TTL field to handle crashed workers.
+        """
+        import contextlib
+        import time
+
+        @contextlib.contextmanager
+        def _lock():
+            lock_key = f"cpg_lock:{repo_id}"
+            acquired = False
+            deadline = time.monotonic() + timeout
+            while time.monotonic() < deadline:
+                try:
+                    with self.driver.session() as s:
+                        result = s.run(
+                            """
+                            MERGE (lock:CPGLock {key: $key})
+                            ON CREATE SET
+                                lock.acquired_at = datetime(),
+                                lock.expires_at = datetime() + duration('PT5M'),
+                                lock.holder = $holder
+                            ON MATCH SET
+                                lock.acquired_at = CASE
+                                    WHEN lock.expires_at < datetime()
+                                    THEN datetime() ELSE lock.acquired_at END,
+                                lock.expires_at = CASE
+                                    WHEN lock.expires_at < datetime()
+                                    THEN datetime() + duration('PT5M')
+                                    ELSE lock.expires_at END,
+                                lock.holder = CASE
+                                    WHEN lock.expires_at < datetime()
+                                    THEN $holder ELSE lock.holder END
+                            RETURN lock.holder = $holder AS owned
+                            """,
+                            key=lock_key,
+                            holder=repo_id + ":" + str(id(self)),
+                        )
+                        rec = result.single()
+                        if rec and rec["owned"]:
+                            acquired = True
+                            break
+                except Exception as e:
+                    logger.warning("Lock acquisition attempt failed: %s", e)
+                time.sleep(2)
+
+            if not acquired:
+                logger.warning(
+                    "CPG lock timeout for repo %s after %ds — "
+                    "proceeding without lock (results may be inconsistent)",
+                    repo_id, timeout,
+                )
+
+            try:
+                yield
+            finally:
+                if acquired:
+                    try:
+                        with self.driver.session() as s:
+                            s.run(
+                                "MATCH (lock:CPGLock {key: $key}) DELETE lock",
+                                key=lock_key,
+                            )
+                    except Exception:
+                        pass
+
+        return _lock()
     # ── Full parse ────────────────────────────────────────────────────────────
 
     def _full_parse(self, repo_path: Path, run_id: str, repo_id: str = "") -> CPGSummary:

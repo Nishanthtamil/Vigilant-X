@@ -83,7 +83,9 @@ class Reviewer:
         repo_path: Path | None = None,
         pr_intent: PRIntent | None = None,
         changed_files: list[str] | None = None,
+        analysis_quality: "AnalysisQuality | None" = None,
     ) -> ReviewReport:
+        self._analysis_quality = analysis_quality
         """Generate the full ReviewReport for a PR."""
         fixes: dict[str, Fix] = {}
         advisory_comments: list[str] = []
@@ -144,6 +146,7 @@ class Reviewer:
             pr_intent=pr_intent,
             changed_files=changed_files,
             repo_path=repo_path,
+            analysis_quality=analysis_quality,
         )
 
         return ReviewReport(
@@ -503,12 +506,25 @@ Provide the root cause explanation and a C++20/23 fix suggestion.
         pr_intent: PRIntent | None = None,
         changed_files: list[str] | None = None,
         repo_path: Path | None = None,
+        analysis_quality=None,
     ) -> str:
         likely_vulns = likely_vulns or []
         changed_files = changed_files or []
-        
-        # Always start with summary card
-        prefix = self._generate_pr_summary_card(pr_intent, verified + likely_vulns, changed_files, advisory_count=len(advisory_comments))
+
+        infra_header = ""
+        if analysis_quality:
+            from vigilant.preflight import PreflightResult, format_preflight_header
+            pf = PreflightResult(
+                cpg_tier=analysis_quality.cpg_tier,
+                neo4j_available=analysis_quality.neo4j_available,
+                sandbox_available=analysis_quality.sandbox_available,
+                z3_available=analysis_quality.z3_available,
+                coverage_estimate=analysis_quality.coverage_estimate,
+            )
+            infra_header = format_preflight_header(pf) + "\n\n"
+
+        prefix = infra_header
+        prefix += self._generate_pr_summary_card(pr_intent, verified + likely_vulns, changed_files, advisory_count=len(advisory_comments))
         prefix += "\n\n"
         prefix += self._generate_file_walkthrough(changed_files, verified + likely_vulns, repo_path)
         prefix += "\n\n"

@@ -62,14 +62,47 @@ jobs:
           path: /tmp/sandbox-image.tar
           key: sandbox-${{ hashFiles('Dockerfile') }}
 
-      - name: Build or restore sandbox image
+      - name: Pull or build sandbox image
         run: |
-          if [ -f /tmp/sandbox-image.tar ]; then
+          # Try pulling pre-built image first (fast path: ~90 seconds)
+          REGISTRY_IMAGE="ghcr.io/${{ github.repository_owner }}/vigilant-x-sandbox:latest"
+          if docker pull "$REGISTRY_IMAGE" 2>/dev/null; then
+            docker tag "$REGISTRY_IMAGE" vigilant-x-sandbox:latest
+            echo "Pulled sandbox image from registry"
+          elif [ -f /tmp/sandbox-image.tar ]; then
             docker load -i /tmp/sandbox-image.tar
+            echo "Loaded sandbox image from cache"
           else
+            echo "Building sandbox image locally (one-time, takes ~15-20 min)..."
             docker build --target sandbox -t vigilant-x-sandbox:latest .
             docker save vigilant-x-sandbox:latest -o /tmp/sandbox-image.tar
           fi
+
+      - name: Run Vigilant-X Preflight Check
+        env:
+          USE_LOCAL_NEO4J: "true"
+          NEO4J_LOCAL_URI: bolt://localhost:7687
+          NEO4J_LOCAL_USERNAME: neo4j
+          NEO4J_LOCAL_PASSWORD: vigilant_local
+        run: |
+          python -c "
+          import sys
+          try:
+              from vigilant.preflight import run_preflight, format_preflight_header
+              from pathlib import Path
+              result = run_preflight(Path('.'))
+              header = format_preflight_header(result)
+              print(header)
+              # Emit GitHub Actions warnings for infrastructure issues
+              for err in result.errors:
+                  print(f'::warning title=Infrastructure::{err}')
+              for warn in result.warnings:
+                  print(f'::notice title=Coverage::{warn}')
+              print(f'::notice title=Coverage::Analysis coverage: {int(result.coverage_estimate * 100)}%%')
+          except Exception as e:
+              print(f'::warning title=Preflight::Preflight check failed: {e}')
+          sys.exit(0)  # Never block the pipeline on preflight
+          "
 
       - name: Run Vigilant-X
         env:

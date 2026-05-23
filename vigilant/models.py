@@ -144,6 +144,26 @@ class SandboxResult(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+class AnalysisQuality(BaseModel):
+    """
+    Attached to every ReviewReport to document what quality of analysis
+    was performed. Surfaced in PR comments and SARIF properties.
+    """
+    cpg_tier: str = "unknown"
+    neo4j_available: bool = False
+    sandbox_available: bool = False
+    z3_available: bool = False
+    coverage_estimate: float = 0.0
+    files_analyzed: int = 0
+    files_skipped: int = 0
+    z3_proven_count: int = 0
+    z3_unknown_count: int = 0
+    z3_cache_hits: int = 0
+    deep_scan_count: int = 0
+    graph_findings_count: int = 0
+    deep_scan_findings_count: int = 0
+
+
 class Fix(BaseModel):
     description: str
     diff: str         # unified diff format

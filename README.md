@@ -11,7 +11,7 @@ Vigilant-X is architected to be **10x better than Code Rabbit** by moving beyond
 ```mermaid
 graph TD
     subgraph Ingestion_Plane
-        A[Three-Tier CPG: Joern → clang-tidy → Regex] --> B[Neo4j Global Graph]
+        A[Two-Tier CPG: Joern → clang-tidy] --> B[Neo4j Global Graph]
         C[IntentParser LLM] --> D[Autonomous API Discovery]
         B --> E[Graph Reconciliation]
         A --> F[Parallel Incremental Ingestion]
@@ -93,19 +93,25 @@ When Z3 returns **unknown** (e.g., black-box library calls), LibFuzzer takes ove
 
 ## 🛠 CPG Analysis Tiers
 
-Vigilant-X uses a three-tier fallback for Code Property Graph construction:
+Vigilant-X uses a two-tier backend for Code Property Graph construction.
+The regex stub was removed — when no CPG backend is available, Vigilant-X
+activates Deep Scan only mode and reports the degraded coverage transparently.
 
-| Tier | Tool | Coverage | When Used |
-|---|---|---|---|
-| **1** | Joern | Full (templates, macros, cross-TU) | When `joern` / `joern-cli` is on PATH |
-| **2** | clang-tidy | ~50% of Joern (AST-based, RAII-aware) | Joern unavailable, `clang-tidy` on PATH |
-| **3** | Regex stub | ~30% (basic pattern matching) | Neither Joern nor clang-tidy available |
+| Tier | Tool | Coverage | Languages | When Used |
+|---|---|---|---|---|
+| **1** | Joern | Full (templates, macros, cross-TU, cross-file) | C/C++, Java, JS, TS | When `joern` / `joern-cli` is on PATH |
+| **2** | clang-tidy | ~50% of Joern (AST-based, RAII-aware) | C/C++ only | Joern unavailable, `clang-tidy` on PATH |
+| **Deep Scan** | LLM (GPT-4o / Claude / Llama) | ~55% (local patterns, no inter-proc) | All languages | Always runs, supplements CPG analysis |
 
-The CLI surfaces clear warnings about the active tier:
+When no CPG backend is available, the PR comment header shows:
+
 ```
-⚠ Joern not found — using clang-tidy fallback. Coverage reduced (~50% of Joern).
-⚠ Neither Joern nor clang-tidy found — regex stub active. Coverage severely limited.
+⚠️ Degraded mode: No CPG backend found. Results are from LLM Deep Scan only.
+   Inter-procedural vulnerabilities will not be detected.
+   Install Joern to enable full analysis: https://joern.io/docs/installation/
 ```
+
+This replaces the old silent regex stub with honest, visible degradation.
 
 ## 🚀 Quickstart (Easy Setup)
 
@@ -180,17 +186,17 @@ All 40 tests pass, including formal verification of Z3 temporal program-point mo
 
 Vigilant-X uses language-specific backends that go beyond generic pattern matching:
 
-| Language | Primary Backend | Fallback | Framework-Aware |
-|---|---|---|---|
-| **C/C++** | Joern (full AST + CPG) | clang-tidy → regex stub | Yes (COM/ATL) |
-| **Python** | Bandit (AST + OWASP) | Semgrep p/python | Yes (Django, Flask, FastAPI) |
-| **JavaScript** | Semgrep + ESLint Security | Semgrep p/javascript | Yes (Express, Next.js) |
-| **TypeScript** | Semgrep + ESLint Security | Semgrep p/typescript | Yes (Express, Next.js) |
-| **Go** | gosec | Semgrep p/security-audit | Yes (Gin) |
-| **Java** | SpotBugs + FindSecBugs | Semgrep p/security-audit | Yes (Spring) |
-| **Ruby** | Brakeman | Semgrep p/security-audit | Yes (Rails) |
-| **Rust** | cargo-audit + clippy | — | No |
-| **PHP / Kotlin** | Semgrep p/security-audit | — | No |
+| Language | Primary Backend | Fallback | Framework-Aware | CPG Graph |
+|---|---|---|---|---|
+| **C/C++** | Joern (full AST + CPG) | clang-tidy → Deep Scan | Yes (COM/ATL) | ✅ Full |
+| **Java** | Joern (Java frontend) | SpotBugs → Deep Scan | Yes (Spring) | ✅ Full |
+| **JavaScript** | Joern (fuzzy parser) | Semgrep + ESLint → Deep Scan | Yes (Express, Next.js) | ✅ Graph |
+| **TypeScript** | Joern (fuzzy parser) | Semgrep + ESLint → Deep Scan | Yes (Express, Next.js) | ✅ Graph |
+| **Python** | Bandit (AST + OWASP) | Pysa → Semgrep p/python | Yes (Django, Flask, FastAPI) | ❌ Deep Scan |
+| **Go** | gosec + go-flow-levee | Semgrep p/security-audit | Yes (Gin) | ❌ Deep Scan |
+| **Ruby** | Brakeman | Semgrep p/security-audit | Yes (Rails) | ❌ Deep Scan |
+| **Rust** | cargo-audit + unsafe grep | — | No | ❌ Deep Scan |
+| **PHP / Kotlin** | Semgrep p/security-audit | — | No | ❌ Deep Scan |
 
 ### Framework detection
 
