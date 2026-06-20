@@ -11,6 +11,7 @@ _SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 # WARNING, ADVISORY, and FALSE_POSITIVE are intentionally excluded.
 _REPORTABLE = {
     VulnerabilityStatus.PROVEN,
+    VulnerabilityStatus.FORMALLY_PROVEN_KLEE,
     VulnerabilityStatus.SANDBOX_VERIFIED,
     VulnerabilityStatus.FUZZ_VERIFIED,
     VulnerabilityStatus.LIKELY,
@@ -18,6 +19,7 @@ _REPORTABLE = {
 
 _LEVEL = {
     VulnerabilityStatus.PROVEN: "error",
+    VulnerabilityStatus.FORMALLY_PROVEN_KLEE: "error",
     VulnerabilityStatus.SANDBOX_VERIFIED: "error",
     VulnerabilityStatus.FUZZ_VERIFIED: "warning",
     VulnerabilityStatus.LIKELY: "note",
@@ -137,9 +139,14 @@ def write_sarif(
                 "confidence": round(vuln.confidence, 2),
                 "z3Proof": vuln.z3_proof,
                 "findingSource": (
-                    "graph+z3" if "[Graph+Z3]" in vuln.summary
+                    "klee_symbolic_execution"
+                    if vuln.status == VulnerabilityStatus.FORMALLY_PROVEN_KLEE
+                    else "graph+z3" if "[Graph+Z3]" in vuln.summary
                     else "deep_scan"
                 ),
+                **({"kleeWitnessHex": vuln.klee_witness,
+                    "kleeUsedRealCode": vuln.klee_used_real_code,
+                    "proofTool": "KLEE 3.0"} if vuln.klee_witness else {}),
             },
         })
 

@@ -68,20 +68,7 @@ def test_free_uaf_sat(solver):
     assert "access_program_point" in formula
 
 
-def test_system_injection_sat(solver):
-    path = _make_path("system")
-    solver.builder = MockBuilder(sink_code="system(cmd)")
-    status, witnesses, formula = solver._run_solve(path)
-    assert status == VulnerabilityStatus.PROVEN
-    assert "has_metachar" in formula
 
-
-def test_malloc_uninit_sat(solver):
-    path = _make_path("malloc")
-    solver.builder = MockBuilder(sink_code="malloc(size)")
-    status, witnesses, formula = solver._run_solve(path)
-    assert status == VulnerabilityStatus.PROVEN
-    assert "is_initialized" in formula
 
 
 def test_calloc_overflow_sat(solver):

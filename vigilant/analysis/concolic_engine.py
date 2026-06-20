@@ -415,14 +415,14 @@ class Z3Solver:
             return sym_vars, constraints, formula_parts
 
         # ── Uninitialized read: malloc without memset/calloc ─────────────────
-        # Model: is_initialized == False AND is_read == True
+        # No meaningful Z3 model exists for uninit-read without real data-flow
+        # information about what happens between allocation and first read.
+        # Delegate to KLEE, which tracks symbolic memory state precisely.
         if sink_name in ("malloc", "realloc", "mmap"):
-            is_initialized = z3.Bool("is_initialized")
-            is_read = z3.Bool("is_read")
-            constraints = [z3.Not(is_initialized), is_read]
-            formula_parts = ["is_initialized == False", "is_read == True"]
-            sym_vars = {"is_initialized": is_initialized, "is_read": is_read}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for uninit-read; "
+                "delegating to KLEE symbolic execution"
+            )
 
         # ── Integer overflow in allocation size ───────────────────────────────
         # Model: count * element_size overflows size_t (wraps to small value)
@@ -452,124 +452,79 @@ class Z3Solver:
             return sym_vars, constraints, formula_parts
 
         # ── Command injection: system() / popen() with tainted input ───────────
-        # Model: input contains a shell metacharacter
-        # Z3 cannot reason about string content directly, so we use a boolean
-        # model: has_metachar == True AND is_user_controlled == True
+        # No meaningful Z3 model exists for shell-metacharacter presence in a
+        # string — that requires exploring concrete byte sequences, which is
+        # exactly what KLEE symbolic execution does. Raising here causes
+        # _analyze_path_with_solver to fall through to KLEE (for C/C++ sinks)
+        # instead of fabricating a trivially-true boolean "proof."
         if sink_name in ("system", "popen", "exec", "execve", "execl", "execv"):
-            has_metachar = z3.Bool("has_metachar")
-            is_user_controlled = z3.Bool("is_user_controlled")
-            constraints = [has_metachar, is_user_controlled]
-            formula_parts = [
-                "has_metachar == True (input contains ; | & $ ` etc.)",
-                "is_user_controlled == True",
-            ]
-            sym_vars = {
-                "has_metachar": has_metachar,
-                "is_user_controlled": is_user_controlled,
-            }
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for command injection; "
+                "delegating to KLEE symbolic execution"
+            )
 
         # ── BSTR leak: SysAllocString overwritten without SysFreeString ──────
         if sink_name in ("CopyTo", "Attach", "SysAllocString"):
-            prev_allocated = z3.Bool("prev_bstr_allocated")
-            freed_before_overwrite = z3.Bool("freed_before_overwrite")
-            constraints = [prev_allocated, z3.Not(freed_before_overwrite)]
-            formula_parts = [
-                "prev_bstr_allocated == True",
-                "freed_before_overwrite == False  (leak path)",
-            ]
-            sym_vars = {
-                "prev_allocated": prev_allocated,
-                "freed_before_overwrite": freed_before_overwrite,
-            }
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for BSTR leak; "
+                "delegating to KLEE symbolic execution"
+            )
 
         # ── Python command injection: os.system / subprocess.run ────────────────
         if sink_name in ("os.system", "subprocess.run", "subprocess.call",
                          "subprocess.Popen", "eval", "exec"):
-            shell_input = z3.Bool("shell_input_user_controlled")
-            sanitized   = z3.Bool("input_sanitized")
-            constraints = [shell_input, z3.Not(sanitized)]
-            formula_parts = [
-                "shell_input_user_controlled == True",
-                "input_sanitized == False  (no shlex.quote or allowlist)",
-            ]
-            sym_vars = {"shell_input_user_controlled": shell_input,
-                        "input_sanitized": sanitized}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for Python command injection; "
+                "delegating to sandbox execution"
+            )
 
         # ── Python deserialization: pickle.loads / yaml.load ─────────────────────
         if sink_name in ("pickle.loads", "pickle.load", "yaml.load",
                          "marshal.loads", "jsonpickle.decode"):
-            untrusted = z3.Bool("data_from_untrusted_source")
-            safe_loader = z3.Bool("uses_safe_loader")  # yaml.safe_load / yaml.FullLoader
-            constraints = [untrusted, z3.Not(safe_loader)]
-            formula_parts = [
-                "data_from_untrusted_source == True",
-                "uses_safe_loader == False  (missing Loader=yaml.SafeLoader)",
-            ]
-            sym_vars = {"untrusted": untrusted, "safe_loader": safe_loader}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for Python deserialization; "
+                "delegating to sandbox execution"
+            )
 
         # ── Python SSRF: requests.get with user-controlled URL ───────────────────
         if sink_name in ("requests.get", "requests.post", "requests.put",
                          "urllib.request.urlopen", "httpx.get", "aiohttp.ClientSession"):
-            user_url = z3.Bool("url_user_controlled")
-            allowlisted = z3.Bool("url_in_allowlist")
-            constraints = [user_url, z3.Not(allowlisted)]
-            formula_parts = ["url_user_controlled == True", "url_in_allowlist == False"]
-            sym_vars = {"user_url": user_url, "allowlisted": allowlisted}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for Python SSRF; "
+                "delegating to sandbox execution"
+            )
 
         # ── JS prototype pollution: __proto__ / constructor.prototype ────────────
         if sink_name in ("__proto__", "constructor.prototype", "Object.assign",
                          "lodash.merge", "_.merge", "deepmerge"):
-            key_user_controlled = z3.Bool("object_key_user_controlled")
-            key_sanitized       = z3.Bool("key_sanitized_against_proto")
-            constraints = [key_user_controlled, z3.Not(key_sanitized)]
-            formula_parts = [
-                "object_key_user_controlled == True",
-                "key_sanitized_against_proto == False  (no __proto__ check)",
-            ]
-            sym_vars = {"key_user_controlled": key_user_controlled,
-                        "key_sanitized": key_sanitized}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for JS prototype pollution; "
+                "delegating to sandbox execution"
+            )
 
         # ── JS eval / Function() injection ───────────────────────────────────────
         if sink_name in ("eval", "Function", "setTimeout", "setInterval",
                          "new Function"):
-            arg_user_controlled = z3.Bool("eval_arg_user_controlled")
-            constraints = [arg_user_controlled]
-            formula_parts = ["eval_arg_user_controlled == True"]
-            sym_vars = {"eval_arg_user_controlled": arg_user_controlled}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for JS eval injection; "
+                "delegating to sandbox execution"
+            )
 
         # ── Go SQL injection: db.Query with fmt.Sprintf ──────────────────────────
         if sink_name in ("db.Query", "db.QueryRow", "db.Exec",
                          "tx.Query", "tx.Exec"):
-            concat_query = z3.Bool("query_uses_string_concat")
-            parameterized = z3.Bool("query_uses_placeholders")
-            constraints = [concat_query, z3.Not(parameterized)]
-            formula_parts = [
-                "query_uses_string_concat == True  (fmt.Sprintf or + concatenation)",
-                "query_uses_placeholders == False  (no $1/$2 placeholders)",
-            ]
-            sym_vars = {"concat_query": concat_query, "parameterized": parameterized}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for Go SQL injection; "
+                "delegating to sandbox execution"
+            )
 
         # ── Java deserialization: ObjectInputStream.readObject ───────────────────
         if sink_name in ("readObject", "readUnshared", "XStream.fromXML",
                          "ObjectMapper.readValue"):
-            untrusted_stream = z3.Bool("stream_from_untrusted_source")
-            has_allowlist    = z3.Bool("has_deserialization_allowlist")
-            constraints = [untrusted_stream, z3.Not(has_allowlist)]
-            formula_parts = [
-                "stream_from_untrusted_source == True",
-                "has_deserialization_allowlist == False",
-            ]
-            sym_vars = {"untrusted_stream": untrusted_stream,
-                        "has_allowlist": has_allowlist}
-            return sym_vars, constraints, formula_parts
+            raise Z3UnknownError(
+                f"{sink_name}: no real Z3 model for Java deserialization; "
+                "delegating to sandbox execution"
+            )
 
         # ── 2. LLM-based Transpilation (Fallback) ─────────────────────────────
 

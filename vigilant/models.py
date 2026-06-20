@@ -54,7 +54,8 @@ class CPGSummary(BaseModel):
     nodes_updated: int = 0
     nodes_unchanged: int = 0
     edges_created: int = 0
-    ingestion_mode: str = "full"  # "full" | "incremental"
+    ingestion_mode: str = "full"  # "full" | "incremental" | "unavailable"
+    cpg_tier: str = "unknown"     # "joern" | "clang-tidy" | "unavailable"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -90,6 +91,7 @@ class TaintPath(BaseModel):
 
 class VulnerabilityStatus(str, Enum):
     PROVEN = "PROVEN"               # Z3 found a satisfying witness
+    FORMALLY_PROVEN_KLEE = "FORMALLY_PROVEN_KLEE"  # KLEE symbolic execution witness
     FUZZ_VERIFIED = "FUZZ_VERIFIED" # LibFuzzer found a crash (Z3 returned unknown)
     SANDBOX_VERIFIED = "SANDBOX_VERIFIED"  # ASan/TSan/MSan crash confirmed
     LIKELY = "LIKELY"               # Z3-proven, sandbox inconclusive/wrong sanitizer
@@ -115,6 +117,9 @@ class Vulnerability(BaseModel):
     confidence: float = 0.0    # 0.0–1.0
     summary: str = ""           # Short human-readable headline
     requires_msan: bool = False  # True when Z3 proof involves is_initialized
+    klee_witness: str | None = None      # hex-encoded concrete input bytes from KLEE
+    klee_test_file: str | None = None    # path to the .ktest file KLEE produced
+    klee_used_real_code: bool = False    # True if the harness called the actual repo function
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -127,6 +132,7 @@ class PoCFile(BaseModel):
     content: str
     mocking_framework: str = ""  # "googlemock" | "fakeit" | "hippomocks" | ""
     build_flags: str = ""
+    is_synthetic: bool = False   # True when this PoC does not call the actual repo function
 
 
 class SandboxResult(BaseModel):
@@ -200,6 +206,7 @@ class AgentState(BaseModel):
 
     pr_intent: PRIntent | None = None
     cpg_summary: CPGSummary | None = None
+    analysis_quality: AnalysisQuality | None = None
     taint_paths: list[TaintPath] = Field(default_factory=list)
     vulnerabilities: list[Vulnerability] = Field(default_factory=list)
     poc_files: dict[str, PoCFile] = Field(default_factory=dict)   # keyed by vuln_id

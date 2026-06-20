@@ -32,6 +32,8 @@ from vigilant.llm_client import LLMClient
 from vigilant.models import AgentState, PRContext, VulnerabilityStatus, CPGSummary
 from vigilant.validation.poc_generator import PoCGenerator
 from vigilant.validation.sandbox_runner import SandboxRunner
+from vigilant.validation.klee_harness_generator import KLEEHarnessGenerator
+from vigilant.validation.klee_runner import KLEERunner
 
 logger = logging.getLogger(__name__)
 
@@ -421,7 +423,7 @@ def node_analyze(state: dict[str, Any]) -> dict[str, Any]:
 
 
 def node_validate(state: dict[str, Any]) -> dict[str, Any]:
-    """Plane III — PoC generation + sandbox execution."""
+    """Plane III — KLEE symbolic execution + PoC generation + sandbox execution."""
     agent = AgentState(**state)
     ctx = agent.pr_context
     if ctx is None:
@@ -430,6 +432,8 @@ def node_validate(state: dict[str, Any]) -> dict[str, Any]:
     repo_path = Path(ctx.repo_path)
     poc_gen = PoCGenerator(repo_path=repo_path)
     sandbox = SandboxRunner(repo_path=repo_path)
+    klee_runner = KLEERunner(repo_path=repo_path)
+    harness_gen = KLEEHarnessGenerator(repo_path=repo_path)
 
     settings = get_settings()
 
@@ -440,6 +444,49 @@ def node_validate(state: dict[str, Any]) -> dict[str, Any]:
             updated_vulns.append(vuln)
             continue
 
+        sink_ext = Path(vuln.taint_path.sink.file_path).suffix.lower()
+        is_cpp_sink = sink_ext in (".cpp", ".cc", ".c", ".h", ".hpp", "")
+
+        # ── KLEE symbolic execution (C/C++ only, real runs only) ────────────
+        klee_resolved = False
+        if is_cpp_sink and not agent.dry_run:
+            try:
+                import tempfile as _tempfile
+                with _tempfile.TemporaryDirectory(prefix="vigilant_klee_") as tmpdir:
+                    harness_src, used_real_code = harness_gen.generate(vuln)
+                    bc_path = harness_gen.compile_to_bitcode(harness_src, Path(tmpdir))
+                    if bc_path:
+                        klee_result = klee_runner.run(bc_path)
+                        if klee_result.found_witness:
+                            new_status = (
+                                VulnerabilityStatus.FORMALLY_PROVEN_KLEE
+                                if used_real_code
+                                else VulnerabilityStatus.FUZZ_VERIFIED
+                            )
+                            vuln = vuln.model_copy(update={
+                                "status": new_status,
+                                "klee_witness": klee_result.witness_hex,
+                                "klee_test_file": klee_result.ktest_path,
+                                "klee_used_real_code": used_real_code,
+                                "confidence": 0.97 if used_real_code else 0.85,
+                            })
+                            logger.info(
+                                "[KLEE] %s -> %s | real_code=%s | witness=%s",
+                                vuln.vuln_id[:8], new_status,
+                                used_real_code, klee_result.witness_hex[:16],
+                            )
+                            klee_resolved = True
+            except Exception as e:
+                logger.warning(
+                    "[KLEE] Failed for %s: %s — falling through to sandbox",
+                    vuln.vuln_id[:8], e,
+                )
+
+        if klee_resolved:
+            updated_vulns.append(vuln)
+            continue
+
+        # ── LibFuzzer / ASan sandbox fallback (unchanged logic) ─────────────
         try:
             logger.info("[Validation] Generating PoC for %s", vuln.vuln_id[:8])
             poc = poc_gen.generate(vuln)
@@ -479,12 +526,16 @@ def node_validate(state: dict[str, Any]) -> dict[str, Any]:
                 )
 
                 if not result.passed and not result.compilation_error:
-                    vuln = vuln.model_copy(
-                        update={"status": VulnerabilityStatus.SANDBOX_VERIFIED}
+                    poc_is_synthetic = getattr(poc, "is_synthetic", False)
+                    new_status = (
+                        VulnerabilityStatus.FUZZ_VERIFIED
+                        if poc_is_synthetic
+                        else VulnerabilityStatus.SANDBOX_VERIFIED
                     )
+                    vuln = vuln.model_copy(update={"status": new_status})
                     logger.info(
-                        "[Validation] Sandbox CRASH confirmed: %s",
-                        result.crash_type,
+                        "[Validation] Sandbox CRASH confirmed: %s (status=%s)",
+                        result.crash_type, new_status,
                     )
 
                 elif result.passed and sandbox_actually_ran:

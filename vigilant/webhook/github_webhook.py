@@ -78,11 +78,21 @@ async def github_webhook(request: Request, background: BackgroundTasks):
     return {"ok": True}
 
 def _verify_signature(body: bytes, sig_header: str) -> None:
-    secret = get_settings().github_webhook_secret.encode()
+    secret = get_settings().github_webhook_secret
     if not secret:
+        logger.warning(
+            "GITHUB_WEBHOOK_SECRET is not set. "
+            "Webhook endpoint is open to anyone. Set it in .env immediately."
+        )
         return
-    expected = "sha256=" + hmac.new(secret, body, hashlib.sha256).hexdigest()
+    secret_bytes = secret.encode("utf-8") if isinstance(secret, str) else secret
+    mac = hmac.new(key=secret_bytes, msg=body, digestmod=hashlib.sha256)
+    expected = "sha256=" + mac.hexdigest()
     if not hmac.compare_digest(expected, sig_header):
+        logger.warning(
+            "Webhook signature mismatch. sig_header=%s",
+            sig_header[:20],
+        )
         raise HTTPException(status_code=401, detail="Invalid signature")
 
 async def _dispatch_command(cmd: str, args: str, payload: dict) -> None:

@@ -94,29 +94,6 @@ def test_requires_msan_can_be_set_true():
     assert vuln.requires_msan is True
 
 
-def test_requires_msan_tagged_for_uninit_formula(mocker):
-    """Z3 solver should tag requires_msan=True when is_initialized is in the formula."""
-    from vigilant.analysis.concolic_engine import Z3Solver
-    from vigilant.models import TaintNode, TaintPath
-
-    mock_builder = mocker.Mock()
-    mock_builder.get_node.return_value = {"code": "malloc(size)"}
-    # Disable cache
-    mock_builder.driver.session.side_effect = Exception("no neo4j")
-    solver = Z3Solver(builder=mock_builder)
-
-    src = TaintNode(
-        node_id=str(uuid.uuid4()), file_path="a.cpp",
-        function_name="argv", line_number=1, node_role="SOURCE", label="argv",
-    )
-    snk = TaintNode(
-        node_id=str(uuid.uuid4()), file_path="a.cpp",
-        function_name="malloc", line_number=10, node_role="SINK", label="malloc",
-    )
-    path = TaintPath(path_id=str(uuid.uuid4()), source=src, sink=snk)
-
-    status, witnesses, formula = solver._run_solve(path)
-    assert "is_initialized" in formula
 
 
 # ── MSan routing tests ────────────────────────────────────────────────────
