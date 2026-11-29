@@ -1,18 +1,18 @@
 """
-vigilant/validation/klee_runner.py
+vigilant/replay/klee_runner.py (optional; seeding/test generation only)
 ────────────────────────────────────
 Runs KLEE inside a Docker container on a compiled .bc file and
 parses witness outputs from the KLEE test case format (.ktest).
 """
 from __future__ import annotations
 
+import logging
 import struct
 import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-import logging
 logger = logging.getLogger(__name__)
 
 

@@ -1,11 +1,8 @@
-"""
-tests/conftest.py — shared pytest fixtures.
-"""
-import pytest
+"""Shared pytest configuration."""
 
 
-def pytest_configure(config):
+def pytest_configure(config):  # type: ignore[no-untyped-def]
     config.addinivalue_line(
         "markers",
-        "integration: marks tests requiring Docker or external services (skip with -m 'not integration')",
+        "integration: needs Docker or external tools (skip with -m 'not integration')",
     )

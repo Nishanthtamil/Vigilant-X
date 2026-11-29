@@ -1,5 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# Stage 1: LLVM Toolchain + MSan-instrumented libc++
+# Stage 1: LLVM toolchain + MSan-instrumented libc++ (replay sandbox)
+# TODO(Phase 1): move to docker/, pin by digest, add ESBMC (Z3/Bitwuzla only,
+# never MathSAT) and IKOS, and ship THIRD_PARTY_LICENSES.
 # ─────────────────────────────────────────────────────────────────────────────
 FROM ubuntu:24.04 AS toolchain
 
@@ -17,13 +19,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libclang-17-dev \
     libfuzzer-17-dev \
     libgtest-dev \
+    g++ \
     cmake \
     ninja-build \
     make \
     git \
     curl \
     ca-certificates \
-    openjdk-17-jre-headless \
     python3 \
     unzip \
     wget \
@@ -31,17 +33,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && update-alternatives --install /usr/bin/clang++ clang++ /usr/bin/clang++-17 100 \
     && update-alternatives --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-17 100 \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Stage 1a: Install Joern
-# ─────────────────────────────────────────────────────────────────────────────
-RUN wget https://github.com/joernio/joern/releases/latest/download/joern-cli.zip -O /tmp/joern-cli.zip && \
-    unzip /tmp/joern-cli.zip -d /opt && \
-    mv /opt/joern-cli /opt/joern && \
-    rm /tmp/joern-cli.zip && \
-    ln -s /opt/joern/joern /usr/local/bin/joern && \
-    ln -s /opt/joern/joern-parse /usr/local/bin/joern-parse && \
-    ln -s /opt/joern/joern-export /usr/local/bin/joern-export
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 1b: Build instrumented libc++ for MSan
@@ -90,8 +81,6 @@ COPY pyproject.toml .
 RUN python3.12 -m pip install --no-cache-dir --break-system-packages -e ".[dev]"
 
 COPY vigilant/ vigilant/
-COPY code_law/ code_law/
-COPY examples/ examples/
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Stage 3: Sandbox-only image
