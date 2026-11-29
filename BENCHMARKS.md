@@ -31,4 +31,33 @@ MemSafety subset. Vigilant-X itself has no engine yet, so it has no row.
   never be the headline number.
 
 <!-- bench:begin -->
+
+### cppcheck on Juliet (2026-11-29)
+
+- Tool: `Cppcheck 2.13.0`; config: --enable=warning, per translation unit, include paths from the compile DB
+- Corpus: `benchmarks/juliet` (git tree `a430106293f3`), 2351 cases; 1270 units do not compile and their cases are excluded; 0 units the tool failed on are excluded
+- CWE mapping v1 (`bench/cwe_map.py`); Vigilant-X commit `97becdd`; wall time 5.3s
+
+| CWE | Scored cases | Detected (mapped) | False alarm (mapped) | Detected (any warning) | False alarm (any warning) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CWE121 | 602 | 1 (0.2%) | 0 (0.0%) | 296 (49.2%) | 295 (49.0%) |
+| CWE415 | 654 | 196 (30.0%) | 0 (0.0%) | 226 (34.6%) | 47 (7.2%) |
+| CWE416 | 321 | 14 (4.4%) | 0 (0.0%) | 15 (4.7%) | 84 (26.2%) |
+| CWE457 | 388 | 84 (21.6%) | 7 (1.8%) | 141 (36.3%) | 69 (17.8%) |
+
+### csa on Juliet (2026-11-29)
+
+- Tool: `Ubuntu clang version 18.1.3 (1ubuntu1)`; config: clang --analyze, default checkers, SARIF output, per translation unit
+- Corpus: `benchmarks/juliet` (git tree `a430106293f3`), 2351 cases; 1270 units do not compile and their cases are excluded; 0 units the tool failed on are excluded
+- CWE mapping v1 (`bench/cwe_map.py`); Vigilant-X commit `97becdd`; wall time 25.5s
+
+| CWE | Scored cases | Detected (mapped) | False alarm (mapped) | Detected (any warning) | False alarm (any warning) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CWE121 | 602 | 46 (7.6%) | 23 (3.8%) | 226 (37.5%) | 239 (39.7%) |
+| CWE415 | 654 | 336 (51.4%) | 0 (0.0%) | 490 (74.9%) | 421 (64.4%) |
+| CWE416 | 321 | 174 (54.2%) | 0 (0.0%) | 178 (55.5%) | 180 (56.1%) |
+| CWE457 | 388 | 116 (29.9%) | 54 (13.9%) | 165 (42.5%) | 96 (24.7%) |
+
+Not yet run: `infer`, `codeql`, `esbmc` (Phase 0 gate requires them), and the SV-COMP MemSafety subset.
+
 <!-- bench:end -->
