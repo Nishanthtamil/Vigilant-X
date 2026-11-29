@@ -68,7 +68,29 @@ def test_free_uaf_sat(solver):
     assert "access_program_point" in formula
 
 
+def test_system_injection_delegates_to_klee(solver):
+    """
+    system() has no real Z3 model — _run_solve must raise Z3UnknownError
+    so the caller falls through to KLEE (C/C++) or LIKELY (non-C/C++)
+    instead of fabricating a trivially-true boolean PROVEN result.
+    """
+    from vigilant.analysis.concolic_engine import Z3UnknownError
+    path = _make_path("system")
+    solver.builder = MockBuilder(sink_code="system(cmd)")
+    with pytest.raises(Z3UnknownError):
+        solver._run_solve(path)
 
+
+def test_malloc_uninit_delegates_to_klee(solver):
+    """
+    malloc() uninit-read has no real Z3 model — _run_solve must raise
+    Z3UnknownError so the caller falls through to KLEE symbolic execution.
+    """
+    from vigilant.analysis.concolic_engine import Z3UnknownError
+    path = _make_path("malloc")
+    solver.builder = MockBuilder(sink_code="malloc(size)")
+    with pytest.raises(Z3UnknownError):
+        solver._run_solve(path)
 
 
 def test_calloc_overflow_sat(solver):

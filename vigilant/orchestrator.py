@@ -59,7 +59,7 @@ class _RateLimiter:
             self._last = time.monotonic()
 
 
-_LLM_RATE_LIMITER = _RateLimiter(rps=0.15)  # 9 RPM sustained - extremely safe for 90k TPM budget
+_LLM_RATE_LIMITER = _RateLimiter(rps=0.5)  # 30 RPM — matches Groq free-tier limit
 
 
 def _get_caller_depth_score(file_path: str) -> float:
@@ -92,7 +92,7 @@ class DeepScanBudget:
     """
 
     MAX_FILES_PER_RUN   = 40    # absolute ceiling across all files
-    MAX_CONCURRENT      = 1     # Serial execution to avoid token-burst 429s
+    MAX_CONCURRENT      = 3     # Was 1 (fully serial); 3 allows real parallelism
     HIGH_PRIORITY_EXTS  = {".cpp", ".cc", ".c", ".py", ".ts", ".js"}
 
     def __init__(self) -> None:

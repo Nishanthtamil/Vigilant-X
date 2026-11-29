@@ -85,9 +85,12 @@ When Z3 returns **unknown** (e.g., black-box library calls), LibFuzzer takes ove
 | `WARNING` | Suspicious path, sandbox passed cleanly | No | — |
 | `ADVISORY` | Style/modernization hint, no security exploit | No | — |
 
-**Benchmark note:** True positive criterion for recall measurement includes
-`SANDBOX_VERIFIED`, `PROVEN`, `FUZZ_VERIFIED`, and `LIKELY`.
-`WARNING` is never counted as a true positive to maintain perfect precision.
+**Benchmark status:** Benchmark runs against BigVul-C and the Juliet Test
+Suite are in progress. See [BENCHMARKS.md](BENCHMARKS.md) for the full
+methodology, including the planned true-positive criterion
+(`SANDBOX_VERIFIED` | `PROVEN` | `FORMALLY_PROVEN_KLEE` | `FUZZ_VERIFIED` |
+`LIKELY`). No precision/recall numbers are published yet — do not cite
+numbers from this README until BENCHMARKS.md shows completed runs.
 
 ---
 

@@ -842,9 +842,24 @@ class ConcolicEngine:
             )
         except Z3UnknownError:
             pass
-        
-        fuzz_status, crash = self.fuzzer.fuzz(self._generate_fuzz_harness(path))
-        confidence = 0.80 if fuzz_status == VulnerabilityStatus.FUZZ_VERIFIED else 0.15
+
+        sink_ext = Path(path.sink.file_path).suffix.lower()
+        is_cpp_sink = sink_ext in (".cpp", ".cc", ".c", ".h", ".hpp", "")
+
+        if is_cpp_sink:
+            fuzz_status, crash = self.fuzzer.fuzz(self._generate_fuzz_harness(path))
+        else:
+            # Non-C++ sink with no real Z3 model — LLM deep scan already
+            # covers this sink at LIKELY status. Do not compile a C++
+            # LibFuzzer harness against a Python/JS/Go/Java sink; it will
+            # never compile and the finding would be silently lost to WARNING.
+            fuzz_status, crash = VulnerabilityStatus.LIKELY, ""
+
+        confidence = (
+            0.80 if fuzz_status == VulnerabilityStatus.FUZZ_VERIFIED
+            else 0.65 if fuzz_status == VulnerabilityStatus.LIKELY
+            else 0.15
+        )
         return Vulnerability(
             vuln_id=vuln_id, taint_path=path, status=fuzz_status, fuzz_crash_input=crash,
             confidence=confidence,

@@ -139,17 +139,20 @@ class PoCGenerator:
         code = re.sub(r"```(?:\w+)?", "", code).strip().strip("`")
 
         # Validate compilation (best-effort, C++ only)
+        used_synthetic_fallback = False
         if is_cpp:
             compile_ok = self._try_compile(code)
             if not compile_ok:
                 logger.warning("PoCGenerator: initial compile failed, retrying with simpler prompt")
                 code = self._retry_simpler(vuln)
+                used_synthetic_fallback = True
 
         return PoCFile(
             file_name=f"repro{sink_ext if sink_ext else '.cpp'}",
             content=code,
             mocking_framework=self.mock_fw.detected if is_cpp else "none",
             build_flags=self.build_inf.sandbox_compiler_flags().get("flags", "") if is_cpp else "",
+            is_synthetic=used_synthetic_fallback,
         )
 
     def _build_prompt(self, vuln: Vulnerability, target_lang: str) -> str:
