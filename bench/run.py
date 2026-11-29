@@ -13,7 +13,7 @@ import datetime as dt
 import json
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from bench import juliet
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     units = juliet.compile_units(JULIET_ROOT, cases)
 
     print(f"{len(cases)} cases, {len(units)} units; building ASTs...", file=sys.stderr)
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:  # JSON parsing is CPU-bound
         built = dict(zip((u.file for u in units), pool.map(juliet.function_ranges, units),
                          strict=True))
     ranges: dict[str, list[FunctionRange]] = {f: r for f, r in built.items() if r is not None}
