@@ -100,3 +100,64 @@ def test_score_excludes_unbuilt_and_failed_units() -> None:
     b = JulietCase("CWE416_b_33", "CWE416", ("b.cpp",))
     run = ToolRun("csa", "v", "cfg", failed_units=["b.cpp"])
     assert score(run, [a, b], {"b.cpp": []}) == {}
+
+
+# ── ESBMC output parsing, SV-COMP scoring, report rendering ──────────────────
+
+def test_esbmc_violation_parsing(tmp_path: Path) -> None:
+    from bench import esbmc
+
+    fake = tmp_path / "esbmc"
+    fake.write_text(
+        "#!/bin/sh\ncat <<'X'\nViolated property:\n"
+        "  file ./a.cpp line 41 column 9 function bad\n"
+        "  array bounds violated: array `buffer' upper bound\n"
+        "  CWE: CWE-121, CWE-787\n\nVERIFICATION FAILED\nX\n")
+    fake.chmod(0o755)
+    o = esbmc.run(fake, ["x.c"], tmp_path, 5)
+    assert (o.status, o.file, o.line, o.function, o.cwes) == ("failed", "./a.cpp", 41, "bad",
+                                                             [121, 787])
+
+
+def test_esbmc_cwes_falls_back_to_message() -> None:
+    from bench.cwe_map import esbmc_cwes, in_family
+
+    assert esbmc_cwes("dereference failure on memcpy: writing memory segment", []) == {787}
+    assert esbmc_cwes("dereference failure: invalidated dynamic object freed", []) == {415}
+    assert esbmc_cwes("anything", [416]) == {416}
+    assert in_family("CWE121", {787}) and not in_family("CWE121", {401})
+
+
+def test_svcomp_discover_and_score(tmp_path: Path) -> None:
+    from bench import svcomp
+
+    d = tmp_path / "c" / "memsafety"
+    d.mkdir(parents=True)
+    (d / "a.yml").write_text(
+        "format_version: '2.0'\ninput_files: 'a.i'\nproperties:\n"
+        "  - property_file: ../properties/unreach-call.prp\n    expected_verdict: true\n"
+        "  - property_file: ../properties/valid-memsafety.prp\n    expected_verdict: false\n"
+        "    subproperty: valid-free\noptions:\n  language: C\n  data_model: ILP32\n")
+    (d / "b.yml").write_text(
+        "input_files: 'b.i'\nproperties:\n"
+        "  - property_file: ../properties/valid-memsafety.prp\n    expected_verdict: true\n")
+    tasks = {t.input_file: t for t in svcomp.discover(tmp_path)}
+    a, b = tasks["c/memsafety/a.i"], tasks["c/memsafety/b.i"]
+    assert (a.expected, a.subproperty, a.data_model) == (False, "valid-free", "ILP32")
+    assert b.expected and b.data_model == "LP64"
+    s = svcomp.TaskScore()
+    s.add(a, "false", "valid-deref")
+    s.add(b, "true")
+    s.add(b, "false")
+    s.add(a, "true")
+    assert (s.correct_false, s.correct_false_subprop, s.correct_true,
+            s.wrong_false, s.wrong_true) == (1, 0, 1, 1, 1)
+    assert svcomp.esbmc_subproperty("dereference failure: forgotten memory") == "valid-memtrack"
+    assert svcomp.esbmc_subproperty("invalidated dynamic object freed") == "valid-free"
+
+
+def test_report_lists_missing_tools() -> None:
+    from bench.report import render
+
+    text = render([])
+    assert "Not yet run" in text and "esbmc on Juliet" in text

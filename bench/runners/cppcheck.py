@@ -21,7 +21,8 @@ class Cppcheck(Runner):
 
     def run_unit(self, unit: CompileUnit) -> list[ToolWarning] | None:
         incs = [a for a in unit.arguments if a.startswith(("-I", "-D"))]
-        incs += ["-" + a for a in unit.arguments if a.startswith("-std=")]  # cppcheck: --std=
+        # cppcheck spells it --std= and has no GNU dialects.
+        incs += ["-" + a.replace("=gnu", "=c") for a in unit.arguments if a.startswith("-std=")]
         lang = "c++" if unit.file.endswith(".cpp") else "c"
         proc = subprocess.run(
             [self.binary, "--xml", "--xml-version=2", "-q", "--enable=warning",

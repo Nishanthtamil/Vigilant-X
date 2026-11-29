@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from bench.runners.base import Runner
 from bench.runners.clang_sa import ClangStaticAnalyzer
+from bench.runners.codeql import CodeQL
 from bench.runners.cppcheck import Cppcheck
+from bench.runners.infer import Infer
 
 RUNNERS: dict[str, type[Runner]] = {
     "cppcheck": Cppcheck,
     "csa": ClangStaticAnalyzer,
+    "infer": Infer,
+    "codeql": CodeQL,
 }
-
-# Required by the Phase 0 gate but not wired up yet (tool not installed here).
-PENDING = ("infer", "codeql", "esbmc")
+VERIFIERS = ("esbmc",)

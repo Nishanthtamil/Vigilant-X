@@ -9,49 +9,120 @@ import json
 from pathlib import Path
 from typing import Any
 
-from bench.runners import PENDING
-
 REPO = Path(__file__).resolve().parent.parent
 RESULTS = REPO / "bench" / "results"
 DOC = REPO / "BENCHMARKS.md"
 BEGIN, END = "<!-- bench:begin -->", "<!-- bench:end -->"
+REQUIRED = ("csa", "cppcheck", "infer", "codeql", "esbmc")
+TOOL_ORDER = {t: i for i, t in enumerate(REQUIRED)}
 
 
 def _pct(x: float | None) -> str:
     return "—" if x is None else f"{x * 100:.1f}%"
 
 
+def _frac(n: int, d: int) -> str:
+    return f"{n} ({n / d * 100:.1f}%)" if d else str(n)
+
+
+def _sorted(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(results, key=lambda r: TOOL_ORDER.get(r["tool"]["name"], 99))
+
+
+def _tool_lines(results: list[dict[str, Any]]) -> list[str]:
+    lines = ["| Tool | Version | Configuration | Wall time |", "| --- | --- | --- | ---: |"]
+    for r in _sorted(results):
+        t = r["tool"]
+        lines.append(f"| {t['name']} | `{t['version']}` | {t['config']} | {r['seconds']}s |")
+    return lines
+
+
+def render_juliet(results: list[dict[str, Any]]) -> list[str]:
+    if not results:
+        return []
+    c = results[0]["corpus"]
+    out = [
+        "### Juliet",
+        "",
+        f"Corpus: {c['version']}, `{c['root']}` (git tree `{c['git_tree'][:12]}`), CWEs "
+        f"{', '.join(c['cwes'])}: {c['cases']} cases, {c['unbuildable_units']} units that do "
+        "not compile. Run on "
+        + ", ".join(sorted({f"{r['date']} at `{r['vigilant_commit']}`" for r in results}))
+        + f"; CWE mapping v{results[0]['cwe_mapping_version']}.",
+        "",
+        *_tool_lines(results),
+        "",
+        "Detected = share of cases with a mapped warning in a `bad` function (for ESBMC: a "
+        "mapped violation in the bad-only build). False alarm = share of cases with a mapped "
+        "warning in a `good` function (ESBMC: in the good-only build). Cells are "
+        "mapped / any-warning.",
+        "",
+    ]
+    cwes = sorted({k for r in results for k in r["scores"]})
+    head = "| Tool | Excluded cases | " + " | ".join(
+        f"{w} detected | {w} false alarm" for w in cwes) + " |"
+    out += [head, "| --- | ---: |" + " ---: |" * (2 * len(cwes))]
+    for r in _sorted(results):
+        cells = []
+        for w in cwes:
+            s = r["scores"].get(w)
+            if s is None:
+                cells += ["—", "—"]
+                continue
+            cells.append(f"{_pct(s['recall'])} / {_pct(s['recall_any'])}")
+            cells.append(f"{_pct(s['false_alarm_rate'])} / {_pct(s['false_alarm_rate_any'])}")
+        scored = sum(s["cases"] for s in r["scores"].values())
+        out.append(f"| {r['tool']['name']} | {c['cases'] - scored} | " + " | ".join(cells) + " |")
+    out += ["", "Scored cases per CWE: " + ", ".join(
+        f"{w} {results[0]['scores'][w]['cases']}" for w in cwes if w in results[0]["scores"]
+    ) + " (fewer for a tool that failed on some cases; see Excluded).", ""]
+    return out
+
+
+def render_svcomp(results: list[dict[str, Any]]) -> list[str]:
+    if not results:
+        return []
+    c = results[0]["corpus"]
+    out = [
+        "### SV-COMP MemSafety subset",
+        "",
+        f"Corpus: {c['version']}, property `{c['property']}`, directories "
+        f"{', '.join(f'`{d}`' for d in c['dirs'])}: {c['tasks']} tasks "
+        f"({c['expected_true']} safe, {c['expected_false']} unsafe). Run on "
+        + ", ".join(sorted({f"{r['date']} at `{r['vigilant_commit']}`" for r in results}))
+        + ".",
+        "",
+        *_tool_lines(results),
+        "",
+        "Bug finders cannot prove safety: a task counts as \"violation found\" if they emit a "
+        "mapped memory-safety warning, otherwise unknown. *Wrong safe* is a soundness "
+        "failure.",
+        "",
+        "| Tool | Correct safe | Correct violation (subproperty match) | Wrong safe "
+        "| Wrong violation | Unknown | Error |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for r in _sorted(results):
+        s = r["score"]
+        sub = (f" ({s['correct_false_subprop']})" if r["tool"]["name"] in ("esbmc",)
+               else " (n/a)")
+        out.append(
+            f"| {r['tool']['name']} | {_frac(s['correct_true'], c['expected_true'])} "
+            f"| {_frac(s['correct_false'], c['expected_false'])}{sub} "
+            f"| {s['wrong_true']} | {s['wrong_false']} | {s['unknown']} | {s['error']} |"
+        )
+    out.append("")
+    return out
+
+
 def render(results: list[dict[str, Any]]) -> str:
-    lines = [BEGIN, ""]
-    for r in sorted(results, key=lambda r: r["tool"]["name"]):
-        c = r["corpus"]
-        lines += [
-            f"### {r['tool']['name']} on Juliet ({r['date']})",
-            "",
-            f"- Tool: `{r['tool']['version']}`; config: {r['tool']['config']}",
-            f"- Corpus: `{c['root']}` (git tree `{c['git_tree'][:12]}`), {c['cases']} cases; "
-            f"{c['unbuildable_units']} units do not compile and their cases are excluded; "
-            f"{len(r['tool_failed_units'])} units the tool failed on are excluded",
-            f"- CWE mapping v{r['cwe_mapping_version']} (`bench/cwe_map.py`); "
-            f"Vigilant-X commit `{r['vigilant_commit']}`; wall time {r['seconds']}s",
-            "",
-            "| CWE | Scored cases | Detected (mapped) | False alarm (mapped) "
-            "| Detected (any warning) | False alarm (any warning) |",
-            "| --- | ---: | ---: | ---: | ---: | ---: |",
-        ]
-        for cwe, s in r["scores"].items():
-            lines.append(
-                f"| {cwe} | {s['cases']} | {s['detected']} ({_pct(s['recall'])}) "
-                f"| {s['false_alarm']} ({_pct(s['false_alarm_rate'])}) "
-                f"| {s['detected_any']} ({_pct(s['recall_any'])}) "
-                f"| {s['false_alarm_any']} ({_pct(s['false_alarm_rate_any'])}) |"
-            )
-        lines.append("")
-    done = {r["tool"]["name"] for r in results}
-    missing = [t for t in PENDING if t not in done]
+    juliet = [r for r in results if r["corpus"]["name"] == "juliet"]
+    sv = [r for r in results if r["corpus"]["name"] == "svcomp-memsafety"]
+    lines = [BEGIN, "", *render_juliet(juliet), *render_svcomp(sv)]
+    missing = [f"{t} on {name}" for name, group in (("Juliet", juliet), ("SV-COMP", sv))
+               for t in REQUIRED if t not in {r["tool"]["name"] for r in group}]
     if missing:
-        lines += ["Not yet run: " + ", ".join(f"`{t}`" for t in missing)
-                  + " (Phase 0 gate requires them), and the SV-COMP MemSafety subset.", ""]
+        lines += ["Not yet run (required by the Phase 0 gate): " + ", ".join(missing) + ".", ""]
     lines.append(END)
     return "\n".join(lines)
 
