@@ -60,3 +60,6 @@ vigilant-results.sarif
 **/vigilant-results.sarif
 benchmarks/juliet_v1-3.zip
 benchmarks/juliet/
+
+# Benchmark toolchain and downloaded corpora (Phase 0)
+/.tools/
