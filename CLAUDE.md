@@ -83,8 +83,10 @@ Existing modules to keep and move: `models.py`, `communication/sarif_writer.py`,
 
 ## Roadmap and current phase
 
-**Current phase: 0** (update this line when a gate is met, with the date and a
-link to the evidence).
+**Current phase: 1** (update this line when a gate is met, with the date and a
+link to the evidence). Phase 0 gate met 2026-12-06: all five baselines on
+Juliet and the SV-COMP MemSafety subset are in [BENCHMARKS.md](BENCHMARKS.md),
+commit `b50ca1a`.
 
 | Phase | Work | Exit gate (must be met, with evidence, before moving on) |
 | --- | --- | --- |

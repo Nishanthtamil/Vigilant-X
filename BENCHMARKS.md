@@ -23,6 +23,12 @@ MemSafety subset. Vigilant-X itself has no engine yet, so it has no row.
   maps to the case's CWE. The mapping is a judgment call, so it is versioned
   and published. **(any warning)** counts every warning and does not depend
   on the mapping.
+- **Mapping v3 (2026-12-06):** ESBMC reports a second `delete` of the same
+  object as "dereference failure: invalidated dynamic object", tagged
+  CWE-416/825. v3 counts that message toward CWE-415 as well as CWE-416.
+  On Juliet CWE415, all 630 such reports point at a `delete` line. Under v2,
+  ESBMC's mapped CWE415 detection was 6.7%. The any-warning figure (94.4%)
+  is the same under both.
 - **Percentages are per scored case.** Cases with a unit that does not
   compile, or that the tool failed on, are excluded and counted on the page.
 - Each tool analyses one translation unit at a time with its default
