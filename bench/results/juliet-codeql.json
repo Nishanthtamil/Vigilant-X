@@ -1,0 +1,2207 @@
+{
+ "date": "2026-12-06",
+ "vigilant_commit": "6f3292a",
+ "corpus": {
+  "name": "juliet",
+  "version": "NIST Juliet C/C++ 1.3 (subset committed in benchmarks/juliet)",
+  "root": "benchmarks/juliet",
+  "git_tree": "2afac118a586988e08c0a9302422a3445de861d1",
+  "cwes": [
+   "CWE121",
+   "CWE415",
+   "CWE416",
+   "CWE457"
+  ],
+  "cases": 2351,
+  "unbuildable_units": 0,
+  "limit": 0
+ },
+ "cwe_mapping_version": "3",
+ "tool": {
+  "name": "codeql",
+  "version": "CodeQL 2.27.6",
+  "config": "one database for the corpus (traced build of every unit); suite codeql/cpp-queries:codeql-suites/cpp-code-scanning.qls"
+ },
+ "seconds": 183.0,
+ "tool_failed_units": [],
+ "scores": {
+  "CWE121": {
+   "cwe": "CWE121",
+   "cases": 908,
+   "detected": 0,
+   "false_alarm": 0,
+   "detected_any": 0,
+   "false_alarm_any": 0,
+   "recall": 0.0,
+   "false_alarm_rate": 0.0,
+   "recall_any": 0.0,
+   "false_alarm_rate_any": 0.0
+  },
+  "CWE415": {
+   "cwe": "CWE415",
+   "cases": 734,
+   "detected": 126,
+   "false_alarm": 0,
+   "detected_any": 166,
+   "false_alarm_any": 40,
+   "recall": 0.1717,
+   "false_alarm_rate": 0.0,
+   "recall_any": 0.2262,
+   "false_alarm_rate_any": 0.0545
+  },
+  "CWE416": {
+   "cwe": "CWE416",
+   "cases": 321,
+   "detected": 98,
+   "false_alarm": 0,
+   "detected_any": 98,
+   "false_alarm_any": 0,
+   "recall": 0.3053,
+   "false_alarm_rate": 0.0,
+   "recall_any": 0.3053,
+   "false_alarm_rate_any": 0.0
+  },
+  "CWE457": {
+   "cwe": "CWE457",
+   "cases": 388,
+   "detected": 0,
+   "false_alarm": 0,
+   "detected_any": 0,
+   "false_alarm_any": 0,
+   "recall": 0.0,
+   "false_alarm_rate": 0.0,
+   "recall_any": 0.0,
+   "false_alarm_rate_any": 0.0
+  }
+ },
+ "warnings": [
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_char_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_char_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_char_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_char_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int64_t_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int64_t_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int64_t_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int64_t_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_int_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_long_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_long_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_long_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_long_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_struct_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_struct_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_struct_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_struct_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_wchar_t_81a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_wchar_t_81a.cpp",
+   "line": 67,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_wchar_t_82a.cpp",
+   "line": 36,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__malloc_free_wchar_t_82a.cpp",
+   "line": 69,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [call to free](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_char_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_class_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int64_t_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_int_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_long_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_struct_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete\\[\\]](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_array_wchar_t_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_char_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_class_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int64_t_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_int_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_long_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_struct_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_01.cpp",
+   "line": 36,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_02.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_03.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_04.cpp",
+   "line": 47,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_06.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_16.cpp",
+   "line": 41,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_18.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_31.cpp",
+   "line": 39,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_34.cpp",
+   "line": 46,
+   "rule": "cpp/double-free",
+   "message": "Memory pointed to by [data](1) may already have been freed by [delete](2).",
+   "cwe": 415
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_81a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_81a.cpp",
+   "line": 64,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_82a.cpp",
+   "line": 35,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE415/CWE415_Double_Free__new_delete_wchar_t_82a.cpp",
+   "line": 66,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_01.cpp",
+   "line": 38,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_02.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_03.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_04.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_06.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_16.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_char_18.cpp",
+   "line": 41,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_01.cpp",
+   "line": 44,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_02.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_03.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_04.cpp",
+   "line": 55,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_06.cpp",
+   "line": 54,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_16.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_class_18.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_01.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_02.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_03.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_04.cpp",
+   "line": 54,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_06.cpp",
+   "line": 53,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_16.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int64_t_18.cpp",
+   "line": 46,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_01.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_02.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_03.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_04.cpp",
+   "line": 54,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_06.cpp",
+   "line": 53,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_16.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_int_18.cpp",
+   "line": 46,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_01.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_02.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_03.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_04.cpp",
+   "line": 54,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_06.cpp",
+   "line": 53,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_16.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_long_18.cpp",
+   "line": 46,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_01.cpp",
+   "line": 44,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_02.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_03.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_04.cpp",
+   "line": 55,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_06.cpp",
+   "line": 54,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_16.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_struct_18.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_01.cpp",
+   "line": 38,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_02.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_03.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_04.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_06.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_16.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_array_wchar_t_18.cpp",
+   "line": 41,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete\\[\\]](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_01.cpp",
+   "line": 37,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_02.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_03.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_04.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_06.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_16.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_char_18.cpp",
+   "line": 40,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_01.cpp",
+   "line": 38,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_02.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_03.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_04.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_06.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_16.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_class_18.cpp",
+   "line": 41,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_01.cpp",
+   "line": 37,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_02.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_03.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_04.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_06.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_16.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int64_t_18.cpp",
+   "line": 40,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_01.cpp",
+   "line": 37,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_02.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_03.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_04.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_06.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_16.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_int_18.cpp",
+   "line": 40,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_01.cpp",
+   "line": 37,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_02.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_03.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_04.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_06.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_16.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_long_18.cpp",
+   "line": 40,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_01.cpp",
+   "line": 38,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_02.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_03.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_04.cpp",
+   "line": 49,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_06.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_16.cpp",
+   "line": 43,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_struct_18.cpp",
+   "line": 41,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_01.cpp",
+   "line": 37,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_02.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_03.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_04.cpp",
+   "line": 48,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_06.cpp",
+   "line": 47,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_16.cpp",
+   "line": 42,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  },
+  {
+   "file": "CWE416/CWE416_Use_After_Free__new_delete_wchar_t_18.cpp",
+   "line": 40,
+   "rule": "cpp/use-after-free",
+   "message": "Memory may have been previously freed by [delete](1).",
+   "cwe": 416
+  }
+ ]
+}
