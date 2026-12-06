@@ -52,12 +52,21 @@ class CodeQL(Runner):
         root = Path(units[0].directory)
         with tempfile.TemporaryDirectory(prefix="vx_codeql_") as tmp:
             t = Path(tmp)
+            # One script per unit; a unit that does not compile is recorded and
+            # the build goes on (CodeQL aborts the whole database otherwise).
+            failed_log = t / "failed.txt"
+            scripts = []
+            for i, u in enumerate(units):
+                us = t / f"unit{i}.sh"
+                us.write_text(
+                    f"cd {shlex.quote(u.directory)}\n"
+                    f"{shlex.join([*_as_c(u.arguments), '-o', '/dev/null'])}"
+                    f" || echo {shlex.quote(u.file)} >> {shlex.quote(str(failed_log))}\n")
+                scripts.append(str(us))
             cmds = t / "commands.txt"
-            cmds.write_text("".join(
-                shlex.join([*_as_c(u.arguments), "-o", "/dev/null"]) + "\n" for u in units))
+            cmds.write_text("".join(f"{x}\n" for x in scripts))
             build = t / "build.sh"
-            build.write_text(f"#!/bin/sh\ncd {shlex.quote(str(root))}\n"
-                             f"xargs -P {jobs} -d '\\n' -I{{}} sh -c '{{}}' < {cmds}\n")
+            build.write_text(f"#!/bin/sh\nxargs -P {jobs} -d '\\n' -n1 sh < {cmds}\nexit 0\n")
             build.chmod(0o755)
             db, sarif = t / "db", t / "out.sarif"
             steps = [
@@ -78,6 +87,8 @@ class CodeQL(Runner):
                 result.seconds = round(time.monotonic() - start, 1)
                 return result
             data = json.loads(sarif.read_text())
+            if failed_log.exists():
+                result.failed_units = sorted(set(failed_log.read_text().split()))
         for run in data["runs"]:
             rules = {r["id"]: r for r in run["tool"]["driver"].get("rules", [])}
             for res in run.get("results", []):
