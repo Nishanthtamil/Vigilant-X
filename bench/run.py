@@ -44,10 +44,18 @@ def _write(name: str, payload: dict[str, Any]) -> None:
     print(f"wrote {path.relative_to(REPO)}", file=sys.stderr)
 
 
+def _commit() -> str:
+    """HEAD, plus "-dirty" only if code differs: result files and the generated
+    BENCHMARKS.md change during every run and say nothing about the harness."""
+    head = _git("rev-parse", "--short=7", "HEAD")
+    dirty = _git("status", "--porcelain", "--", ".", ":!bench/results", ":!BENCHMARKS.md")
+    return f"{head}-dirty" if dirty else head
+
+
 def _header(corpus: dict[str, Any], tool: dict[str, str], seconds: float) -> dict[str, Any]:
     return {
         "date": dt.date.today().isoformat(),
-        "vigilant_commit": _git("describe", "--always", "--dirty", "--abbrev=7"),
+        "vigilant_commit": _commit(),
         "corpus": corpus,
         "cwe_mapping_version": MAPPING_VERSION,
         "tool": tool,
@@ -225,7 +233,8 @@ def run_svcomp(tools: list[str], jobs: int, esbmc_jobs: int, limit: int) -> None
         })
 
 
-SVCOMP_ESBMC_FLAGS = ["--memory-leak-check", "--no-reachable-memory-leak",
+# SV-COMP rules: malloc and alloca never fail, so a NULL return is not a bug.
+SVCOMP_ESBMC_FLAGS = ["--force-malloc-success", "--memory-leak-check", "--no-reachable-memory-leak",
                       "--no-div-by-zero-check", "--k-induction", "--max-k-step", "10",
                       "--memlimit", "2g"]
 

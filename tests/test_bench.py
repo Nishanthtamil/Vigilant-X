@@ -123,7 +123,9 @@ def test_esbmc_cwes_falls_back_to_message() -> None:
     from bench.cwe_map import esbmc_cwes, in_family
 
     assert esbmc_cwes("dereference failure on memcpy: writing memory segment", []) == {787}
-    assert esbmc_cwes("dereference failure: invalidated dynamic object freed", []) == {415}
+    assert esbmc_cwes("dereference failure: invalidated dynamic object freed", []) == {415, 416}
+    assert esbmc_cwes("dereference failure: invalidated dynamic object", [416, 825]) == {
+        415, 416, 825}
     assert esbmc_cwes("anything", [416]) == {416}
     assert in_family("CWE121", {787}) and not in_family("CWE121", {401})
 
@@ -161,3 +163,10 @@ def test_report_lists_missing_tools() -> None:
 
     text = render([])
     assert "Not yet run" in text and "esbmc on Juliet" in text
+
+
+def test_codeql_compiles_preprocessed_inputs_as_c() -> None:
+    from bench.runners.codeql import _as_c
+
+    assert _as_c(("clang", "-m32", "-c", "a.i")) == ["clang", "-m32", "-c", "-x", "c", "a.i"]
+    assert _as_c(("clang", "-c", "a.c")) == ["clang", "-c", "a.c"]

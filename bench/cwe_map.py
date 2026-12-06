@@ -11,7 +11,7 @@ import re
 
 from bench.model import ToolWarning
 
-MAPPING_VERSION = "2"
+MAPPING_VERSION = "3"
 
 # Tools that report CWE ids (cppcheck, CodeQL, ESBMC) are matched by CWE family.
 CWE_FAMILIES: dict[str, set[int]] = {
@@ -85,12 +85,19 @@ _ESBMC_MESSAGES: list[tuple[str, int]] = [
 
 
 def esbmc_cwes(message: str, reported: list[int]) -> set[int]:
-    if reported:
-        return set(reported)
-    for pattern, cwe in _ESBMC_MESSAGES:
-        if re.search(pattern, message, re.I):
-            return {cwe}
-    return set()
+    cwes = set(reported)
+    if not cwes:
+        for pattern, cwe in _ESBMC_MESSAGES:
+            if re.search(pattern, message, re.I):
+                cwes = {cwe}
+                break
+    # v3: ESBMC reports a second `delete` of the same object as
+    # "dereference failure: invalidated dynamic object" tagged CWE-416/825 (on
+    # Juliet CWE415 all 630 such reports sit on a `delete` line). Freeing or
+    # dereferencing an invalidated object covers both CWE-415 and CWE-416.
+    if re.search(r"invalidated dynamic object", message, re.I):
+        cwes |= {415, 416}
+    return cwes
 
 
 def in_family(cwe: str, reported: set[int]) -> bool:

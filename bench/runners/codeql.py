@@ -8,6 +8,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -17,6 +18,14 @@ from bench.runners.base import Runner
 
 _DEFAULT = Path(__file__).resolve().parents[2] / ".tools" / "codeql" / "codeql" / "codeql"
 SUITE = "codeql/cpp-queries:codeql-suites/cpp-code-scanning.qls"
+
+
+def _as_c(args: tuple[str, ...]) -> list[str]:
+    """CodeQL's extractor skips inputs with a `.i` suffix (preprocessed C, as in
+    SV-COMP), so name the language explicitly for those."""
+    if args and args[-1].endswith(".i"):
+        return [*args[:-1], "-x", "c", args[-1]]
+    return list(args)
 
 
 class CodeQL(Runner):
@@ -45,22 +54,28 @@ class CodeQL(Runner):
             t = Path(tmp)
             cmds = t / "commands.txt"
             cmds.write_text("".join(
-                shlex.join([*u.arguments, "-o", "/dev/null"]) + "\n" for u in units))
+                shlex.join([*_as_c(u.arguments), "-o", "/dev/null"]) + "\n" for u in units))
             build = t / "build.sh"
             build.write_text(f"#!/bin/sh\ncd {shlex.quote(str(root))}\n"
                              f"xargs -P {jobs} -d '\\n' -I{{}} sh -c '{{}}' < {cmds}\n")
             build.chmod(0o755)
             db, sarif = t / "db", t / "out.sarif"
-            subprocess.run([self.binary, "database", "create", str(db), "--language=cpp",
-                            f"--source-root={root}", f"--command={build}",
-                            f"--threads={jobs}", "--overwrite"],
-                           capture_output=True, text=True, check=False)
-            subprocess.run([self.binary, "database", "analyze", str(db), SUITE,
-                            "--format=sarif-latest", f"--output={sarif}",
-                            f"--threads={jobs}"],
-                           capture_output=True, text=True, check=False)
+            steps = [
+                [self.binary, "database", "create", str(db), "--language=cpp",
+                 f"--source-root={root}", f"--command={build}", f"--threads={jobs}",
+                 "--overwrite"],
+                [self.binary, "database", "analyze", str(db), SUITE,
+                 "--format=sarif-latest", f"--output={sarif}", f"--threads={jobs}"],
+            ]
+            for cmd in steps:
+                proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                if proc.returncode != 0:
+                    print(f"codeql: {cmd[1]} {cmd[2]} failed (exit {proc.returncode}):\n"
+                          f"{proc.stderr[-2000:]}", file=sys.stderr)
+                    break
             if not sarif.exists():
                 result.failed_units = [u.file for u in units]
+                result.seconds = round(time.monotonic() - start, 1)
                 return result
             data = json.loads(sarif.read_text())
         for run in data["runs"]:
