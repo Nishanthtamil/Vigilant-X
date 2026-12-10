@@ -58,6 +58,9 @@ static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holdi
                                             llvm::cl::Required, llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> RootDir("root", llvm::cl::desc("Repository root; only functions under it are emitted"),
                                           llvm::cl::Required, llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> DumpNormalized(
+    "dump-normalized", llvm::cl::desc("Debug: print the normalised form of this function to stderr"),
+    llvm::cl::cat(Category));
 static llvm::cl::opt<std::string> SourceFile(llvm::cl::Positional, llvm::cl::desc("<source file>"),
                                              llvm::cl::Required, llvm::cl::cat(Category));
 
@@ -82,6 +85,25 @@ static bool isLibcBufferFunction(StringRef N) {
       "snprintf", "vsprintf", "vsnprintf", "fgets",  "fread",   "fwrite",  "read",
       "recv",    "write",   "send",    "gets",    "sscanf",  "fscanf",  "scanf"};
   return Names.contains(N);
+}
+
+// Type spelling that does not depend on where the code is checked out: by
+// default Clang names anonymous structs/unions "(unnamed at /abs/path:L:C)".
+static PrintingPolicy stablePolicy(const ASTContext &Ctx) {
+  PrintingPolicy P(Ctx.getLangOpts());
+  P.AnonymousTagLocations = false;
+  return P;
+}
+
+static std::string typeString(const ASTContext &Ctx, QualType T) {
+  return T.getCanonicalType().getAsString(stablePolicy(Ctx));
+}
+
+static std::string qualName(const NamedDecl *D) {
+  std::string S;
+  llvm::raw_string_ostream OS(S);
+  D->printQualifiedName(OS, stablePolicy(D->getASTContext()));
+  return OS.str();
 }
 
 static bool isAssertFailure(StringRef N) {
@@ -111,7 +133,7 @@ public:
 
   void addFunction(const FunctionDecl *FD) {
     put("function");
-    put(FD->getQualifiedNameAsString());
+    put(qualName(FD));
     addType(FD->getType());
     for (const ParmVarDecl *P : FD->parameters()) {
       put("param");
@@ -129,6 +151,8 @@ public:
     }
     addStmt(FD->getBody());
   }
+
+  const std::string &text() const { return Buf; }
 
   std::string digest() const {
     auto H = llvm::SHA256::hash(llvm::ArrayRef<uint8_t>(
@@ -153,7 +177,7 @@ private:
       return;
     }
     QualType C = T.getCanonicalType();
-    put(C.getAsString());
+    put(typeString(Ctx, C));
     // Find the record under pointers/arrays/references.
     const Type *Ty = C.getTypePtr();
     while (true) {
@@ -169,7 +193,7 @@ private:
     const RecordDecl *Def = RD->getDefinition();
     if (!Def || Def->isInvalidDecl() || !SeenRecords.insert(Def).second) return;
     put("record");
-    put(Def->getQualifiedNameAsString());
+    put(qualName(Def));
     if (Def->isDependentType()) return;
     const ASTRecordLayout &L = Ctx.getASTRecordLayout(Def);
     put(std::to_string(L.getSize().getQuantity()));
@@ -193,7 +217,7 @@ private:
       put(S);
       return;
     }
-    put(D->getQualifiedNameAsString());
+    put(qualName(D));
     addType(D->getType());
   }
 
@@ -205,7 +229,7 @@ private:
       addType(VD->getType());
       put(VD->hasInit() ? "has-init" : "no-init");
     } else if (const auto *ND = dyn_cast<NamedDecl>(D)) {
-      put(ND->getQualifiedNameAsString());
+      put(qualName(ND));
     }
   }
 
@@ -406,7 +430,7 @@ public:
       // function's "signature", so Python can match address-taken functions.
       QualType T = CE->getCallee()->getType().getCanonicalType();
       if (const auto *PT = T->getAs<PointerType>()) T = PT->getPointeeType().getCanonicalType();
-      C.CalleeType = T.getAsString();
+      C.CalleeType = typeString(Ctx, T);
       C.At = Locs.at(CE->getBeginLoc());
       Out.Calls.push_back(std::move(C));
       return true;
@@ -421,7 +445,7 @@ public:
       }
     }
     C.CalleeUsr = usrOf(FD);
-    C.CalleeName = FD->getQualifiedNameAsString();
+    C.CalleeName = qualName(FD);
     C.At = Locs.at(CE->getBeginLoc());
     Out.Calls.push_back(std::move(C));
 
@@ -447,7 +471,7 @@ public:
     CallFact C;
     C.Kind = "direct";
     C.CalleeUsr = usrOf(Ctor);
-    C.CalleeName = Ctor->getQualifiedNameAsString();
+    C.CalleeName = qualName(Ctor);
     C.At = Locs.at(CE->getBeginLoc());
     Out.Calls.push_back(std::move(C));
     return true;
@@ -467,7 +491,7 @@ public:
             CallFact C;
             C.Kind = Dtor->isVirtual() ? "virtual" : "direct";
             C.CalleeUsr = usrOf(Dtor);
-            C.CalleeName = Dtor->getQualifiedNameAsString();
+            C.CalleeName = qualName(Dtor);
             C.At = Locs.at(DE->getBeginLoc());
             Out.Calls.push_back(std::move(C));
           }
@@ -597,7 +621,7 @@ private:
     CallFact C;
     C.Kind = "direct";
     C.CalleeUsr = usrOf(FD);
-    C.CalleeName = FD->getQualifiedNameAsString();
+    C.CalleeName = qualName(FD);
     C.At = Locs.at(L);
     Out.Calls.push_back(std::move(C));
   }
@@ -652,8 +676,8 @@ public:
     FunctionFact F;
     F.Usr = usrOf(FD);
     if (F.Usr.empty()) return true;
-    F.Name = FD->getQualifiedNameAsString();
-    F.Signature = FD->getType().getCanonicalType().getAsString();
+    F.Name = qualName(FD);
+    F.Signature = typeString(Ctx, FD->getType());
     F.Begin = Locs.at(FD->getLocation());
     F.EndLine = Locs.at(FD->getEndLoc()).Line;
     F.ExternallyVisible = FD->isExternallyVisible();
@@ -667,6 +691,7 @@ public:
     Normalizer N(Ctx);
     N.addFunction(FD);
     F.AstHash = N.digest();
+    if (!DumpNormalized.empty() && F.Name == DumpNormalized) llvm::errs() << N.text() << "\n";
 
     BodyVisitor BV(Ctx, Locs, F);
     if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(FD))

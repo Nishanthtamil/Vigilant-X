@@ -28,8 +28,10 @@ def _project(tmp: Path, files: dict[str, str], flags: list[str] | None = None) -
     for name, src in files.items():
         (tmp / name).write_text(src)
         compiler = "c++" if name.endswith(".cpp") else "cc"
-        entries.append({"directory": str(tmp), "file": name,
-                        "arguments": [compiler, "-c", name, "-o", name + ".o", *(flags or [])]})
+        # Absolute source paths, as CMake writes them.
+        entries.append({"directory": str(tmp), "file": str(tmp / name),
+                        "arguments": [compiler, "-c", str(tmp / name), "-o", name + ".o",
+                                      *(flags or [])]})
     (tmp / "compile_commands.json").write_text(json.dumps(entries))
     return tmp
 
@@ -56,7 +58,7 @@ def test_command_string_and_sorting(tmp_path: Path) -> None:
     assert units[1].arguments == ("cc", "-c", "b.c", "-DX=1 2")
 
 
-def test_flags_hash_ignores_output_warnings_and_machine_paths(tmp_path: Path) -> None:
+def test_flags_hash_keeps_only_semantics_outside_the_ast(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     (root / "src").mkdir(parents=True)
     src = root / "src" / "a.c"
@@ -66,10 +68,14 @@ def test_flags_hash_ignores_output_warnings_and_machine_paths(tmp_path: Path) ->
         return CompileUnit(file=src, directory=root,
                            arguments=("cc", "-c", str(src), *extra))
 
-    base = unit("-O2", f"-I{root}/include", "-o", "a.o", "-Wall", "-g", "-MD", "-MF", "a.d")
-    assert semantic_flags(base, root) == ["-O2", "-I$DIR/include"]
-    assert flags_hash(base, root) == flags_hash(unit("-O2", f"-I{root}/include"), root)
-    assert flags_hash(base, root) != flags_hash(unit("-O2", "-fwrapv"), root)
+    base = unit("-O2", f"-I{root}/include", "-o", "a.o", "-Wall", "-g", "-MD", "-MF", "a.d",
+                "-DZLIB_DLL", "-fPIC", "-std=c99", "--target=x86_64-linux-gnu",
+                "-include", f"{root}/config.h")
+    assert semantic_flags(base, root) == ["-std=c99", "--target=x86_64-linux-gnu"]
+    assert flags_hash(base, root) == flags_hash(
+        unit("-std=c99", "--target=x86_64-linux-gnu", "-O0"), root)
+    assert flags_hash(base, root) != flags_hash(unit("-std=c99", "-fwrapv"), root)
+    assert flags_hash(unit("-m32"), root) != flags_hash(unit(), root)
 
 
 # ── facts and obligations ────────────────────────────────────────────────────
@@ -179,3 +185,21 @@ def test_store_dedupes_by_content(tmp_path: Path) -> None:
         r2 = s.record_run(a.facts, a.obligations, "rev1", {}, a.set_hash)
         assert s.run_obligation_ids(r1) == s.run_obligation_ids(r2)
         assert s.counts() == {"runs": 2, "functions": 1, "obligations": 7, "verdicts": 0}
+
+
+ANON = """\
+struct tree { union { unsigned short freq; unsigned short code; } fc; int len; };
+static int code_of(struct tree *t, int i) { return t[i].fc.code + t[i].len; }
+int use(struct tree *t) { struct { int a; } local = {1}; return code_of(t, local.a); }
+"""
+
+
+@needs_helper
+def test_ids_do_not_depend_on_checkout_path(tmp_path: Path) -> None:
+    # Regression: Clang spells anonymous records "(unnamed at /abs/path:L:C)".
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two" / "deeper").mkdir(parents=True)
+    a = _run(_project(tmp_path / "one", {"a.c": ANON}, flags=[f"-I{tmp_path}/one"]))
+    b = _run(_project(tmp_path / "two" / "deeper", {"a.c": ANON},
+                      flags=[f"-I{tmp_path}/two/deeper"]))
+    assert a.obligations and a.set_hash == b.set_hash

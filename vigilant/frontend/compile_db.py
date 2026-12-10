@@ -96,18 +96,30 @@ def load_compile_db(path: Path) -> list[CompileUnit]:
     return sorted(units, key=lambda u: (str(u.file), u.arguments, str(u.directory)))
 
 
-# Flags that do not change program semantics. Everything else is hashed.
-_DROP_WITH_VALUE = {"-o", "-MF", "-MT", "-MQ", "-Xclang-dependency-file"}
-_DROP_EXACT = {"-c", "-MD", "-MMD", "-MP", "-M", "-MM", "-pipe", "-g", "-v"}
-_DROP_PREFIX = ("-W", "-fdiagnostics", "-fcolor-diagnostics", "-fno-color-diagnostics",
-                "-fmessage-length", "-g", "-fdebug-prefix-map", "-ffile-prefix-map")
+# The function hash already covers the AST, so flags whose whole effect is
+# visible in the AST (macros, include paths, forced includes) are not hashed
+# again: otherwise one file built twice (e.g. a shared and a static library,
+# `-DZLIB_DLL -fPIC`) would count every function twice. What is hashed: flags
+# that change semantics *without* changing the AST, such as -fwrapv,
+# -fno-strict-aliasing, -funsigned-char, -m32, --target, -std.
+_DROP_WITH_VALUE = {"-o", "-MF", "-MT", "-MQ", "-D", "-U", "-I", "-isystem", "-iquote",
+                    "-idirafter", "-include", "-imacros", "-isysroot", "--sysroot",
+                    "-Xclang-dependency-file"}
+_DROP_EXACT = {"-c", "-MD", "-MMD", "-MP", "-M", "-MM", "-pipe", "-v", "-fPIC", "-fpic",
+               "-fPIE", "-fpie", "-fno-PIC", "-fno-pic", "-fno-PIE", "-fno-pie", "-pthread",
+               "-ffunction-sections", "-fdata-sections"}
+_DROP_PREFIX = ("-W", "-g", "-O", "-D", "-U", "-I", "-isystem", "-iquote", "-idirafter",
+                "--sysroot=", "-fdiagnostics", "-fcolor-diagnostics", "-fno-color-diagnostics",
+                "-fmessage-length", "-fdebug-prefix-map", "-ffile-prefix-map",
+                "-fmacro-prefix-map", "-fvisibility", "-fstack-protector", "-flto",
+                "-march=", "-mtune=", "-fprofile", "-fcoverage")
 
 
 def semantic_flags(unit: CompileUnit, root: Path) -> list[str]:
-    """Compile flags with output/dependency/warning/debug options removed and
-    paths made relative to the repository root, so the same build on another
-    machine hashes the same. `-Wl,`/`-Wa,` (linker/assembler) are dropped too;
-    `-Werror` cannot change the AST of a file that compiled."""
+    """The compile flags that can change a verdict without changing the AST.
+    `-Wl,`/`-Wa,` (linker/assembler) go with the warnings; `-Werror` cannot
+    change the AST of a file that compiled. Paths are made relative to the
+    repository root so another checkout hashes the same."""
     root_s = str(root)
     out: list[str] = []
     args = list(unit.arguments[1:])  # drop the compiler executable

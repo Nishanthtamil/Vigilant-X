@@ -1,0 +1,195 @@
+{
+  "date": "2026-12-10",
+  "projects": {
+    "zlib": {
+      "url": "https://github.com/madler/zlib.git",
+      "tag": "v1.3.1",
+      "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+      "language": "C",
+      "run_a": {
+        "units": {
+          "ok": 34,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 173,
+        "obligations": 15626,
+        "by_kind": {
+          "div-by-zero": 19,
+          "double-free": 26,
+          "invalid-shift": 435,
+          "mismatched-dealloc": 26,
+          "null-deref": 3806,
+          "out-of-bounds": 4052,
+          "signed-overflow": 775,
+          "uninit-read": 2795,
+          "use-after-free": 3692
+        },
+        "call_edges": 304,
+        "unresolved_indirect_calls": 19,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "845a6f1ad1545ab7f79e5c4f0b19d0974eca6459e5306b6a07c0754c7ca7c2e2",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "run_b": {
+        "units": {
+          "ok": 34,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 173,
+        "obligations": 15626,
+        "by_kind": {
+          "div-by-zero": 19,
+          "double-free": 26,
+          "invalid-shift": 435,
+          "mismatched-dealloc": 26,
+          "null-deref": 3806,
+          "out-of-bounds": 4052,
+          "signed-overflow": 775,
+          "uninit-read": 2795,
+          "use-after-free": 3692
+        },
+        "call_edges": 304,
+        "unresolved_indirect_calls": 19,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "845a6f1ad1545ab7f79e5c4f0b19d0974eca6459e5306b6a07c0754c7ca7c2e2",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "only_in_a": 0,
+      "only_in_b": 0,
+      "identical": true
+    },
+    "cJSON": {
+      "url": "https://github.com/DaveGamble/cJSON.git",
+      "tag": "v1.7.18",
+      "commit": "acc76239bee01d8e9c858ae2cab296704e52d916",
+      "language": "C",
+      "run_a": {
+        "units": {
+          "ok": 1,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 112,
+        "obligations": 2200,
+        "by_kind": {
+          "div-by-zero": 1,
+          "invalid-shift": 58,
+          "null-deref": 710,
+          "out-of-bounds": 715,
+          "signed-overflow": 30,
+          "uninit-read": 8,
+          "use-after-free": 678
+        },
+        "call_edges": 164,
+        "unresolved_indirect_calls": 23,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "b4246a1ccddcfaabfadaaa43392646ddfa1b911f0ecf743383812657aa418081",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "run_b": {
+        "units": {
+          "ok": 1,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 112,
+        "obligations": 2200,
+        "by_kind": {
+          "div-by-zero": 1,
+          "invalid-shift": 58,
+          "null-deref": 710,
+          "out-of-bounds": 715,
+          "signed-overflow": 30,
+          "uninit-read": 8,
+          "use-after-free": 678
+        },
+        "call_edges": 164,
+        "unresolved_indirect_calls": 23,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "b4246a1ccddcfaabfadaaa43392646ddfa1b911f0ecf743383812657aa418081",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "only_in_a": 0,
+      "only_in_b": 0,
+      "identical": true
+    },
+    "tinyxml2": {
+      "url": "https://github.com/leethomason/tinyxml2.git",
+      "tag": "10.0.0",
+      "commit": "321ea883b7190d4e85cae5512a12e5eaa8f8731f",
+      "language": "C++",
+      "run_a": {
+        "units": {
+          "ok": 1,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 444,
+        "obligations": 1551,
+        "by_kind": {
+          "double-free": 21,
+          "invalid-shift": 3,
+          "mismatched-dealloc": 21,
+          "null-deref": 476,
+          "out-of-bounds": 493,
+          "signed-overflow": 101,
+          "uninit-read": 4,
+          "use-after-free": 432
+        },
+        "call_edges": 695,
+        "unresolved_indirect_calls": 0,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "af58bbc1243faa38ce9a63bead6e6f7aa83b7746e31db4c60034c3c4acf4517d",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "run_b": {
+        "units": {
+          "ok": 1,
+          "compile-errors": 0,
+          "failed": 0,
+          "timeout": 0
+        },
+        "functions": 444,
+        "obligations": 1551,
+        "by_kind": {
+          "double-free": 21,
+          "invalid-shift": 3,
+          "mismatched-dealloc": 21,
+          "null-deref": 476,
+          "out-of-bounds": 493,
+          "signed-overflow": 101,
+          "uninit-read": 4,
+          "use-after-free": 432
+        },
+        "call_edges": 695,
+        "unresolved_indirect_calls": 0,
+        "functions_with_inline_asm": 0,
+        "obligation_set_hash": "af58bbc1243faa38ce9a63bead6e6f7aa83b7746e31db4c60034c3c4acf4517d",
+        "clang_version": "18.1.3",
+        "coverage_complete": true,
+        "not_analysed": []
+      },
+      "only_in_a": 0,
+      "only_in_b": 0,
+      "identical": true
+    }
+  },
+  "gate_met": true
+}

@@ -42,6 +42,7 @@ class Analysis:
             "functions_with_inline_asm": sum("inline-asm" in f.features
                                              for f in self.facts.functions),
             "obligation_set_hash": self.set_hash,
+            "clang_version": self.facts.clang_version,
             "coverage_complete": units[UnitStatus.OK] == len(self.facts.units),
         }
 
