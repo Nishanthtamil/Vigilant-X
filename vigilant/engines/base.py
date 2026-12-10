@@ -1,0 +1,107 @@
+"""
+vigilant/engines/base.py
+────────────────────────
+The one protocol every engine implements (CLAUDE.md, engineering conventions):
+obligations of one function in → verdict + evidence + assumptions out, with a
+hard time budget. Engines are external processes; a timeout or a crash of the
+tool yields UNKNOWN, never an exception that fails the run.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import signal
+import subprocess
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from vigilant.frontend.compile_db import CompileUnit
+from vigilant.frontend.facts import Function
+from vigilant.models import Assumption, Evidence, Verdict
+from vigilant.obligations.model import Obligation
+
+# Every verdict carries this until concurrency is in scope (ARCHITECTURE §5.6).
+SINGLE_THREADED = Assumption(kind="single-threaded",
+                             detail="verified under single-threaded semantics")
+
+
+@dataclass(frozen=True)
+class FunctionTask:
+    """What an engine gets: one function, its obligations, and the exact
+    compile command of the translation unit it was analysed in."""
+
+    function: Function
+    obligations: tuple[Obligation, ...]
+    unit: CompileUnit
+    root: Path
+
+
+@dataclass
+class ObligationResult:
+    obligation_id: str
+    verdict: Verdict
+    evidence: Evidence
+    assumptions: list[Assumption] = field(default_factory=list)
+
+
+class Engine(Protocol):
+    name: str
+
+    def version(self) -> str:
+        """Exact tool version, recorded with every verdict."""
+        ...
+
+    def config(self) -> dict[str, object]:
+        """Every option that can change a verdict. Hashed into the cache key."""
+        ...
+
+    def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
+        """One result per obligation in the task, in the same order.
+        Must not raise for tool failures or timeouts: return UNKNOWN."""
+        ...
+
+
+def config_hash(engine: Engine) -> str:
+    blob = json.dumps({"engine": engine.name, "config": engine.config()}, sort_keys=True)
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+
+def unknown_for(task: FunctionTask, engine: str, version: str,
+                reason: str) -> list[ObligationResult]:
+    """UNKNOWN for every obligation, with the reason in the evidence."""
+    return [ObligationResult(
+        obligation_id=o.id, verdict=Verdict.UNKNOWN,
+        evidence=Evidence(engine=engine, engine_version=version),
+        assumptions=[SINGLE_THREADED, Assumption(kind="unknown-reason", detail=reason)],
+    ) for o in task.obligations]
+
+
+@dataclass(frozen=True)
+class ToolRun:
+    returncode: int
+    stdout: str
+    stderr: str
+    seconds: float
+    timed_out: bool
+
+
+def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None) -> ToolRun:
+    """Run an external tool with a hard wall-clock budget. The tool runs in
+    its own process group so a timeout kills its children too."""
+    start = time.monotonic()
+    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, start_new_session=True)
+    try:
+        out, err = proc.communicate(timeout=timeout_s)
+        return ToolRun(proc.returncode, out, err, time.monotonic() - start, False)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        out, err = proc.communicate()
+        return ToolRun(-9, out, err, time.monotonic() - start, True)
