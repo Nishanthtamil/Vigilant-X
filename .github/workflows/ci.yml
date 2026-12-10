@@ -8,14 +8,22 @@ on:
 jobs:
   test:
     name: Lint, type-check, unit tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+      - name: Build the native AST-facts helper (Clang 18)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 llvm-18-dev libclang-18-dev \
+            libclang-cpp18-dev ninja-build
+          cmake -S vigilant/native -B vigilant/native/build -G Ninja \
+            -DCMAKE_CXX_COMPILER=clang++-18 -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+          cmake --build vigilant/native/build
       - run: pip install -e ".[dev]"
       - run: ruff check vigilant tests bench
       - run: mypy vigilant bench

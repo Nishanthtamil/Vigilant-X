@@ -47,6 +47,8 @@ select = ["E", "F", "I", "UP"]
 python_version = "3.11"
 strict = true
 ignore_missing_imports = true
+# docker/ (the image definition) would otherwise shadow the `docker` package.
+namespace_packages = false
 
 [tool.pytest.ini_options]
 markers = [

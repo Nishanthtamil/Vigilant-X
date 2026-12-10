@@ -138,7 +138,7 @@ def _kinds(results: dict[str, object]) -> list[str]:
 
 
 def _clang(results: dict[str, object]) -> str:
-    versions = {p["run_a"]["clang_version"]  # type: ignore[index]
+    versions = {p["run_a"]["clang_version"]
                 for p in results["projects"].values()}  # type: ignore[attr-defined]
     return ", ".join(sorted(versions))
 
