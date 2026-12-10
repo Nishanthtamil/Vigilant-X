@@ -1,0 +1,220 @@
+"""
+vigilant/frontend/facts.py
+──────────────────────────
+Run the native `vigilant-facts` helper once per compile unit (a separate
+process each, with a time budget) and merge the per-TU facts into one
+project-wide, deterministically ordered view.
+
+A unit whose AST did not build, or built with errors, contributes no
+functions: its code is not covered, and that is reported, not guessed around.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+
+from vigilant.frontend.compile_db import CompileUnit, flags_hash
+
+FACTS_SCHEMA = "vigilant-facts/1"
+_REPO = Path(__file__).resolve().parents[2]
+DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
+
+
+class FrontendError(Exception):
+    pass
+
+
+class UnitStatus(StrEnum):
+    OK = "ok"
+    COMPILE_ERRORS = "compile-errors"   # AST built but Clang reported errors
+    FAILED = "failed"                   # helper crashed or produced no AST
+    TIMEOUT = "timeout"
+
+
+@dataclass(frozen=True)
+class Site:
+    kind: str           # ObligationKind value
+    detail: str
+    file: str           # repo-relative
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class Call:
+    kind: str           # direct | virtual | indirect
+    callee_usr: str
+    callee_name: str
+    callee_type: str
+    file: str
+    line: int
+    col: int
+
+
+@dataclass(frozen=True)
+class Function:
+    usr: str
+    name: str
+    signature: str
+    file: str           # repo-relative
+    line: int
+    col: int
+    end_line: int
+    ast_hash: str
+    flags_hash: str
+    function_hash: str  # sha256(ast_hash, flags_hash): the cache key
+    unit: str           # repo-relative source file of the TU analysed
+    externally_visible: bool
+    is_main: bool
+    is_method: bool
+    is_virtual: bool
+    overrides: tuple[str, ...]
+    features: tuple[str, ...]
+    calls: tuple[Call, ...]
+    sites: tuple[Site, ...]
+
+
+@dataclass
+class UnitResult:
+    file: str                      # repo-relative (or absolute if outside the root)
+    flags_hash: str
+    status: UnitStatus
+    errors: list[str] = field(default_factory=list)
+    functions: list[Function] = field(default_factory=list)
+    address_taken: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ProjectFacts:
+    root: Path
+    clang_version: str
+    units: list[UnitResult]
+    functions: list[Function]          # deduplicated, sorted
+    address_taken: frozenset[str]
+
+    @property
+    def unit_counts(self) -> dict[UnitStatus, int]:
+        counts = {s: 0 for s in UnitStatus}
+        for u in self.units:
+            counts[u.status] += 1
+        return counts
+
+
+def helper_path() -> Path:
+    p = Path(os.environ.get("VIGILANT_FACTS", DEFAULT_HELPER))
+    if not p.is_file():
+        raise FrontendError(
+            f"vigilant-facts helper not found at {p}. Build it with: "
+            "cmake -S vigilant/native -B vigilant/native/build -G Ninja && "
+            "ninja -C vigilant/native/build (or set VIGILANT_FACTS)."
+        )
+    return p
+
+
+def _rel(path: str, root: Path) -> str:
+    try:
+        return str(Path(path).relative_to(root))
+    except ValueError:
+        return path
+
+
+def function_hash(ast_hash: str, flags: str) -> str:
+    return hashlib.sha256(f"function/1\0{ast_hash}\0{flags}".encode()).hexdigest()
+
+
+def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> UnitResult:
+    if raw.get("schema") != FACTS_SCHEMA:
+        raise FrontendError(f"helper schema {raw.get('schema')!r}, expected {FACTS_SCHEMA}")
+    diags = raw["diagnostics"]
+    assert isinstance(diags, dict)
+    result = UnitResult(file=_rel(str(unit.file), root), flags_hash=fh, status=UnitStatus.OK,
+                        errors=list(diags["first_errors"]))
+    if not raw["ast_built"]:
+        result.status = UnitStatus.FAILED
+        return result
+    if diags["errors"]:
+        result.status = UnitStatus.COMPILE_ERRORS
+        return result
+    result.address_taken = [str(u) for u in raw["address_taken"]]  # type: ignore[attr-defined]
+    for f in raw["functions"]:  # type: ignore[attr-defined]
+        result.functions.append(Function(
+            usr=f["usr"], name=f["name"], signature=f["signature"],
+            file=_rel(f["file"], root), line=f["line"], col=f["col"], end_line=f["end_line"],
+            ast_hash=f["ast_hash"], flags_hash=fh,
+            function_hash=function_hash(f["ast_hash"], fh),
+            unit=result.file,
+            externally_visible=f["externally_visible"], is_main=f["is_main"],
+            is_method=f["is_method"], is_virtual=f["is_virtual"],
+            overrides=tuple(f["overrides"]), features=tuple(f["features"]),
+            calls=tuple(Call(kind=c["kind"], callee_usr=c["callee_usr"],
+                             callee_name=c["callee_name"], callee_type=c["callee_type"],
+                             file=_rel(c["file"], root), line=c["line"], col=c["col"])
+                        for c in f["calls"]),
+            sites=tuple(Site(kind=s["kind"], detail=s["detail"], file=_rel(s["file"], root),
+                             line=s["line"], col=s["col"]) for s in f["sites"]),
+        ))
+    return result
+
+
+def run_unit(unit: CompileUnit, root: Path, timeout_s: float = 120.0,
+             helper: Path | None = None) -> tuple[UnitResult, str]:
+    """Extract facts for one compile unit. Returns the result and the helper's
+    Clang version. Never raises for a bad unit: that is a status."""
+    helper = helper or helper_path()
+    fh = flags_hash(unit, root)
+    rel = _rel(str(unit.file), root)
+    with tempfile.TemporaryDirectory(prefix="vigilant-facts-") as tmp:
+        # One entry per DB so a file compiled twice with different flags is
+        # analysed with exactly the command we mean.
+        Path(tmp, "compile_commands.json").write_text(json.dumps([unit.entry()]))
+        try:
+            proc = subprocess.run(
+                [str(helper), "-p", tmp, "--root", str(root), str(unit.file)],
+                capture_output=True, text=True, timeout=timeout_s, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return UnitResult(file=rel, flags_hash=fh, status=UnitStatus.TIMEOUT,
+                              errors=[f"timed out after {timeout_s:.0f}s"]), ""
+    try:
+        raw = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        tail = (proc.stderr or "").strip().splitlines()[-5:]
+        return UnitResult(file=rel, flags_hash=fh, status=UnitStatus.FAILED,
+                          errors=[f"helper exit {proc.returncode}"] + tail), ""
+    return _parse(raw, unit, root, fh), str(raw.get("clang_version", ""))
+
+
+def extract(units: Iterable[CompileUnit], root: Path, jobs: int | None = None,
+            timeout_s: float = 120.0) -> ProjectFacts:
+    """Extract facts for every unit and merge them.
+
+    Functions are identified by (USR, function hash). A header function seen
+    in several TUs with the same hash is kept once, attributed to the first TU
+    in sorted order; with different flags it is a different function.
+    """
+    root = Path(os.path.realpath(root))
+    helper = helper_path()
+    unit_list = list(units)
+    with ThreadPoolExecutor(max_workers=jobs or os.cpu_count() or 1) as pool:
+        results = list(pool.map(lambda u: run_unit(u, root, timeout_s, helper), unit_list))
+
+    versions = sorted({v for _, v in results if v})
+    seen: dict[tuple[str, str], Function] = {}
+    address_taken: set[str] = set()
+    for res, _ in results:  # unit_list is sorted, so this order is deterministic
+        address_taken.update(res.address_taken)
+        for fn in res.functions:
+            seen.setdefault((fn.usr, fn.function_hash), fn)
+    functions = sorted(seen.values(), key=lambda f: (f.file, f.line, f.col, f.usr, f.function_hash))
+    return ProjectFacts(root=root, clang_version=",".join(versions),
+                        units=[r for r, _ in results], functions=functions,
+                        address_taken=frozenset(address_taken))

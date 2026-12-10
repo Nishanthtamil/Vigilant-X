@@ -1,0 +1,181 @@
+"""Phase 1: compile DB ingest, native facts, call graph, obligation IDs, store."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from vigilant.frontend.callgraph import build
+from vigilant.frontend.compile_db import (
+    CompileDBError,
+    CompileUnit,
+    flags_hash,
+    load_compile_db,
+    semantic_flags,
+)
+from vigilant.frontend.facts import DEFAULT_HELPER, UnitStatus
+from vigilant.pipeline import Analysis, analyze
+from vigilant.store.sqlite import Store
+
+needs_helper = pytest.mark.skipif(not DEFAULT_HELPER.is_file(),
+                                  reason="vigilant-facts not built (vigilant/native)")
+
+
+def _project(tmp: Path, files: dict[str, str], flags: list[str] | None = None) -> Path:
+    entries = []
+    for name, src in files.items():
+        (tmp / name).write_text(src)
+        compiler = "c++" if name.endswith(".cpp") else "cc"
+        entries.append({"directory": str(tmp), "file": name,
+                        "arguments": [compiler, "-c", name, "-o", name + ".o", *(flags or [])]})
+    (tmp / "compile_commands.json").write_text(json.dumps(entries))
+    return tmp
+
+
+def _run(tmp: Path) -> Analysis:
+    return analyze(tmp, tmp, jobs=2)
+
+
+# ── compile DB ───────────────────────────────────────────────────────────────
+
+def test_missing_compile_db_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(CompileDBError):
+        load_compile_db(tmp_path)
+
+
+def test_command_string_and_sorting(tmp_path: Path) -> None:
+    (tmp_path / "compile_commands.json").write_text(json.dumps([
+        {"directory": str(tmp_path), "file": "b.c", "command": "cc -c 'b.c' -DX=\"1 2\""},
+        {"directory": str(tmp_path), "file": "a.c", "arguments": ["cc", "-c", "a.c"]},
+        {"directory": str(tmp_path), "file": "start.S", "arguments": ["cc", "-c", "start.S"]},
+    ]))
+    units = load_compile_db(tmp_path)
+    assert [u.file.name for u in units] == ["a.c", "b.c"]
+    assert units[1].arguments == ("cc", "-c", "b.c", "-DX=1 2")
+
+
+def test_flags_hash_ignores_output_warnings_and_machine_paths(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    (root / "src").mkdir(parents=True)
+    src = root / "src" / "a.c"
+    src.write_text("")
+
+    def unit(*extra: str) -> CompileUnit:
+        return CompileUnit(file=src, directory=root,
+                           arguments=("cc", "-c", str(src), *extra))
+
+    base = unit("-O2", f"-I{root}/include", "-o", "a.o", "-Wall", "-g", "-MD", "-MF", "a.d")
+    assert semantic_flags(base, root) == ["-O2", "-I$DIR/include"]
+    assert flags_hash(base, root) == flags_hash(unit("-O2", f"-I{root}/include"), root)
+    assert flags_hash(base, root) != flags_hash(unit("-O2", "-fwrapv"), root)
+
+
+# ── facts and obligations ────────────────────────────────────────────────────
+
+SAMPLE = """\
+#include <stdlib.h>
+int scale(int *p, int n) {
+  int k;
+  if (n > 3) k = 2;
+  return p[n] * k / n;  /* subscript, mul, div, uninit read */
+}
+"""
+
+
+@needs_helper
+def test_obligations_from_sample(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"a.c": SAMPLE}))
+    assert a.facts.unit_counts[UnitStatus.OK] == 1
+    kinds = sorted((o.kind.value, o.detail) for o in a.obligations)
+    assert kinds == sorted([
+        ("out-of-bounds", "subscript"), ("null-deref", "subscript"),
+        ("use-after-free", "subscript"), ("signed-overflow", "*"),
+        ("signed-overflow", "/"), ("div-by-zero", "/"), ("uninit-read", "k"),
+    ])
+
+
+@needs_helper
+def test_ids_are_deterministic(tmp_path: Path) -> None:
+    p = _project(tmp_path, {"a.c": SAMPLE})
+    assert _run(p).set_hash == _run(p).set_hash
+
+
+@needs_helper
+def test_ids_survive_moving_and_comments_but_not_edits(tmp_path: Path) -> None:
+    p = _project(tmp_path, {"a.c": SAMPLE})
+    before = {o.id for o in _run(p).obligations}
+
+    (p / "a.c").write_text(SAMPLE.replace("#include <stdlib.h>\n",
+                                          "#include <stdlib.h>\n/* moved */\n\n\n"))
+    moved = _run(p)
+    assert {o.id for o in moved.obligations} == before
+    assert {o.location.line for o in moved.obligations} == {8}  # locations still move
+
+    (p / "a.c").write_text(SAMPLE.replace("k = 2", "k = 3"))
+    assert {o.id for o in _run(p).obligations}.isdisjoint(before)
+
+
+@needs_helper
+def test_flags_change_function_hash(tmp_path: Path) -> None:
+    p = _project(tmp_path, {"a.c": SAMPLE})
+    h1 = _run(p).facts.functions[0].function_hash
+    _project(tmp_path, {"a.c": SAMPLE}, flags=["-fwrapv"])
+    assert _run(p).facts.functions[0].function_hash != h1
+
+
+@needs_helper
+def test_compile_errors_are_not_analysed(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"bad.c": "int f(void) { return undeclared; }\n",
+                                 "ok.c": "int g(int x) { return x + 1; }\n"}))
+    status = {u.file: u.status for u in a.facts.units}
+    assert status == {"bad.c": UnitStatus.COMPILE_ERRORS, "ok.c": UnitStatus.OK}
+    assert [f.name for f in a.facts.functions] == ["g"]
+    assert a.summary()["coverage_complete"] is False
+
+
+@needs_helper
+def test_unevaluated_and_address_only_have_no_sites(tmp_path: Path) -> None:
+    src = ("#include <stdlib.h>\n"
+           "int *f(int *p) { int *q = malloc(sizeof(*p)); free(q); return &p[2]; }\n")
+    a = _run(_project(tmp_path, {"a.c": src}))
+    assert sorted(o.kind.value for o in a.obligations) == ["double-free", "mismatched-dealloc"]
+
+
+CPP = """\
+struct Base { virtual int run(int x) { return x; } virtual ~Base() {} };
+struct Mid : Base { int run(int x) override { return x + 1; } };
+struct Leaf : Mid { int run(int x) override { return x * 2; } };
+static int twice(int x) { return 2 * x; }
+int (*hook)(int) = twice;
+int drive(Base *b, int v) { return b->run(v) + hook(v); }
+"""
+
+
+@needs_helper
+def test_callgraph_cha_and_indirect(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"a.cpp": CPP}))
+    names = {f.usr: f.name for f in a.facts.functions}
+    drive = next(u for u, n in names.items() if n == "drive")
+    callees = sorted(names[c] for c in a.graph.edges[drive])
+    assert callees == ["Base::run", "Leaf::run", "Mid::run", "twice"]
+
+
+def test_tarjan_orders_callees_first() -> None:
+    from vigilant.frontend.callgraph import _tarjan
+    sccs = _tarjan({"main": ("a",), "a": ("b",), "b": ("a", "c"), "c": ()})
+    assert sccs == (("c",), ("a", "b"), ("main",))
+    assert build([], frozenset()).edges == {}
+
+
+@needs_helper
+def test_store_dedupes_by_content(tmp_path: Path) -> None:
+    (tmp_path / "src").mkdir()
+    p = _project(tmp_path / "src", {"a.c": SAMPLE})
+    a = _run(p)
+    with Store(tmp_path / "store.sqlite") as s:
+        r1 = s.record_run(a.facts, a.obligations, "rev1", {}, a.set_hash)
+        r2 = s.record_run(a.facts, a.obligations, "rev1", {}, a.set_hash)
+        assert s.run_obligation_ids(r1) == s.run_obligation_ids(r2)
+        assert s.counts() == {"runs": 2, "functions": 1, "obligations": 7, "verdicts": 0}

@@ -63,3 +63,6 @@ benchmarks/juliet/
 
 # Benchmark toolchain and downloaded corpora (Phase 0)
 /.tools/
+
+# Native helper build tree (Phase 1)
+vigilant/native/build/

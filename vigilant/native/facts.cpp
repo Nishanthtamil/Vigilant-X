@@ -1,0 +1,855 @@
+// vigilant-facts — AST facts for one translation unit, as JSON on stdout.
+//
+// Usage: vigilant-facts -p <dir with compile_commands.json> --root <repo> <file>
+//
+// For every function defined under --root (outside system headers) it emits:
+//   * a SHA-256 of the function's normalised AST (no source locations, no
+//     pointers), so moving code or editing comments keeps the hash stable;
+//   * its call sites (direct, virtual, indirect) and overridden methods, for
+//     the call graph (class-hierarchy analysis is done in Python);
+//   * its check sites: the places an obligation must be discharged.
+//
+// Everything here is read off Clang's AST: no text matching of C/C++ source
+// (CLAUDE.md rule 3). Output order is the AST traversal order, which is
+// deterministic for a given compile command (rule 6).
+
+#include "clang/AST/ASTConsumer.h"
+#include "clang/AST/ASTContext.h"
+#include "clang/AST/Decl.h"
+#include "clang/AST/DeclCXX.h"
+#include "clang/AST/Expr.h"
+#include "clang/AST/ExprCXX.h"
+#include "clang/AST/RecordLayout.h"
+#include "clang/AST/RecursiveASTVisitor.h"
+#include "clang/AST/Stmt.h"
+#include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Diagnostic.h"
+#include "clang/Basic/FileManager.h"
+#include "clang/Basic/SourceManager.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Frontend/FrontendAction.h"
+#include "clang/Index/USRGeneration.h"
+#include "clang/Tooling/ArgumentsAdjusters.h"
+#include "clang/Tooling/CompilationDatabase.h"
+#include "clang/Tooling/Tooling.h"
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/SmallPtrSet.h"
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/ADT/StringSet.h"
+#include "llvm/Support/CommandLine.h"
+#include "llvm/Support/FileSystem.h"
+#include "llvm/Support/JSON.h"
+#include "llvm/Support/Path.h"
+#include "llvm/Support/SHA256.h"
+#include "llvm/Support/raw_ostream.h"
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+using namespace clang;
+namespace json = llvm::json;
+
+static const char *const kSchema = "vigilant-facts/1";
+
+static llvm::cl::OptionCategory Category("vigilant-facts");
+static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
+                                            llvm::cl::Required, llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> RootDir("root", llvm::cl::desc("Repository root; only functions under it are emitted"),
+                                          llvm::cl::Required, llvm::cl::cat(Category));
+static llvm::cl::opt<std::string> SourceFile(llvm::cl::Positional, llvm::cl::desc("<source file>"),
+                                             llvm::cl::Required, llvm::cl::cat(Category));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Small helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+static std::string usrOf(const Decl *D) {
+  llvm::SmallString<128> Buf;
+  if (!D || index::generateUSRForDecl(D, Buf)) return "";
+  return std::string(Buf);
+}
+
+// libc functions whose arguments must point to valid buffers. Matched on the
+// declaration Clang resolved the call to, not on source text.
+static bool isLibcBufferFunction(StringRef N) {
+  static const llvm::StringSet<> Names = {
+      "memcpy",  "memmove", "memset",  "memcmp",  "memchr",  "strcpy",  "strncpy",
+      "strcat",  "strncat", "strlen",  "strcmp",  "strncmp", "strchr",  "strrchr",
+      "strstr",  "strdup",  "strndup", "wcscpy",  "wcsncpy", "wcscat",  "wcsncat",
+      "wcslen",  "wcscmp",  "wcsncmp", "wmemcpy", "wmemmove", "wmemset", "sprintf",
+      "snprintf", "vsprintf", "vsnprintf", "fgets",  "fread",   "fwrite",  "read",
+      "recv",    "write",   "send",    "gets",    "sscanf",  "fscanf",  "scanf"};
+  return Names.contains(N);
+}
+
+static bool isAssertFailure(StringRef N) {
+  return N == "__assert_fail" || N == "__assert_rtn" || N == "_assert" || N == "__assert" ||
+         N == "__assert2" || N == "__assert_perror_fail";
+}
+
+// A C library function: declared at file scope (or in namespace std) with C
+// linkage-compatible naming. Used only to classify calls to free/memcpy/...
+static std::optional<StringRef> libcName(const FunctionDecl *FD) {
+  if (!FD || !FD->getIdentifier()) return std::nullopt;
+  const DeclContext *DC = FD->getDeclContext()->getRedeclContext();
+  if (DC->isTranslationUnit() || DC->isStdNamespace() || FD->isExternC()) return FD->getName();
+  return std::nullopt;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Normalised-AST hash
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Serialises a function into a location-free, pointer-free byte string.
+// Records reached through types contribute their field layout once, so a
+// struct layout change changes the hash of every function using it.
+class Normalizer {
+public:
+  explicit Normalizer(ASTContext &Ctx) : Ctx(Ctx) {}
+
+  void addFunction(const FunctionDecl *FD) {
+    put("function");
+    put(FD->getQualifiedNameAsString());
+    addType(FD->getType());
+    for (const ParmVarDecl *P : FD->parameters()) {
+      put("param");
+      put(P->getName());
+      addType(P->getType());
+    }
+    if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(FD)) {
+      for (const CXXCtorInitializer *I : Ctor->inits()) {
+        if (!I->isWritten()) continue;
+        put("init");
+        if (const FieldDecl *F = I->getMember()) put(F->getName());
+        else if (I->isBaseInitializer()) addType(QualType(I->getBaseClass(), 0));
+        addStmt(I->getInit());
+      }
+    }
+    addStmt(FD->getBody());
+  }
+
+  std::string digest() const {
+    auto H = llvm::SHA256::hash(llvm::ArrayRef<uint8_t>(
+        reinterpret_cast<const uint8_t *>(Buf.data()), Buf.size()));
+    return llvm::toHex(H, /*LowerCase=*/true);
+  }
+
+private:
+  ASTContext &Ctx;
+  std::string Buf;
+  llvm::SmallPtrSet<const RecordDecl *, 16> SeenRecords;
+
+  void put(StringRef S) {
+    Buf += std::to_string(S.size());
+    Buf += ':';
+    Buf.append(S.data(), S.size());
+  }
+
+  void addType(QualType T) {
+    if (T.isNull()) {
+      put("<null-type>");
+      return;
+    }
+    QualType C = T.getCanonicalType();
+    put(C.getAsString());
+    // Find the record under pointers/arrays/references.
+    const Type *Ty = C.getTypePtr();
+    while (true) {
+      if (const auto *P = Ty->getAs<PointerType>()) Ty = P->getPointeeType().getCanonicalType().getTypePtr();
+      else if (const auto *R = Ty->getAs<ReferenceType>()) Ty = R->getPointeeType().getCanonicalType().getTypePtr();
+      else if (const auto *A = Ty->getAsArrayTypeUnsafe()) Ty = A->getElementType().getCanonicalType().getTypePtr();
+      else break;
+    }
+    if (const RecordDecl *RD = Ty->getAsRecordDecl()) addRecord(RD);
+  }
+
+  void addRecord(const RecordDecl *RD) {
+    const RecordDecl *Def = RD->getDefinition();
+    if (!Def || Def->isInvalidDecl() || !SeenRecords.insert(Def).second) return;
+    put("record");
+    put(Def->getQualifiedNameAsString());
+    if (Def->isDependentType()) return;
+    const ASTRecordLayout &L = Ctx.getASTRecordLayout(Def);
+    put(std::to_string(L.getSize().getQuantity()));
+    unsigned Idx = 0;
+    for (const FieldDecl *F : Def->fields()) {
+      put(F->getName());
+      put(std::to_string(L.getFieldOffset(Idx++)));
+      addType(F->getType());
+    }
+  }
+
+  void addDeclRef(const ValueDecl *D) {
+    if (!D) {
+      put("<null-decl>");
+      return;
+    }
+    put(D->getDeclKindName());
+    if (const auto *EC = dyn_cast<EnumConstantDecl>(D)) {
+      llvm::SmallString<32> S;
+      EC->getInitVal().toString(S, 10);
+      put(S);
+      return;
+    }
+    put(D->getQualifiedNameAsString());
+    addType(D->getType());
+  }
+
+  void addLocalDecl(const Decl *D) {
+    put(D->getDeclKindName());
+    if (const auto *VD = dyn_cast<VarDecl>(D)) {
+      put(VD->getName());
+      put(std::to_string(static_cast<int>(VD->getStorageClass())));
+      addType(VD->getType());
+      put(VD->hasInit() ? "has-init" : "no-init");
+    } else if (const auto *ND = dyn_cast<NamedDecl>(D)) {
+      put(ND->getQualifiedNameAsString());
+    }
+  }
+
+  void addStmt(const Stmt *S) {
+    if (!S) {
+      put("<null>");
+      return;
+    }
+    put(S->getStmtClassName());
+    if (const auto *E = dyn_cast<Expr>(S)) addType(E->getType());
+
+    if (const auto *BO = dyn_cast<BinaryOperator>(S)) {
+      put(BO->getOpcodeStr());
+    } else if (const auto *UO = dyn_cast<UnaryOperator>(S)) {
+      put(UnaryOperator::getOpcodeStr(UO->getOpcode()));
+    } else if (const auto *IL = dyn_cast<IntegerLiteral>(S)) {
+      llvm::SmallString<32> V;
+      IL->getValue().toString(V, 10, /*Signed=*/false);
+      put(V);
+    } else if (const auto *FL = dyn_cast<FloatingLiteral>(S)) {
+      llvm::SmallString<32> V;
+      FL->getValue().toString(V);
+      put(V);
+    } else if (const auto *CL = dyn_cast<CharacterLiteral>(S)) {
+      put(std::to_string(CL->getValue()));
+    } else if (const auto *SL = dyn_cast<StringLiteral>(S)) {
+      put(SL->getBytes());
+    } else if (const auto *BL = dyn_cast<CXXBoolLiteralExpr>(S)) {
+      put(BL->getValue() ? "true" : "false");
+    } else if (const auto *DR = dyn_cast<DeclRefExpr>(S)) {
+      addDeclRef(DR->getDecl());
+    } else if (const auto *ME = dyn_cast<MemberExpr>(S)) {
+      put(ME->isArrow() ? "->" : ".");
+      addDeclRef(ME->getMemberDecl());
+    } else if (const auto *CE = dyn_cast<CastExpr>(S)) {
+      put(CE->getCastKindName());
+    } else if (const auto *DS = dyn_cast<DeclStmt>(S)) {
+      for (const Decl *D : DS->decls()) addLocalDecl(D);
+    } else if (const auto *UE = dyn_cast<UnaryExprOrTypeTraitExpr>(S)) {
+      put(std::to_string(static_cast<int>(UE->getKind())));
+      if (UE->isArgumentType()) addType(UE->getArgumentType());
+    } else if (const auto *LS = dyn_cast<LabelStmt>(S)) {
+      put(LS->getName());
+    } else if (const auto *GS = dyn_cast<GotoStmt>(S)) {
+      put(GS->getLabel()->getName());
+    } else if (const auto *CX = dyn_cast<CXXConstructExpr>(S)) {
+      addDeclRef(CX->getConstructor());
+    } else if (const auto *NE = dyn_cast<CXXNewExpr>(S)) {
+      put(NE->isArray() ? "new[]" : "new");
+      addType(NE->getAllocatedType());
+    } else if (const auto *DE = dyn_cast<CXXDeleteExpr>(S)) {
+      put(DE->isArrayForm() ? "delete[]" : "delete");
+    } else if (const auto *AS = dyn_cast<GCCAsmStmt>(S)) {
+      put(AS->getAsmString()->getBytes());
+    }
+
+    put("(");
+    for (const Stmt *Child : S->children()) addStmt(Child);
+    put(")");
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Per-TU output model
+// ─────────────────────────────────────────────────────────────────────────────
+
+struct Loc {
+  std::string File;
+  unsigned Line = 0;
+  unsigned Col = 0;
+};
+
+struct CallFact {
+  std::string Kind;  // direct | virtual | indirect
+  std::string CalleeUsr;
+  std::string CalleeName;
+  std::string CalleeType;
+  Loc At;
+};
+
+struct SiteFact {
+  std::string Kind;    // ObligationKind value (see vigilant/models.py)
+  std::string Detail;  // what construct produced it: "subscript", "deref", "add", "free", ...
+  Loc At;
+};
+
+struct FunctionFact {
+  std::string Usr, Name, Signature, AstHash;
+  Loc Begin;
+  unsigned EndLine = 0;
+  bool ExternallyVisible = false, IsMethod = false, IsVirtual = false, IsMain = false;
+  std::vector<std::string> Overrides;
+  std::vector<std::string> Features;  // constructs engines may not support (inline-asm, ...)
+  std::vector<CallFact> Calls;
+  std::vector<SiteFact> Sites;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Locations and the project filter
+// ─────────────────────────────────────────────────────────────────────────────
+
+class Locator {
+public:
+  Locator(SourceManager &SM, FileManager &FM, std::string Root) : SM(SM), FM(FM), Root(std::move(Root)) {}
+
+  Loc at(SourceLocation L) {
+    Loc Out;
+    if (L.isInvalid()) return Out;
+    SourceLocation E = SM.getExpansionLoc(L);
+    PresumedLoc P = SM.getPresumedLoc(E, /*UseLineDirectives=*/false);
+    if (P.isInvalid()) return Out;
+    Out.File = fileName(SM.getFileID(E));
+    Out.Line = P.getLine();
+    Out.Col = P.getColumn();
+    return Out;
+  }
+
+  // True when the expansion location is in a file under the repository root
+  // and not in a system header.
+  bool inProject(SourceLocation L) {
+    if (L.isInvalid()) return false;
+    SourceLocation E = SM.getExpansionLoc(L);
+    if (SM.isInSystemHeader(E)) return false;
+    FileID F = SM.getFileID(E);
+    auto It = InProject.find(F);
+    if (It != InProject.end()) return It->second;
+    std::string Name = fileName(F);
+    bool Ok = !Name.empty() && StringRef(Name).starts_with(Root + "/");
+    InProject[F] = Ok;
+    return Ok;
+  }
+
+private:
+  SourceManager &SM;
+  FileManager &FM;
+  std::string Root;
+  llvm::DenseMap<FileID, std::string> Names;
+  llvm::DenseMap<FileID, bool> InProject;
+
+  std::string fileName(FileID F) {
+    auto It = Names.find(F);
+    if (It != Names.end()) return It->second;
+    std::string Result;
+    if (OptionalFileEntryRef FE = SM.getFileEntryRefForID(F)) {
+      llvm::SmallString<256> P(FE->getName());
+      FM.makeAbsolutePath(P);
+      llvm::sys::path::remove_dots(P, /*remove_dot_dot=*/true);
+      llvm::SmallString<256> Real;
+      if (!llvm::sys::fs::real_path(P, Real)) Result = std::string(Real);
+      else Result = std::string(P);
+    }
+    Names[F] = Result;
+    return Result;
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Body visitor: calls and check sites of one function
+// ─────────────────────────────────────────────────────────────────────────────
+
+class BodyVisitor : public RecursiveASTVisitor<BodyVisitor> {
+  using Base = RecursiveASTVisitor<BodyVisitor>;
+
+public:
+  BodyVisitor(ASTContext &Ctx, Locator &Locs, FunctionFact &Out) : Ctx(Ctx), Locs(Locs), Out(Out) {}
+
+  // Unevaluated operands do not execute: no sites inside them.
+  bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *E, DataRecursionQueue *Q = nullptr) {
+    if (E->isArgumentType() && E->getArgumentType()->isVariablyModifiedType())
+      return Base::TraverseUnaryExprOrTypeTraitExpr(E, Q);
+    return true;
+  }
+  bool TraverseCXXNoexceptExpr(CXXNoexceptExpr *, DataRecursionQueue * = nullptr) { return true; }
+  bool TraverseCXXTypeidExpr(CXXTypeidExpr *E, DataRecursionQueue *Q = nullptr) {
+    return E->isPotentiallyEvaluated() ? Base::TraverseCXXTypeidExpr(E, Q) : true;
+  }
+  bool TraverseDecltypeTypeLoc(DecltypeTypeLoc) { return true; }
+  bool TraverseTypeOfExprTypeLoc(TypeOfExprTypeLoc) { return true; }
+  bool TraverseStaticAssertDecl(StaticAssertDecl *) { return true; }
+  // Local classes' methods are functions of their own (FactsVisitor emits them).
+  bool TraverseCXXRecordDecl(CXXRecordDecl *RD) { return RD->isLambda() ? Base::TraverseCXXRecordDecl(RD) : true; }
+  bool TraverseFunctionDecl(FunctionDecl *) { return true; }
+
+  // ── features ──
+  bool VisitAsmStmt(AsmStmt *S) {
+    addFeature("inline-asm");
+    return true;
+  }
+
+  // ── calls ──
+  bool VisitCallExpr(CallExpr *CE) {
+    const FunctionDecl *FD = CE->getDirectCallee();
+    if (!FD) {
+      if (isa<CXXPseudoDestructorExpr>(CE->getCallee()->IgnoreParens())) return true;
+      CallFact C;
+      C.Kind = "indirect";
+      // The function type called through, in the same spelling as a
+      // function's "signature", so Python can match address-taken functions.
+      QualType T = CE->getCallee()->getType().getCanonicalType();
+      if (const auto *PT = T->getAs<PointerType>()) T = PT->getPointeeType().getCanonicalType();
+      C.CalleeType = T.getAsString();
+      C.At = Locs.at(CE->getBeginLoc());
+      Out.Calls.push_back(std::move(C));
+      return true;
+    }
+    CallFact C;
+    C.Kind = "direct";
+    if (const auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
+      if (MD->isVirtual()) {
+        const Expr *Callee = CE->getCallee()->IgnoreParens();
+        const auto *ME = dyn_cast<MemberExpr>(Callee);
+        if (!ME || !ME->hasQualifier()) C.Kind = "virtual";
+      }
+    }
+    C.CalleeUsr = usrOf(FD);
+    C.CalleeName = FD->getQualifiedNameAsString();
+    C.At = Locs.at(CE->getBeginLoc());
+    Out.Calls.push_back(std::move(C));
+
+    if (auto N = libcName(FD)) {
+      if (*N == "free" || *N == "realloc" || *N == "cfree") {
+        if (CE->getNumArgs() >= 1 && !isNullPointer(CE->getArg(0))) {
+          addSite("double-free", *N, CE->getBeginLoc());
+          addSite("mismatched-dealloc", *N, CE->getBeginLoc());
+        }
+      } else if (isLibcBufferFunction(*N)) {
+        addSite("out-of-bounds", ("call:" + *N).str(), CE->getBeginLoc());
+        addSite("null-deref", ("call:" + *N).str(), CE->getBeginLoc());
+      } else if (isAssertFailure(*N)) {
+        addSite("contract", "assert", CE->getBeginLoc());
+      }
+    }
+    return true;
+  }
+
+  bool VisitCXXConstructExpr(CXXConstructExpr *CE) {
+    const CXXConstructorDecl *Ctor = CE->getConstructor();
+    if (!Ctor || Ctor->isTrivial()) return true;
+    CallFact C;
+    C.Kind = "direct";
+    C.CalleeUsr = usrOf(Ctor);
+    C.CalleeName = Ctor->getQualifiedNameAsString();
+    C.At = Locs.at(CE->getBeginLoc());
+    Out.Calls.push_back(std::move(C));
+    return true;
+  }
+
+  bool VisitCXXNewExpr(CXXNewExpr *NE) {
+    if (const FunctionDecl *Op = NE->getOperatorNew()) addCall(Op, NE->getBeginLoc());
+    return true;
+  }
+
+  bool VisitCXXDeleteExpr(CXXDeleteExpr *DE) {
+    const Expr *Arg = DE->getArgument();
+    if (const CXXRecordDecl *RD = DE->getDestroyedType()->getAsCXXRecordDecl()) {
+      if (RD->hasDefinition()) {
+        if (const CXXDestructorDecl *Dtor = RD->getDestructor()) {
+          if (!Dtor->isTrivial()) {
+            CallFact C;
+            C.Kind = Dtor->isVirtual() ? "virtual" : "direct";
+            C.CalleeUsr = usrOf(Dtor);
+            C.CalleeName = Dtor->getQualifiedNameAsString();
+            C.At = Locs.at(DE->getBeginLoc());
+            Out.Calls.push_back(std::move(C));
+          }
+        }
+      }
+    }
+    if (const FunctionDecl *Op = DE->getOperatorDelete()) addCall(Op, DE->getBeginLoc());
+    if (!isNullPointer(Arg)) {
+      StringRef Form = DE->isArrayForm() ? "delete[]" : "delete";
+      addSite("double-free", Form, DE->getBeginLoc());
+      addSite("mismatched-dealloc", Form, DE->getBeginLoc());
+    }
+    return true;
+  }
+
+  // ── memory accesses ──
+  bool VisitUnaryOperator(UnaryOperator *UO) {
+    switch (UO->getOpcode()) {
+    case UO_AddrOf:
+      AddressOnly.insert(UO->getSubExpr()->IgnoreParens());
+      return true;
+    case UO_Deref: {
+      if (AddressOnly.count(UO)) return true;
+      QualType T = UO->getSubExpr()->getType();
+      if (T->isFunctionPointerType() || T->isFunctionType()) return true;
+      addPointerAccess("deref", UO->getOperatorLoc());
+      return true;
+    }
+    case UO_Minus:
+      if (UO->getType()->isSignedIntegerType()) addSite("signed-overflow", "neg", UO->getOperatorLoc());
+      return true;
+    case UO_PreInc:
+    case UO_PostInc:
+    case UO_PreDec:
+    case UO_PostDec: {
+      QualType T = UO->getSubExpr()->getType();
+      // Promoted types (char, short) wrap through an implementation-defined
+      // conversion, which is not undefined behaviour.
+      if (T->isSignedIntegerType() && !Ctx.isPromotableIntegerType(T))
+        addSite("signed-overflow", UO->isIncrementOp() ? "inc" : "dec", UO->getOperatorLoc());
+      return true;
+    }
+    default:
+      return true;
+    }
+  }
+
+  bool VisitArraySubscriptExpr(ArraySubscriptExpr *AE) {
+    if (AddressOnly.count(AE)) return true;
+    const Expr *BaseE = AE->getBase();
+    if (BaseE->getType()->isVectorType()) return true;
+    bool IsArray = BaseE->IgnoreParenImpCasts()->getType()->isArrayType();
+    addSite("out-of-bounds", "subscript", AE->getExprLoc());
+    if (!IsArray) {
+      addSite("null-deref", "subscript", AE->getExprLoc());
+      addSite("use-after-free", "subscript", AE->getExprLoc());
+    }
+    return true;
+  }
+
+  bool VisitMemberExpr(MemberExpr *ME) {
+    if (!ME->isArrow() || AddressOnly.count(ME)) return true;
+    if (isa<CXXThisExpr>(ME->getBase()->IgnoreParenImpCasts())) return true;
+    addPointerAccess("arrow", ME->getOperatorLoc());
+    return true;
+  }
+
+  // ── arithmetic ──
+  bool VisitBinaryOperator(BinaryOperator *BO) {
+    QualType T = BO->getType();
+    if (const auto *CAO = dyn_cast<CompoundAssignOperator>(BO)) T = CAO->getComputationResultType();
+    BinaryOperatorKind Op = BO->getOpcode();
+    if (BO->isCompoundAssignmentOp()) Op = BinaryOperator::getOpForCompoundAssignment(Op);
+    SourceLocation L = BO->getOperatorLoc();
+    StringRef Name = BinaryOperator::getOpcodeStr(Op);
+    switch (Op) {
+    case BO_Add:
+    case BO_Sub:
+    case BO_Mul:
+      if (T->isSignedIntegerType()) addSite("signed-overflow", Name, L);
+      break;
+    case BO_Div:
+    case BO_Rem:
+      if (T->isIntegerType()) {
+        addSite("div-by-zero", Name, L);
+        if (T->isSignedIntegerType()) addSite("signed-overflow", Name, L);
+      }
+      break;
+    case BO_Shl:
+    case BO_Shr:
+      if (T->isIntegerType()) addSite("invalid-shift", Name, L);
+      break;
+    default:
+      break;
+    }
+    return true;
+  }
+
+  // ── uninitialised reads ──
+  bool VisitImplicitCastExpr(ImplicitCastExpr *IC) {
+    if (IC->getCastKind() != CK_LValueToRValue) return true;
+    const auto *DR = dyn_cast<DeclRefExpr>(IC->getSubExpr()->IgnoreParens());
+    if (!DR) return true;
+    const auto *VD = dyn_cast<VarDecl>(DR->getDecl());
+    if (!VD || isa<ParmVarDecl>(VD) || !VD->hasLocalStorage() || VD->hasInit()) return true;
+    addSite("uninit-read", VD->getName(), DR->getLocation());
+    return true;
+  }
+
+private:
+  ASTContext &Ctx;
+  Locator &Locs;
+  FunctionFact &Out;
+  llvm::SmallPtrSet<const Expr *, 16> AddressOnly;
+
+  bool isNullPointer(const Expr *E) const {
+    return E->isNullPointerConstant(Ctx, Expr::NPC_ValueDependentIsNotNull) != Expr::NPCK_NotNull;
+  }
+
+  void addFeature(StringRef F) {
+    for (const std::string &Existing : Out.Features)
+      if (Existing == F) return;
+    Out.Features.push_back(F.str());
+  }
+
+  void addCall(const FunctionDecl *FD, SourceLocation L) {
+    CallFact C;
+    C.Kind = "direct";
+    C.CalleeUsr = usrOf(FD);
+    C.CalleeName = FD->getQualifiedNameAsString();
+    C.At = Locs.at(L);
+    Out.Calls.push_back(std::move(C));
+  }
+
+  void addPointerAccess(StringRef Detail, SourceLocation L) {
+    addSite("null-deref", Detail, L);
+    addSite("out-of-bounds", Detail, L);
+    addSite("use-after-free", Detail, L);
+  }
+
+  void addSite(StringRef Kind, StringRef Detail, SourceLocation L) {
+    SiteFact S;
+    S.Kind = Kind.str();
+    S.Detail = Detail.str();
+    S.At = Locs.at(L);
+    Out.Sites.push_back(std::move(S));
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TU visitor: functions and address-taken functions
+// ─────────────────────────────────────────────────────────────────────────────
+
+class FactsVisitor : public RecursiveASTVisitor<FactsVisitor> {
+public:
+  FactsVisitor(ASTContext &Ctx, Locator &Locs) : Ctx(Ctx), Locs(Locs) {}
+
+  bool shouldVisitTemplateInstantiations() const { return true; }
+
+  std::vector<FunctionFact> Functions;
+  std::vector<std::string> AddressTaken;  // in first-seen order; Python sorts
+
+  bool VisitCallExpr(CallExpr *CE) {
+    if (const auto *DR = dyn_cast<DeclRefExpr>(CE->getCallee()->IgnoreParenImpCasts())) DirectCallees.insert(DR);
+    return true;
+  }
+
+  bool VisitDeclRefExpr(DeclRefExpr *DR) {
+    const auto *FD = dyn_cast<FunctionDecl>(DR->getDecl());
+    if (!FD || DirectCallees.count(DR)) return true;
+    std::string U = usrOf(FD);
+    if (!U.empty() && SeenAddressTaken.insert(U).second) AddressTaken.push_back(U);
+    return true;
+  }
+
+  bool VisitFunctionDecl(FunctionDecl *FD) {
+    if (!FD->doesThisDeclarationHaveABody() || FD->isDependentContext() || FD->isImplicit() ||
+        FD->isInvalidDecl() || FD->isDefaulted())
+      return true;
+    if (!Locs.inProject(FD->getLocation())) return true;
+
+    FunctionFact F;
+    F.Usr = usrOf(FD);
+    if (F.Usr.empty()) return true;
+    F.Name = FD->getQualifiedNameAsString();
+    F.Signature = FD->getType().getCanonicalType().getAsString();
+    F.Begin = Locs.at(FD->getLocation());
+    F.EndLine = Locs.at(FD->getEndLoc()).Line;
+    F.ExternallyVisible = FD->isExternallyVisible();
+    F.IsMain = FD->isMain();
+    if (const auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
+      F.IsMethod = true;
+      F.IsVirtual = MD->isVirtual();
+      for (const CXXMethodDecl *O : MD->overridden_methods()) F.Overrides.push_back(usrOf(O));
+    }
+
+    Normalizer N(Ctx);
+    N.addFunction(FD);
+    F.AstHash = N.digest();
+
+    BodyVisitor BV(Ctx, Locs, F);
+    if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(FD))
+      for (CXXCtorInitializer *I : Ctor->inits())
+        if (I->isWritten()) BV.TraverseStmt(I->getInit());
+    BV.TraverseStmt(FD->getBody());
+    Functions.push_back(std::move(F));
+    return true;
+  }
+
+private:
+  ASTContext &Ctx;
+  Locator &Locs;
+  llvm::SmallPtrSet<const DeclRefExpr *, 32> DirectCallees;
+  llvm::StringSet<> SeenAddressTaken;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Diagnostics, JSON output, driver
+// ─────────────────────────────────────────────────────────────────────────────
+
+class CountingDiagnostics : public DiagnosticConsumer {
+public:
+  unsigned Errors = 0, Warnings = 0;
+  std::vector<std::string> FirstErrors;
+
+  void HandleDiagnostic(DiagnosticsEngine::Level Level, const Diagnostic &Info) override {
+    DiagnosticConsumer::HandleDiagnostic(Level, Info);
+    if (Level == DiagnosticsEngine::Warning) ++Warnings;
+    if (Level < DiagnosticsEngine::Error) return;
+    ++Errors;
+    if (FirstErrors.size() >= 20) return;
+    llvm::SmallString<256> Msg;
+    Info.FormatDiagnostic(Msg);
+    std::string Where;
+    if (Info.hasSourceManager() && Info.getLocation().isValid()) {
+      PresumedLoc P = Info.getSourceManager().getPresumedLoc(Info.getLocation());
+      if (P.isValid()) Where = std::string(P.getFilename()) + ":" + std::to_string(P.getLine()) + ": ";
+    }
+    FirstErrors.push_back(Where + std::string(Msg));
+  }
+};
+
+static void writeLoc(json::OStream &J, const Loc &L) {
+  J.attribute("file", json::fixUTF8(L.File));
+  J.attribute("line", L.Line);
+  J.attribute("col", L.Col);
+}
+
+struct TUResult {
+  bool Ran = false;
+  std::vector<FunctionFact> Functions;
+  std::vector<std::string> AddressTaken;
+};
+
+class FactsConsumer : public ASTConsumer {
+public:
+  FactsConsumer(CompilerInstance &CI, TUResult &R) : CI(CI), R(R) {}
+  void HandleTranslationUnit(ASTContext &Ctx) override {
+    Locator Locs(CI.getSourceManager(), CI.getFileManager(), RootDir);
+    FactsVisitor V(Ctx, Locs);
+    V.TraverseDecl(Ctx.getTranslationUnitDecl());
+    R.Ran = true;
+    R.Functions = std::move(V.Functions);
+    R.AddressTaken = std::move(V.AddressTaken);
+  }
+
+private:
+  CompilerInstance &CI;
+  TUResult &R;
+};
+
+class FactsAction : public ASTFrontendAction {
+public:
+  explicit FactsAction(TUResult &R) : R(R) {}
+  std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &CI, StringRef) override {
+    return std::make_unique<FactsConsumer>(CI, R);
+  }
+
+private:
+  TUResult &R;
+};
+
+class FactsActionFactory : public tooling::FrontendActionFactory {
+public:
+  explicit FactsActionFactory(TUResult &R) : R(R) {}
+  std::unique_ptr<FrontendAction> create() override { return std::make_unique<FactsAction>(R); }
+
+private:
+  TUResult &R;
+};
+
+int main(int argc, const char **argv) {
+  llvm::cl::HideUnrelatedOptions(Category);
+  llvm::cl::ParseCommandLineOptions(argc, argv, "Vigilant-X AST facts\n");
+
+  llvm::SmallString<256> Root(RootDir.getValue());
+  if (llvm::sys::fs::real_path(RootDir.getValue(), Root)) {
+    llvm::errs() << "vigilant-facts: cannot resolve --root " << RootDir << "\n";
+    return 2;
+  }
+  RootDir = std::string(Root);
+
+  std::string Err;
+  std::unique_ptr<tooling::CompilationDatabase> DB =
+      tooling::CompilationDatabase::loadFromDirectory(BuildPath, Err);
+  if (!DB) {
+    llvm::errs() << "vigilant-facts: " << Err << "\n";
+    return 2;
+  }
+
+  tooling::ClangTool Tool(*DB, {SourceFile.getValue()});
+  Tool.appendArgumentsAdjuster(tooling::getInsertArgumentAdjuster(
+      "-resource-dir=" VIGILANT_CLANG_RESOURCE_DIR, tooling::ArgumentInsertPosition::END));
+  CountingDiagnostics Diags;
+  Tool.setDiagnosticConsumer(&Diags);
+
+  TUResult R;
+  FactsActionFactory Factory(R);
+  int Rc = Tool.run(&Factory);
+
+  json::OStream J(llvm::outs());
+  J.object([&] {
+    J.attribute("schema", kSchema);
+    J.attribute("clang_version", VIGILANT_LLVM_VERSION);
+    J.attribute("source", json::fixUTF8(SourceFile.getValue()));
+    J.attribute("ast_built", R.Ran);
+    J.attribute("tool_exit", Rc);
+    J.attributeObject("diagnostics", [&] {
+      J.attribute("errors", Diags.Errors);
+      J.attribute("warnings", Diags.Warnings);
+      J.attributeArray("first_errors", [&] {
+        for (const std::string &E : Diags.FirstErrors) J.value(json::fixUTF8(E));
+      });
+    });
+    J.attributeArray("address_taken", [&] {
+      for (const std::string &U : R.AddressTaken) J.value(json::fixUTF8(U));
+    });
+    J.attributeArray("functions", [&] {
+      for (const FunctionFact &F : R.Functions) {
+        J.object([&] {
+          J.attribute("usr", json::fixUTF8(F.Usr));
+          J.attribute("name", json::fixUTF8(F.Name));
+          J.attribute("signature", json::fixUTF8(F.Signature));
+          J.attribute("ast_hash", F.AstHash);
+          writeLoc(J, F.Begin);
+          J.attribute("end_line", F.EndLine);
+          J.attribute("externally_visible", F.ExternallyVisible);
+          J.attribute("is_main", F.IsMain);
+          J.attribute("is_method", F.IsMethod);
+          J.attribute("is_virtual", F.IsVirtual);
+          J.attributeArray("overrides", [&] {
+            for (const std::string &O : F.Overrides) J.value(json::fixUTF8(O));
+          });
+          J.attributeArray("features", [&] {
+            for (const std::string &Feat : F.Features) J.value(Feat);
+          });
+          J.attributeArray("calls", [&] {
+            for (const CallFact &C : F.Calls) {
+              J.object([&] {
+                J.attribute("kind", C.Kind);
+                J.attribute("callee_usr", json::fixUTF8(C.CalleeUsr));
+                J.attribute("callee_name", json::fixUTF8(C.CalleeName));
+                J.attribute("callee_type", json::fixUTF8(C.CalleeType));
+                writeLoc(J, C.At);
+              });
+            }
+          });
+          J.attributeArray("sites", [&] {
+            for (const SiteFact &S : F.Sites) {
+              J.object([&] {
+                J.attribute("kind", S.Kind);
+                J.attribute("detail", json::fixUTF8(S.Detail));
+                writeLoc(J, S.At);
+              });
+            }
+          });
+        });
+      }
+    });
+  });
+  llvm::outs() << "\n";
+  // The JSON always describes what happened; the exit code says whether the
+  // AST was built at all.
+  return R.Ran ? 0 : 1;
+}

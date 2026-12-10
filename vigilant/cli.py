@@ -87,6 +87,53 @@ def review(
     raise typer.Exit(code=exit_code(report))
 
 
+@app.command()
+def obligations(
+    compile_db: Path = typer.Option(..., "--compile-db", "-p",
+                                    help="compile_commands.json or the directory holding it."),
+    root: Path = typer.Option(Path("."), "--root", "-r", exists=True, file_okay=False,
+                              help="Repository root: only functions under it are analysed."),
+    store: Path | None = typer.Option(None, "--store", help="SQLite store to record the run in."),
+    out: Path | None = typer.Option(None, "--out", help="Write obligations as JSON here."),
+    revision: str = typer.Option("", "--revision", help="Commit being analysed (recorded)."),
+    jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel TUs (0 = all cores)."),
+    timeout: float = typer.Option(120.0, "--timeout", help="Seconds per translation unit."),
+) -> None:
+    """Stages 1-2: build AST facts and the obligation set (no engines yet)."""
+    from vigilant.frontend.compile_db import CompileDBError
+    from vigilant.frontend.facts import FrontendError
+    from vigilant.pipeline import analyze
+    from vigilant.store.sqlite import Store
+
+    try:
+        analysis = analyze(compile_db, root, jobs=jobs or None, timeout_s=timeout)
+    except (CompileDBError, FrontendError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        typer.echo("coverage: 0% (nothing was analysed)", err=True)
+        raise typer.Exit(code=EXIT_INCOMPLETE) from exc
+
+    summary = analysis.summary()
+    for u in analysis.facts.units:
+        if u.status.value != "ok":
+            first = u.errors[0] if u.errors else ""
+            typer.echo(f"NOT ANALYSED ({u.status.value}): {u.file}  {first}", err=True)
+    typer.echo(json.dumps(summary, indent=2))
+
+    if out:
+        out.write_text(json.dumps([
+            {"id": o.id, "kind": o.kind.value, "detail": o.detail, "function": o.function_name,
+             "usr": o.function_usr, "function_hash": o.function_hash,
+             "file": o.location.file, "line": o.location.line, "col": o.location.column}
+            for o in analysis.obligations], indent=1))
+    if store:
+        with Store(store) as s:
+            s.record_run(analysis.facts, analysis.obligations, revision,
+                         {"clang": analysis.facts.clang_version, "vigilant-x": __version__},
+                         analysis.set_hash)
+    if not summary["coverage_complete"]:
+        raise typer.Exit(code=EXIT_INCOMPLETE)
+
+
 def exit_code(report: ReviewReport) -> int:
     if any(f.verdict is Verdict.VERIFIED_BUG for f in report.findings):
         return EXIT_BUGS
