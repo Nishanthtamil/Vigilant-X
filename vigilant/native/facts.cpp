@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/1";
+static const char *const kSchema = "vigilant-facts/2";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -316,6 +316,11 @@ struct SiteFact {
   Loc At;
 };
 
+struct GlobalFact {
+  std::string Usr, Name, Type;
+  bool IsConst = false;
+};
+
 struct FunctionFact {
   std::string Usr, Name, Signature, AstHash;
   Loc Begin;
@@ -325,6 +330,7 @@ struct FunctionFact {
   std::vector<std::string> Features;  // constructs engines may not support (inline-asm, ...)
   std::vector<CallFact> Calls;
   std::vector<SiteFact> Sites;
+  std::vector<GlobalFact> Globals;  // file-scope/namespace/static-member variables used, first-seen order
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -590,6 +596,27 @@ public:
     return true;
   }
 
+  // ── globals the function uses (a harness must give them arbitrary values) ──
+  bool VisitDeclRefExpr(DeclRefExpr *DR) {
+    const auto *VD = dyn_cast<VarDecl>(DR->getDecl());
+    if (!VD || !VD->hasGlobalStorage()) return true;
+    bool IsConst = VD->getType().isConstQualified();
+    if (VD->isStaticLocal()) {
+      // Persists across calls but no harness can reach it.
+      if (!IsConst) addFeature("mutable-static-local");
+      return true;
+    }
+    std::string U = usrOf(VD);
+    if (U.empty() || !SeenGlobals.insert(U).second) return true;
+    GlobalFact G;
+    G.Usr = U;
+    G.Name = qualName(VD);
+    G.Type = typeString(Ctx, VD->getType());
+    G.IsConst = IsConst;
+    Out.Globals.push_back(std::move(G));
+    return true;
+  }
+
   // ── uninitialised reads ──
   bool VisitImplicitCastExpr(ImplicitCastExpr *IC) {
     if (IC->getCastKind() != CK_LValueToRValue) return true;
@@ -606,6 +633,7 @@ private:
   Locator &Locs;
   FunctionFact &Out;
   llvm::SmallPtrSet<const Expr *, 16> AddressOnly;
+  llvm::StringSet<> SeenGlobals;
 
   bool isNullPointer(const Expr *E) const {
     return E->isNullPointerConstant(Ctx, Expr::NPC_ValueDependentIsNotNull) != Expr::NPCK_NotNull;
@@ -857,6 +885,16 @@ int main(int argc, const char **argv) {
                 J.attribute("callee_name", json::fixUTF8(C.CalleeName));
                 J.attribute("callee_type", json::fixUTF8(C.CalleeType));
                 writeLoc(J, C.At);
+              });
+            }
+          });
+          J.attributeArray("globals", [&] {
+            for (const GlobalFact &G : F.Globals) {
+              J.object([&] {
+                J.attribute("usr", json::fixUTF8(G.Usr));
+                J.attribute("name", json::fixUTF8(G.Name));
+                J.attribute("type", json::fixUTF8(G.Type));
+                J.attribute("is_const", G.IsConst);
               });
             }
           });

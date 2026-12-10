@@ -8,11 +8,11 @@ written list of its assumptions. Everything else is reported as `UNKNOWN`.
 
 ## Status
 
-**Phase 0: reset and measure.** The previous AI-driven pipeline (Z3 models
-not tied to program semantics, LLM-written SMT, LLM deep scan, Joern/Neo4j)
-has been removed because it could produce false proofs. The verification
-frontend and engines (IKOS, ESBMC) are not implemented yet, so `vigilant-x
-review` currently verifies nothing and reports 0% coverage.
+**Phase 1: frontend and obligations.** `vigilant-x obligations` reads a
+`compile_commands.json`, extracts AST facts with a Clang LibTooling helper,
+builds the call graph and lists every proof obligation with a stable ID. No
+engine runs yet (Phase 2), so nothing is verified and `vigilant-x review`
+still reports 0% coverage.
 
 No precision, recall or speed numbers are claimed. Numbers will appear in
 [BENCHMARKS.md](BENCHMARKS.md) only once the benchmark harness produces them,
@@ -43,8 +43,23 @@ sanitizer witness replay → SARIF / PR comment with coverage and assumptions.
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
+# Native AST-facts helper (needs Clang/LLVM 18 dev packages)
+cmake -S vigilant/native -B vigilant/native/build -G Ninja \
+  -DCMAKE_CXX_COMPILER=clang++-18 -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm
+cmake --build vigilant/native/build
 ruff check vigilant tests bench && mypy vigilant bench && pytest -m "not integration"
 ```
+
+List the obligations of a CMake project:
+
+```bash
+cmake -S <repo> -B <repo>/build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+vigilant-x obligations -p <repo>/build --root <repo> --out obligations.json
+```
+
+Pinned toolchain image (Clang 18, ESBMC with Z3/Bitwuzla, IKOS):
+`docker build -f docker/Dockerfile -t vigilant-x:dev .`. Licences of the
+bundled tools: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
 Replay sandbox image (Docker): `docker build --target sandbox -t vigilant-x-sandbox:latest .`
 

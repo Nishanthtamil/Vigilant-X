@@ -30,6 +30,18 @@ class CallGraph:
     unresolved_indirect: dict[str, int]      # caller USR -> indirect calls with no candidate
     sccs: tuple[tuple[str, ...], ...]        # strongly connected components, callees first
 
+    def reachable(self, usr: str) -> tuple[str, ...]:
+        """The function and every project function it can (transitively) call,
+        sorted. A harness for `usr` runs all of them."""
+        seen = {usr}
+        stack = [usr]
+        while stack:
+            for c in self.edges.get(stack.pop(), ()):
+                if c not in seen:
+                    seen.add(c)
+                    stack.append(c)
+        return tuple(sorted(seen))
+
     def callers(self) -> dict[str, tuple[str, ...]]:
         rev: dict[str, set[str]] = defaultdict(set)
         for caller, callees in self.edges.items():

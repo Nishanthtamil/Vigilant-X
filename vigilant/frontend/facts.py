@@ -24,7 +24,7 @@ from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/1"
+FACTS_SCHEMA = "vigilant-facts/2"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -61,6 +61,14 @@ class Call:
 
 
 @dataclass(frozen=True)
+class GlobalVar:
+    usr: str
+    name: str
+    type: str
+    is_const: bool
+
+
+@dataclass(frozen=True)
 class Function:
     usr: str
     name: str
@@ -81,6 +89,7 @@ class Function:
     features: tuple[str, ...]
     calls: tuple[Call, ...]
     sites: tuple[Site, ...]
+    globals: tuple[GlobalVar, ...] = ()
 
 
 @dataclass
@@ -161,6 +170,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
                         for c in f["calls"]),
             sites=tuple(Site(kind=s["kind"], detail=s["detail"], file=_rel(s["file"], root),
                              line=s["line"], col=s["col"]) for s in f["sites"]),
+            globals=tuple(GlobalVar(usr=g["usr"], name=g["name"], type=g["type"],
+                                    is_const=g["is_const"]) for g in f["globals"]),
         ))
     return result
 

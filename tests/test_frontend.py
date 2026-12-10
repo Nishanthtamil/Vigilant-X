@@ -203,3 +203,29 @@ def test_ids_do_not_depend_on_checkout_path(tmp_path: Path) -> None:
     b = _run(_project(tmp_path / "two" / "deeper", {"a.c": ANON},
                       flags=[f"-I{tmp_path}/two/deeper"]))
     assert a.obligations and a.set_hash == b.set_hash
+
+
+GLOBALS = """\
+const int table[4] = {1, 2, 3, 4};
+int counter;
+static int limit = 3;
+static int bump(void) { return ++counter; }
+int next(int i) {
+  static int calls;
+  calls++;
+  return table[i & 3] + bump() + limit;
+}
+"""
+
+
+@needs_helper
+def test_globals_and_static_locals(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"a.c": GLOBALS}))
+    fns = {f.name: f for f in a.facts.functions}
+    used = {g.name: g.is_const for g in fns["next"].globals}
+    assert used == {"table": True, "limit": False}   # static local `calls` is not a global
+    assert "mutable-static-local" in fns["next"].features
+    assert [g.name for g in fns["bump"].globals] == ["counter"]
+    reach = a.graph.reachable(fns["next"].usr)
+    reached = {g.name for f in a.facts.functions if f.usr in reach for g in f.globals}
+    assert reached == {"table", "limit", "counter"}

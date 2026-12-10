@@ -142,6 +142,17 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    functions, not thousands. Budgets: IKOS ~5 s per function, ESBMC 30–60 s per
    obligation, parallel across cores. Timeout = `UNKNOWN`. A nightly sharded
    baseline fills the cache.
+9. **Per-function harnesses start from an arbitrary state.** Measured
+   2026-12-10 on ESBMC 8.8: `--function f` keeps globals at their static
+   initialisers, so `int g = 0; int f(void) { int a[2] = {0}; return a[g]; }`
+   verifies even though another function may set `g = 5` first. A per-function
+   proof built that way would be false. The harness therefore assigns
+   nondeterministic values to every non-`const` global used by the function or
+   anything it can call (the frontend emits globals per function; the call
+   graph gives the closure). `const` globals keep their initialisers: changing
+   them is itself undefined behaviour. Mutable `static` locals cannot be reached
+   from a harness, so their functions get `UNKNOWN` until a transformation
+   handles them.
 
 ## 6. Role of AI
 
