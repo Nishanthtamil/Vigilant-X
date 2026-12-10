@@ -1,0 +1,8 @@
+# Build context: only what docker/Dockerfile copies.
+*
+!pyproject.toml
+!README.md
+!THIRD_PARTY_LICENSES
+!vigilant/
+vigilant/native/build/
+**/__pycache__/

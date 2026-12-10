@@ -1,0 +1,37 @@
+Vigilant-X third-party components
+=================================
+
+The Vigilant-X Docker image (docker/Dockerfile) ships the tools below as
+separate executables. Vigilant-X runs them as separate processes and does not
+link them into its own code. Full licence texts are in
+/usr/share/vigilant-x/licenses/ inside the image. Ubuntu packages keep their
+own notices under /usr/share/doc/<package>/copyright.
+
+ESBMC 8.8 (bounded model checker; engine T1)
+  Source:   https://github.com/esbmc/esbmc, tag v8.8,
+            commit 63cdd6b913795b65e345b9f20748b5d86f6302b7
+  Licence:  Apache-2.0 for ESBMC's own code. It is based on CBMC (BSD
+            4-clause) and includes other components under their own licences.
+            See ESBMC-COPYING.
+  Build:    from source, with the Z3 and Bitwuzla solvers only. MathSAT,
+            Boolector, CVC4/CVC5 and Yices are disabled; the image build fails
+            if any of them is present.
+
+Z3 (SMT solver, used by ESBMC)
+  Source:   Ubuntu 24.04 package libz3 (snapshot date in docker/Dockerfile)
+  Licence:  MIT
+
+Bitwuzla 0.9.0 (SMT solver, used by ESBMC)
+  Source:   https://github.com/bitwuzla/bitwuzla, tag 0.9.0, fetched by
+            ESBMC's build (DOWNLOAD_DEPENDENCIES)
+  Licence:  MIT
+
+IKOS 3.5 (abstract interpreter; engine T0)
+  Source:   https://github.com/NASA-SW-VnV/ikos, tag v3.5,
+            commit 1d98c65d282554ffb6997dba67b0f8e41e22e169
+  Licence:  NASA Open Source Agreement 1.3 (IKOS-LICENSE.txt). As NOSA 1.3
+            requires on redistribution, the source location is the URL above.
+
+LLVM / Clang 18 and 14 (frontend helper, IKOS front end, witness replay)
+  Source:   Ubuntu 24.04 packages (snapshot date in docker/Dockerfile)
+  Licence:  Apache-2.0 with LLVM exceptions
