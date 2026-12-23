@@ -1,0 +1,140 @@
+"""
+vigilant/verify.py
+──────────────────
+Stages 1-3 end to end: frontend, obligations, engine funnel. Builds the
+verdict report for `vigilant-x verify`.
+
+There is no witness replay yet (Phase 3), so nothing is ever VERIFIED_BUG:
+engine traces stay CANDIDATE and are hidden unless asked for. A run is clean
+only if every obligation in scope ended PROVEN_SAFE or BOUNDED_SAFE, every
+translation unit was analysed, and the engines never disagreed.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from vigilant.engines.base import Engine, ObligationResult
+from vigilant.engines.funnel import FunnelResult, verify
+from vigilant.frontend.facts import Function, UnitStatus
+from vigilant.models import Assumption, Evidence, Verdict
+from vigilant.obligations.model import Obligation
+from vigilant.pipeline import Analysis
+from vigilant.store.sqlite import Store
+
+SAFE = (Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE)
+VERDICT_ORDER = (Verdict.VERIFIED_BUG, Verdict.CANDIDATE, Verdict.PROVEN_SAFE,
+                 Verdict.BOUNDED_SAFE, Verdict.UNKNOWN, Verdict.API_PRECONDITION)
+
+
+@dataclass
+class VerifyReport:
+    obligations: list[Obligation]                       # in scope, sorted by location
+    results: dict[str, ObligationResult]                # one per obligation in scope
+    disagreements: list[tuple[str, str]]
+    engines: dict[str, str]                             # name -> version
+    engine_runs: dict[str, int]
+    units_not_analysed: list[str] = field(default_factory=list)
+
+    @property
+    def counts(self) -> dict[Verdict, int]:
+        c = Counter(self.results[o.id].verdict for o in self.obligations)
+        return {v: c[v] for v in VERDICT_ORDER if c[v]}
+
+    @property
+    def clean(self) -> bool:
+        return (not self.units_not_analysed and not self.disagreements
+                and all(self.results[o.id].verdict in SAFE for o in self.obligations))
+
+    def unknown_reasons(self, top: int = 8) -> list[tuple[str, int]]:
+        """Most common reasons for UNKNOWN, first clause only, for the summary."""
+        c: Counter[str] = Counter()
+        for o in self.obligations:
+            r = self.results[o.id]
+            if r.verdict is not Verdict.UNKNOWN:
+                continue
+            reasons = [a.detail for a in r.assumptions
+                       if a.kind in ("unknown-reason", "engine-disagreement")]
+            c[(reasons[-1] if reasons else "no reason recorded").split(";")[0][:120]] += 1
+        return sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[:top]
+
+    def to_json(self, *, show_candidates: bool = False) -> dict[str, object]:
+        rows = []
+        for o in self.obligations:
+            r = self.results[o.id]
+            if r.verdict is Verdict.CANDIDATE and not show_candidates:
+                continue
+            rows.append({
+                "id": o.id, "kind": o.kind.value, "function": o.function_name,
+                "file": o.location.file, "line": o.location.line, "col": o.location.column,
+                "verdict": r.verdict.value, "engine": r.evidence.engine,
+                "engine_version": r.evidence.engine_version, "bound": r.evidence.bound,
+                "trace": [s.message for s in r.evidence.trace],
+                "assumptions": [a.model_dump() for a in r.assumptions],
+            })
+        return {
+            "engines": dict(sorted(self.engines.items())),
+            "counts": {v.value: n for v, n in self.counts.items()},
+            "candidates_hidden": 0 if show_candidates else self.counts.get(Verdict.CANDIDATE, 0),
+            "disagreements": [{"id": i, "detail": d} for i, d in sorted(self.disagreements)],
+            "units_not_analysed": self.units_not_analysed,
+            "clean": self.clean,
+            "verdicts": rows,
+        }
+
+
+def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store | None = None,
+        jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
+        only: Callable[[Function], bool] | None = None) -> VerifyReport:
+    funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
+                                  t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only)
+    by_usr = {f.usr: f for f in analysis.facts.functions}
+    scope = [o for o in analysis.obligations
+             if only is None or (o.function_usr in by_usr and only(by_usr[o.function_usr]))]
+    scope.sort(key=lambda o: (o.location.file, o.location.line, o.location.column, o.id))
+    results = dict(funnel.results)
+    for o in scope:   # never let an obligation drop out of the report silently
+        results.setdefault(o.id, ObligationResult(
+            o.id, Verdict.UNKNOWN, Evidence(engine="funnel"),
+            [Assumption(kind="unknown-reason", detail="not attempted")]))
+    return VerifyReport(
+        obligations=scope,
+        results={o.id: results[o.id] for o in scope},
+        disagreements=funnel.disagreements,
+        engines={t0.name: t0.version(), t1.name: t1.version()},
+        engine_runs=funnel.engine_runs,
+        units_not_analysed=sorted(u.file for u in analysis.facts.units
+                                  if u.status is not UnitStatus.OK),
+    )
+
+
+def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
+    total = len(rep.obligations)
+    lines = ["engines: " + ", ".join(f"{n} [{v}]" for n, v in sorted(rep.engines.items())),
+             f"obligations in scope: {total}"]
+    for v, n in rep.counts.items():
+        note = "  (hidden: not replayed; --show-candidates)" \
+            if v is Verdict.CANDIDATE and not show_candidates else ""
+        lines.append(f"  {v.value:<14} {n:>7}  {100 * n / total:5.1f}%{note}")
+    safe = sum(rep.counts.get(v, 0) for v in SAFE)
+    lines.append(f"coverage: {safe}/{total} obligations safe"
+                 f" ({rep.counts.get(Verdict.PROVEN_SAFE, 0)} proven,"
+                 f" {rep.counts.get(Verdict.BOUNDED_SAFE, 0)} bounded),"
+                 " single-threaded semantics; per-verdict assumptions in --out")
+    if rep.units_not_analysed:
+        lines.append(f"NOT ANALYSED: {len(rep.units_not_analysed)} translation units")
+    if rep.disagreements:
+        lines.append(f"ENGINE DISAGREEMENTS: {len(rep.disagreements)} (marked UNKNOWN)")
+        lines += [f"  {i}: {d}" for i, d in sorted(rep.disagreements)[:10]]
+    reasons = rep.unknown_reasons()
+    if reasons:
+        lines.append("top reasons for UNKNOWN:")
+        lines += [f"  {n:>7}  {r}" for r, n in reasons]
+    unavailable = [n for n, v in rep.engines.items() if v == "unavailable"]
+    if unavailable:
+        lines.append("WARNING: engine not found: " + ", ".join(unavailable)
+                     + " (run inside the vigilant-x Docker image, or pass --ikos/--esbmc)")
+    return "\n".join(lines)

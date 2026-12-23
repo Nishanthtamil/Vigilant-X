@@ -3,8 +3,9 @@ vigilant/cli.py
 ────────────────
 Typer CLI entry point.
 
-Phase 0 status: the frontend and engines are not built yet, so `review`
-verifies nothing. It says so loudly (0% coverage) instead of guessing.
+`obligations` runs stages 1-2, `verify` stages 1-3 (no witness replay yet,
+so no VERIFIED_BUG). `review` is not wired to them yet: it verifies nothing
+and says so loudly (0% coverage) instead of guessing.
 
 Exit codes: 0 = every check proven/bounded safe, 1 = verified bugs,
 3 = incomplete coverage (UNKNOWN checks or no build).
@@ -132,6 +133,77 @@ def obligations(
                          analysis.set_hash)
     if not summary["coverage_complete"]:
         raise typer.Exit(code=EXIT_INCOMPLETE)
+
+
+@app.command(name="verify")
+def verify_cmd(
+    compile_db: Path = typer.Option(..., "--compile-db", "-p",
+                                    help="compile_commands.json or the directory holding it."),
+    root: Path = typer.Option(Path("."), "--root", "-r", exists=True, file_okay=False,
+                              help="Repository root: only functions under it are analysed."),
+    store: Path | None = typer.Option(None, "--store",
+                                      help="SQLite store: records the run, caches verdicts."),
+    out: Path | None = typer.Option(None, "--out", help="Write verdicts as JSON here."),
+    function: list[str] = typer.Option([], "--function", "-f",
+                                       help="Only verify functions with this name (repeatable)."),
+    revision: str = typer.Option("", "--revision", help="Commit being analysed (recorded)."),
+    jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel workers (0 = all cores)."),
+    timeout: float = typer.Option(120.0, "--timeout", help="Frontend seconds per TU."),
+    t0_budget: float = typer.Option(10.0, "--t0-budget", help="IKOS seconds per function."),
+    t1_budget: float = typer.Option(60.0, "--t1-budget", help="ESBMC seconds per function."),
+    ikos: str = typer.Option("ikos", "--ikos", help="IKOS binary."),
+    clang: str = typer.Option("clang-14", "--clang", help="Clang for IKOS's LLVM bitcode."),
+    esbmc: str = typer.Option("esbmc", "--esbmc", help="ESBMC binary."),
+    unwind: int = typer.Option(8, "--unwind", help="ESBMC loop unwinding bound."),
+    show_candidates: bool = typer.Option(False, "--show-candidates",
+                                         help="Include unreplayed engine traces."),
+) -> None:
+    """Stages 1-3: obligations, then IKOS (T0) and ESBMC (T1) per function.
+
+    Exit 0 only if every obligation in scope is proven or bounded safe; 3 otherwise.
+    """
+    import os
+
+    from vigilant.engines.esbmc import EsbmcEngine
+    from vigilant.engines.ikos import IkosEngine
+    from vigilant.frontend.compile_db import CompileDBError
+    from vigilant.frontend.facts import FrontendError
+    from vigilant.pipeline import analyze
+    from vigilant.store.sqlite import Store
+    from vigilant.verify import render_summary, run
+
+    try:
+        analysis = analyze(compile_db, root, jobs=jobs or None, timeout_s=timeout)
+    except (CompileDBError, FrontendError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        typer.echo("coverage: 0% (nothing was analysed)", err=True)
+        raise typer.Exit(code=EXIT_INCOMPLETE) from exc
+
+    t0, t1 = IkosEngine(ikos, clang), EsbmcEngine(esbmc, unwind=unwind)
+    names = set(function)
+    only = (lambda fn: fn.name in names) if names else None
+    workers = jobs or os.cpu_count() or 1
+    root = root.resolve()
+    s = Store(store) if store else None
+    try:
+        if s is not None:
+            s.record_run(analysis.facts, analysis.obligations, revision,
+                         {"clang": analysis.facts.clang_version, "vigilant-x": __version__,
+                          t0.name: t0.version(), t1.name: t1.version()},
+                         analysis.set_hash)
+        rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
+                  t1_budget_s=t1_budget, only=only)
+    finally:
+        if s is not None:
+            s.close()
+
+    if names and not rep.obligations:
+        typer.echo("warning: no obligations in functions named " + ", ".join(sorted(names)),
+                   err=True)
+    typer.echo(render_summary(rep, show_candidates=show_candidates))
+    if out:
+        out.write_text(json.dumps(rep.to_json(show_candidates=show_candidates), indent=1))
+    raise typer.Exit(code=EXIT_CLEAN if rep.clean else EXIT_INCOMPLETE)
 
 
 def exit_code(report: ReviewReport) -> int:

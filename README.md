@@ -8,11 +8,15 @@ written list of its assumptions. Everything else is reported as `UNKNOWN`.
 
 ## Status
 
-**Phase 1: frontend and obligations.** `vigilant-x obligations` reads a
+**Phase 2: first proofs (in progress).** `vigilant-x obligations` reads a
 `compile_commands.json`, extracts AST facts with a Clang LibTooling helper,
-builds the call graph and lists every proof obligation with a stable ID. No
-engine runs yet (Phase 2), so nothing is verified and `vigilant-x review`
-still reports 0% coverage.
+builds the call graph and lists every proof obligation with a stable ID.
+`vigilant-x verify` then runs IKOS (T0) and ESBMC (T1) per function and gives
+each obligation a verdict with its assumptions. There is no witness replay yet
+(Phase 3), so nothing is reported as a verified bug: engine traces stay
+`CANDIDATE` and are hidden by default. `vigilant-x review` is not wired to the
+engines yet and still reports 0% coverage. IKOS ships only in the Docker image
+(`docker/`), so run `verify` there.
 
 No precision, recall or speed numbers are claimed. Numbers will appear in
 [BENCHMARKS.md](BENCHMARKS.md) only once the benchmark harness produces them,
