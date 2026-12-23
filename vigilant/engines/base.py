@@ -95,8 +95,11 @@ def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None) -> ToolR
     """Run an external tool with a hard wall-clock budget. The tool runs in
     its own process group so a timeout kills its children too."""
     start = time.monotonic()
-    proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, start_new_session=True)
+    try:
+        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, start_new_session=True)
+    except OSError as exc:   # not installed, not executable: a tool failure, not a crash
+        return ToolRun(127, "", f"{cmd[0]}: {exc.strerror or exc}", 0.0, False)
     try:
         out, err = proc.communicate(timeout=timeout_s)
         return ToolRun(proc.returncode, out, err, time.monotonic() - start, False)

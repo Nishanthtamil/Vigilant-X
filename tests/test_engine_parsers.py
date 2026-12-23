@@ -173,3 +173,12 @@ def test_ikos_unknown_check_kind_poisons() -> None:
     data["reports"][0]["kind"] = len(CHECK_KINDS)
     claims, poison, _ = parse_report(data)
     assert claims == [] and "unknown check kind" in poison
+
+
+def test_esbmc_version_match_ignores_only_the_platform_suffix() -> None:
+    from vigilant.engines.esbmc import supported
+    assert supported("ESBMC version 8.8.0 64-bit x86_64 linux")   # real 8.8.0 output
+    assert supported("ESBMC version 8.8.0")
+    assert not supported("ESBMC version 8.8.01")
+    assert not supported("ESBMC version 8.8.1 64-bit x86_64 linux")
+    assert not supported("unavailable")

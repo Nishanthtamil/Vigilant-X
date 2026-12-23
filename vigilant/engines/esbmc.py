@@ -52,6 +52,12 @@ from vigilant.models import Assumption, Evidence, TraceStep, Verdict
 from vigilant.models import ObligationKind as K
 
 SUPPORTED_VERSION = "ESBMC version 8.8.0"
+
+
+def supported(version: str) -> bool:
+    """`esbmc --version` prints e.g. "ESBMC version 8.8.0 64-bit x86_64 linux":
+    the version must match exactly, the build platform after it may vary."""
+    return version == SUPPORTED_VERSION or version.startswith(SUPPORTED_VERSION + " ")
 CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_FREE,
                      K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
 HARNESS = "__vx_harness"
@@ -175,7 +181,7 @@ class EsbmcEngine:
 
     def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
         version = self.version()
-        if version != SUPPORTED_VERSION:
+        if not supported(version):
             return unknown_for(task, self.name, version, f"unsupported ESBMC version {version!r}")
         blockers = task.cone.blockers()
         if blockers:

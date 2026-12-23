@@ -75,3 +75,8 @@ class _Eng:
 def test_config_hash_changes_with_config() -> None:
     assert config_hash(_Eng(4)) == config_hash(_Eng(4))
     assert config_hash(_Eng(4)) != config_hash(_Eng(8))
+
+
+def test_run_tool_missing_binary_is_a_failed_run_not_an_exception() -> None:
+    r = run_tool(["/nonexistent/vx-tool", "--version"], 5)
+    assert r.returncode == 127 and not r.timed_out and "vx-tool" in r.stderr
