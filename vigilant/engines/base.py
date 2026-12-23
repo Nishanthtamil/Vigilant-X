@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+from vigilant.engines.cone import Cone
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import Assumption, Evidence, Verdict
@@ -38,6 +39,7 @@ class FunctionTask:
     obligations: tuple[Obligation, ...]
     unit: CompileUnit
     root: Path
+    cone: Cone
 
 
 @dataclass

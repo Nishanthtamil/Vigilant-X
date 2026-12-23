@@ -12,6 +12,7 @@ from vigilant.engines.base import (
     run_tool,
     unknown_for,
 )
+from vigilant.engines.cone import Cone
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import ObligationKind, SourceLocation, Verdict
@@ -28,7 +29,9 @@ def _task(n: int) -> FunctionTask:
                             location=SourceLocation(file="a.c", line=2, column=i))
                  for i in range(n))
     unit = CompileUnit(file=Path("/x/a.c"), directory=Path("/x"), arguments=("cc", "a.c"))
-    return FunctionTask(function=fn, obligations=obls, unit=unit, root=Path("/x"))
+    cone = Cone(functions=(fn.usr,), globals=(), external=(), out_of_unit=(),
+                unresolved_indirect=0, features=(), program_entry=False)
+    return FunctionTask(function=fn, obligations=obls, unit=unit, root=Path("/x"), cone=cone)
 
 
 def test_unknown_for_covers_every_obligation_in_order() -> None:

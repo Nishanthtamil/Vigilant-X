@@ -6,14 +6,18 @@ SQLite evidence store keyed by content hash.
 Functions are keyed by (USR, function hash) and obligations by their stable
 ID, so a second run over unchanged code inserts nothing new. Runs record what
 was analysed and with which tool versions. The `verdicts` table is keyed by
-obligation, engine, engine version and engine config: a verdict is reused
-only when all four match (CLAUDE.md rule 6).
+obligation, engine, engine version, engine config and context (a hash of the
+function's call cone: callees, external calls, globals, entry status). An
+obligation ID only covers its own function, but a verdict also depends on
+what the function calls, so a verdict is reused only when all five match
+(CLAUDE.md rule 6).
 """
 
 from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -22,7 +26,7 @@ from pathlib import Path
 from vigilant.frontend.facts import Function, ProjectFacts
 from vigilant.obligations.model import Obligation
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -77,11 +81,12 @@ CREATE TABLE IF NOT EXISTS verdicts (
     engine         TEXT NOT NULL,
     engine_version TEXT NOT NULL,
     config_hash    TEXT NOT NULL,
+    context_hash   TEXT NOT NULL,         -- the call cone the verdict was computed in
     verdict        TEXT NOT NULL,
     evidence       TEXT NOT NULL,         -- JSON
     assumptions    TEXT NOT NULL,         -- JSON
     created_at     TEXT NOT NULL,
-    PRIMARY KEY (obligation_id, engine, engine_version, config_hash)
+    PRIMARY KEY (obligation_id, engine, engine_version, config_hash, context_hash)
 );
 """
 
@@ -94,7 +99,9 @@ class Store:
     def __init__(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        self.db = sqlite3.connect(path)
+        # Engines run in worker threads; every access below takes the lock.
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        self.lock = threading.Lock()
         self.db.execute("PRAGMA foreign_keys = ON")
         self.db.executescript(_SCHEMA)
         row = self.db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
@@ -148,6 +155,39 @@ class Store:
         rows = self.db.execute(
             "SELECT obligation_id FROM run_obligations WHERE run_id = ?", (run_id,))
         return {r[0] for r in rows}
+
+    def cached_verdicts(self, obligation_ids: Iterable[str], engine: str, engine_version: str,
+                        config_hash: str, context_hash: str) -> dict[str, tuple[str, str, str]]:
+        """obligation ID -> (verdict, evidence JSON, assumptions JSON)."""
+        ids = list(obligation_ids)
+        out: dict[str, tuple[str, str, str]] = {}
+        with self.lock:
+            out.update(self._cached(ids, engine, engine_version, config_hash, context_hash))
+        return out
+
+    def _cached(self, ids: list[str], engine: str, engine_version: str, config_hash: str,
+                context_hash: str) -> dict[str, tuple[str, str, str]]:
+        out: dict[str, tuple[str, str, str]] = {}
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            rows = self.db.execute(
+                "SELECT obligation_id, verdict, evidence, assumptions FROM verdicts"
+                " WHERE engine = ? AND engine_version = ? AND config_hash = ?"
+                " AND context_hash = ? AND obligation_id IN"
+                f" ({','.join('?' * len(chunk))})",
+                (engine, engine_version, config_hash, context_hash, *chunk))
+            for oid, v, ev, asm in rows:
+                out[oid] = (v, ev, asm)
+        return out
+
+    def put_verdicts(self, rows: Iterable[tuple[str, str, str, str, str, str, str, str]]) -> None:
+        """(obligation ID, engine, version, config hash, context hash, verdict,
+        evidence JSON, assumptions JSON)."""
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        with self.lock, self.db:
+            self.db.executemany(
+                "INSERT OR REPLACE INTO verdicts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [(*r, now) for r in rows])
 
     def counts(self) -> dict[str, int]:
         return {t: int(self.db.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0])

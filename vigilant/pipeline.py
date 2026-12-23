@@ -10,11 +10,11 @@ from __future__ import annotations
 import hashlib
 import os
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from vigilant.frontend import callgraph
-from vigilant.frontend.compile_db import load_compile_db
+from vigilant.frontend.compile_db import CompileUnit, load_compile_db
 from vigilant.frontend.facts import ProjectFacts, UnitStatus, extract
 from vigilant.obligations.model import Obligation, generate
 
@@ -24,6 +24,7 @@ class Analysis:
     facts: ProjectFacts
     graph: callgraph.CallGraph
     obligations: list[Obligation]
+    units: list[CompileUnit] = field(default_factory=list)
 
     @property
     def set_hash(self) -> str:
@@ -61,4 +62,4 @@ def analyze(compile_db: Path, root: Path, jobs: int | None = None,
     units = load_compile_db(compile_db)
     facts = extract(units, root, jobs=jobs, timeout_s=timeout_s)
     graph = callgraph.build(facts.functions, facts.address_taken)
-    return Analysis(facts=facts, graph=graph, obligations=generate(facts.functions))
+    return Analysis(facts=facts, graph=graph, obligations=generate(facts.functions), units=units)
