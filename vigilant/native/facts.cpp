@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/2";
+static const char *const kSchema = "vigilant-facts/3";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -97,6 +97,20 @@ static PrintingPolicy stablePolicy(const ASTContext &Ctx) {
 
 static std::string typeString(const ASTContext &Ctx, QualType T) {
   return T.getCanonicalType().getAsString(stablePolicy(Ctx));
+}
+
+// `T __vx_p<I>` for a harness local of the parameter's (decayed) type, or ""
+// when that cannot be written at the end of the translation unit.
+static std::string paramDecl(const ASTContext &Ctx, const ParmVarDecl *P, unsigned I) {
+  QualType T = P->getType().getUnqualifiedType();
+  if (T->isReferenceType()) return "";
+  std::string S;
+  llvm::raw_string_ostream OS(S);
+  T.print(OS, stablePolicy(Ctx), "__vx_p" + std::to_string(I));
+  OS.flush();
+  for (const char *Bad : {"(unnamed", "(anonymous", "(lambda"})
+    if (S.find(Bad) != std::string::npos) return "";
+  return S;
 }
 
 static std::string qualName(const NamedDecl *D) {
@@ -331,6 +345,11 @@ struct FunctionFact {
   std::vector<CallFact> Calls;
   std::vector<SiteFact> Sites;
   std::vector<GlobalFact> Globals;  // file-scope/namespace/static-member variables used, first-seen order
+  // One declaration per parameter, naming it __vx_p<i>, for a harness that is
+  // appended to the same translation unit. "" = no harness can declare it
+  // (reference, or a type with no name in scope).
+  std::vector<std::string> ParamDecls;
+  bool IsVariadic = false;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -710,6 +729,9 @@ public:
     F.EndLine = Locs.at(FD->getEndLoc()).Line;
     F.ExternallyVisible = FD->isExternallyVisible();
     F.IsMain = FD->isMain();
+    F.IsVariadic = FD->isVariadic();
+    for (unsigned I = 0; I < FD->getNumParams(); ++I)
+      F.ParamDecls.push_back(paramDecl(Ctx, FD->getParamDecl(I), I));
     if (const auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
       F.IsMethod = true;
       F.IsVirtual = MD->isVirtual();
@@ -871,6 +893,10 @@ int main(int argc, const char **argv) {
           J.attribute("is_main", F.IsMain);
           J.attribute("is_method", F.IsMethod);
           J.attribute("is_virtual", F.IsVirtual);
+          J.attribute("is_variadic", F.IsVariadic);
+          J.attributeArray("params", [&] {
+            for (const std::string &P : F.ParamDecls) J.value(json::fixUTF8(P));
+          });
           J.attributeArray("overrides", [&] {
             for (const std::string &O : F.Overrides) J.value(json::fixUTF8(O));
           });

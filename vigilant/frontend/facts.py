@@ -24,7 +24,7 @@ from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/2"
+FACTS_SCHEMA = "vigilant-facts/3"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -90,6 +90,9 @@ class Function:
     calls: tuple[Call, ...]
     sites: tuple[Site, ...]
     globals: tuple[GlobalVar, ...] = ()
+    # Harness declarations `T __vx_p<i>`, one per parameter; "" = not declarable.
+    params: tuple[str, ...] = ()
+    is_variadic: bool = False
 
 
 @dataclass
@@ -172,6 +175,7 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
                              line=s["line"], col=s["col"]) for s in f["sites"]),
             globals=tuple(GlobalVar(usr=g["usr"], name=g["name"], type=g["type"],
                                     is_const=g["is_const"]) for g in f["globals"]),
+            params=tuple(f["params"]), is_variadic=f["is_variadic"],
         ))
     return result
 
