@@ -1,0 +1,58 @@
+Target: 64-bit little-endian x86_64-unknown-linux with esbmclibc
+Parsing loop.c
+Converting
+Generating GOTO Program
+GOTO program creation time: 2.409s
+GOTO program processing time: 0.003s
+Starting Bounded Model Checking
+Unwinding loop 3 iteration 1   file loop.c line 3 column 3 function h
+Not unwinding loop 3 iteration 2   file loop.c line 3 column 3 function h
+Symex completed in: 0.006s (33 assignments)
+Caching time: 0.001s (removed 0 assertions)
+Slicing time: 0.000s (removed 25 assignments)
+Generated 5 VCC(s), 3 remaining after simplification (8 assignments)
+Slicing time: 0.000s (removed 1 assignments)
+Solving claim 'arithmetic overflow on add at file loop.c line 3 column 45 function h' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.001s
+Slicing time: 0.000s (removed 0 assignments)
+Solving claim 'arithmetic overflow on add at file loop.c line 3 column 45 function h' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.001s
+Slicing time: 0.000s (removed 0 assignments)
+Solving claim 'unwinding assertion loop 3 at file loop.c line 3 column 3 function h' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.005s
+
+[Counterexample]
+
+
+State 1 file loop.c line 6 column 18 function main thread 0
+----------------------------------------------------
+  n = 4294967295 (11111111 11111111 11111111 11111111)
+
+State 2 file loop.c line 3 column 3 function h thread 0
+----------------------------------------------------
+Violated property:
+  file loop.c line 3 column 3 function h
+  unwinding assertion loop 3
+
+BMC program time: 0.036s
+
+** Results:
+loop.c, function h
+  FAILED       [h.assertion.1]              line 3  unwinding assertion loop 3
+  PASSED       [h.arithmetic-overflow.1]    line 3  arithmetic overflow on add
+  PASSED       [h.array-bounds-violated.1]  line 3  array bounds violated: array `a' upper bound
+
+** 1 of 3 properties failed, 2 passed
+Solver: Bitwuzla 0.9.0 • Decision procedure total time: 0.011s • Avg: 0.003s/property
+
+VERIFICATION FAILED
+ESBMC version 8.8.0 64-bit x86_64 linux

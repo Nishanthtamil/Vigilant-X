@@ -1,0 +1,126 @@
+Target: 64-bit little-endian x86_64-unknown-linux with esbmclibc
+Parsing bug.c
+Converting
+WARNING: no definition for external symbol errno declared at file /esbmc-vfs/libc/library/stdlib.c line 21 column 1
+Generating GOTO Program
+GOTO program creation time: 3.142s
+GOTO program processing time: 0.069s
+Starting Bounded Model Checking
+Symex completed in: 0.011s (30 assignments)
+Caching time: 0.000s (removed 0 assertions)
+Slicing time: 0.000s (removed 19 assignments)
+Generated 4 VCC(s), 4 remaining after simplification (11 assignments)
+Slicing time: 0.000s (removed 4 assignments)
+Solving claim 'arithmetic overflow on add at file bug.c line 5 column 3 function f' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.013s
+
+[Counterexample]
+
+
+State 1 file bug.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  x = 2147483647 (01111111 11111111 11111111 11111111)
+
+State 2 file bug.c line 5 column 3 function f thread 0
+----------------------------------------------------
+Violated property:
+  file bug.c line 5 column 3 function f
+  arithmetic overflow on add
+  CWE: CWE-190, CWE-191
+  !overflow("+", x, 1)
+
+Slicing time: 0.000s (removed 4 assignments)
+Solving claim 'array bounds violated: array `a' lower bound at file bug.c line 6 column 3 function f' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.004s
+
+[Counterexample]
+
+
+State 1 file bug.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  i = -2147483648 (10000000 00000000 00000000 00000000)
+
+State 2 file bug.c line 6 column 3 function f thread 0
+----------------------------------------------------
+Violated property:
+  file bug.c line 6 column 3 function f
+  array bounds violated: array `a' lower bound
+  CWE: CWE-121, CWE-125, CWE-129, CWE-131, CWE-193, CWE-787
+  (signed long int)i >= 0
+
+Slicing time: 0.000s (removed 4 assignments)
+Solving claim 'array bounds violated: array `a' upper bound at file bug.c line 6 column 3 function f' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.004s
+
+[Counterexample]
+
+
+State 1 file bug.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  i = 2147483644 (01111111 11111111 11111111 11111100)
+
+State 2 file bug.c line 6 column 3 function f thread 0
+----------------------------------------------------
+Violated property:
+  file bug.c line 6 column 3 function f
+  array bounds violated: array `a' upper bound
+  CWE: CWE-121, CWE-125, CWE-129, CWE-131, CWE-193, CWE-787
+  (signed long int)i < 4
+
+Slicing time: 0.001s (removed 0 assignments)
+Solving claim 'arithmetic overflow on add at file bug.c line 6 column 3 function f' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.021s
+
+[Counterexample]
+
+
+State 1 file bug.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  i = 1 (00000000 00000000 00000000 00000001)
+
+State 2 file bug.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  x = 0 (00000000 00000000 00000000 00000000)
+
+State 3 file bug.c line 3 column 3 function f thread 0
+----------------------------------------------------
+  a = { 0, 2147483647, 0, 0 }
+
+State 4 file bug.c line 5 column 3 function f thread 0
+----------------------------------------------------
+  s = 1 (00000000 00000000 00000000 00000001)
+
+State 5 file bug.c line 6 column 3 function f thread 0
+----------------------------------------------------
+Violated property:
+  file bug.c line 6 column 3 function f
+  arithmetic overflow on add
+  CWE: CWE-190, CWE-191
+  !overflow("+", a[(signed long int)i], s)
+
+BMC program time: 0.118s
+
+** Results:
+bug.c, function f
+  FAILED       [f.arithmetic-overflow.1]    line 5  arithmetic overflow on add
+  FAILED       [f.arithmetic-overflow.2]    line 6  arithmetic overflow on add
+  FAILED       [f.array-bounds-violated.1]  line 6  array bounds violated: array `a' lower bound
+  FAILED       [f.array-bounds-violated.2]  line 6  array bounds violated: array `a' upper bound
+
+** 4 of 4 properties failed
+Solver: Bitwuzla 0.9.0 • Decision procedure total time: 0.044s • Avg: 0.011s/property
+
+VERIFICATION FAILED
+ESBMC version 8.8.0 64-bit x86_64 linux

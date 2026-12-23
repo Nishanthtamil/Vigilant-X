@@ -1,0 +1,179 @@
+Target: 64-bit little-endian x86_64-unknown-linux with esbmclibc
+Parsing mem.c
+Converting
+WARNING: no definition for external symbol errno declared at file /esbmc-vfs/libc/library/stdlib.c line 21 column 1
+Generating GOTO Program
+GOTO program creation time: 2.818s
+GOTO program processing time: 0.049s
+Starting Bounded Model Checking
+Symex completed in: 0.010s (45 assignments)
+Caching time: 0.000s (removed 3 assertions)
+Slicing time: 0.002s (removed 17 assignments)
+Generated 15 VCC(s), 10 remaining after simplification (25 assignments)
+Slicing time: 0.000s (removed 7 assignments)
+Solving claim 'dereference failure: invalidated dynamic object freed at file mem.c line 4 column 10 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.003s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.004s
+Slicing time: 0.000s (removed 5 assignments)
+Solving claim 'dereference failure: invalidated dynamic object freed at file mem.c line 5 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.020s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 26 function main thread 0
+----------------------------------------------------
+  c = -1 (11111111 11111111 11111111 11111111)
+
+State 2 file mem.c line 3 column 3 function k thread 0
+----------------------------------------------------
+  q = (signed int *)(&dynamic_1_value)
+
+State 3 file mem.c line 5 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 5 column 3 function k
+  dereference failure: invalidated dynamic object freed
+  CWE: CWE-415, CWE-416, CWE-590, CWE-761, CWE-825
+
+Slicing time: 0.000s (removed 12 assignments)
+Solving claim 'dereference failure: Incorrect alignment when accessing data object at file mem.c line 6 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.004s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  p = 0
+
+State 2 file mem.c line 6 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 6 column 3 function k
+  dereference failure: Incorrect alignment when accessing data object
+  !overflow("shl", *p, c)
+
+Slicing time: 0.001s (removed 0 assignments)
+Solving claim 'dereference failure: invalid pointer at file mem.c line 6 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.002s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.024s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  p = invalid-object
+
+State 2 file mem.c line 8 column 26 function main thread 0
+----------------------------------------------------
+  c = 0 (00000000 00000000 00000000 00000000)
+
+State 3 file mem.c line 3 column 3 function k thread 0
+----------------------------------------------------
+  q = (signed int *)0
+
+State 4 file mem.c line 6 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 6 column 3 function k
+  dereference failure: invalid pointer
+  CWE: CWE-416, CWE-822, CWE-824, CWE-908
+  !overflow("shl", *p, c)
+
+Slicing time: 0.000s (removed 12 assignments)
+Solving claim 'dereference failure: NULL pointer at file mem.c line 6 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.002s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 18 function main thread 0
+----------------------------------------------------
+  p = 0
+
+State 2 file mem.c line 6 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 6 column 3 function k
+  dereference failure: NULL pointer
+  CWE: CWE-476
+  !overflow("shl", *p, c)
+
+Slicing time: 0.000s (removed 12 assignments)
+Solving claim 'arithmetic overflow on shl at file mem.c line 6 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.017s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 26 function main thread 0
+----------------------------------------------------
+  c = -1 (11111111 11111111 11111111 11111111)
+
+State 2 file mem.c line 6 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 6 column 3 function k
+  arithmetic overflow on shl
+  CWE: CWE-190, CWE-191
+  !overflow("shl", *p, c)
+
+Slicing time: 0.000s (removed 12 assignments)
+Solving claim 'undefined behavior on shift operation shl at file mem.c line 6 column 3 function k' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.001s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.005s
+
+[Counterexample]
+
+
+State 1 file mem.c line 8 column 26 function main thread 0
+----------------------------------------------------
+  c = -32 (11111111 11111111 11111111 11100000)
+
+State 2 file mem.c line 6 column 3 function k thread 0
+----------------------------------------------------
+Violated property:
+  file mem.c line 6 column 3 function k
+  undefined behavior on shift operation shl
+  CWE: CWE-1335
+  c >= 0 && c < 32 && *p >= 0
+
+BMC program time: 0.155s
+
+** Results:
+mem.c, function k
+  PASSED       [k.free-non-zero-offset.1]              line 4  Operand of free must have zero pointer offset
+  PASSED       [k.invalidated-dynamic-object-freed.1]  line 4  dereference failure: invalidated dynamic object freed
+  PASSED       [k.free-non-zero-offset.2]              line 5  Operand of free must have zero pointer offset
+  FAILED       [k.invalidated-dynamic-object-freed.2]  line 5  dereference failure: invalidated dynamic object freed
+  FAILED       [k.arithmetic-overflow.1]               line 6  arithmetic overflow on shl
+  FAILED       [k.assertion.1]                         line 6  dereference failure: Incorrect alignment when accessing data object
+  FAILED       [k.null-pointer-dereference.1]          line 6  dereference failure: NULL pointer
+  FAILED       [k.invalid-pointer-dereference.1]       line 6  dereference failure: invalid pointer
+  FAILED       [k.shift-undefined-behavior.1]          line 6  undefined behavior on shift operation shl
+
+** 6 of 9 properties failed, 3 passed
+Solver: Bitwuzla 0.9.0 • Decision procedure total time: 0.085s • Avg: 0.009s/property
+
+VERIFICATION FAILED
+ESBMC version 8.8.0 64-bit x86_64 linux

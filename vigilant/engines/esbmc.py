@@ -1,0 +1,250 @@
+"""
+vigilant/engines/esbmc.py
+─────────────────────────
+T1: ESBMC 8.8 (bounded model checking, k-induction), one harness per function.
+
+Harness. The program entry (`main`, never called) runs as the program does:
+globals start at their initialisers. Any other function `f` gets a harness
+appended to its own translation unit (`#include` of the original file, so
+`static` functions and original line numbers are kept):
+
+    void __vx_harness(void) {
+      { struct { __typeof__(g) v; } __vx_nd; *(__typeof__(__vx_nd) *)&g = __vx_nd; }
+      T0 __vx_p0; ...                  /* uninitialised = nondeterministic */
+      (void)f(__vx_p0, ...);
+    }
+
+Every non-const global in the call cone is overwritten with arbitrary bytes
+(ESBMC's `--function f` keeps static initialisers, which makes per-function
+proofs false; ARCHITECTURE §5.9).
+
+Runs.
+1. `--multi-property --unwind K` with unwinding assertions. No failure at all:
+   every checked obligation is PROVEN_SAFE. Only unwinding assertions failed:
+   BOUNDED_SAFE(K) at best.
+2. If 1 was bounded, `--k-induction` on the same harness; VERIFICATION
+   SUCCESSFUL upgrades to PROVEN_SAFE.
+
+Mapping is per function and kind (claims.py): ESBMC reports checks at the
+statement's first line.
+
+Memory model choices: malloc may fail (no --force-malloc-success), user
+assertions are not obligations (--no-assertions), signed overflow and
+shift UB are checked (--overflow-check, --ub-shift-check).
+"""
+
+from __future__ import annotations
+
+import re
+import tempfile
+from pathlib import Path
+
+from vigilant.engines.base import (
+    SINGLE_THREADED,
+    FunctionTask,
+    ObligationResult,
+    run_tool,
+    unknown_for,
+)
+from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
+from vigilant.engines.flags import ToolArgs, tool_args
+from vigilant.models import Assumption, Evidence, TraceStep, Verdict
+from vigilant.models import ObligationKind as K
+
+SUPPORTED_VERSION = "ESBMC version 8.8.0"
+CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_FREE,
+                     K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
+HARNESS = "__vx_harness"
+
+_CLAIM = re.compile(r"^\s+(?P<status>[A-Z][A-Z ]*?)\s+\[(?P<id>[^\]]+)\]\s+line (?P<line>\d+)"
+                    r"\s+(?P<msg>.*)$", re.M)
+_COUNT = re.compile(r"^\*\* (\d+) of (\d+) properties failed", re.M)
+_STATUS = {"PASSED": Status.PASS, "FAILED": Status.FAIL}
+
+
+def kinds_of(message: str) -> frozenset[K]:
+    """Obligation kinds an ESBMC property message can stand for. Unknown
+    messages stand for every kind."""
+    m = message.lower()
+    if "array bounds violated" in m or "out of bounds" in m or "object bounds" in m:
+        return frozenset({K.OUT_OF_BOUNDS})
+    if "null pointer" in m:
+        return frozenset({K.NULL_DEREF})
+    if "invalidated dynamic object" in m or "free" in m:
+        return frozenset({K.USE_AFTER_FREE, K.DOUBLE_FREE, K.MISMATCHED_DEALLOC})
+    if "division by zero" in m:
+        return frozenset({K.DIV_BY_ZERO})
+    if "overflow" in m:
+        return frozenset({K.SIGNED_OVERFLOW})
+    if "shift" in m:
+        return frozenset({K.INVALID_SHIFT})
+    if m.startswith("dereference failure"):
+        return frozenset({K.NULL_DEREF, K.OUT_OF_BOUNDS, K.USE_AFTER_FREE, K.DOUBLE_FREE})
+    return ALL_KINDS
+
+
+def parse_output(out: str) -> tuple[str, list[Claim], bool]:
+    """(result, claims, unwinding_failed). result is "successful", "failed"
+    or "" (no verdict: error, timeout, memory-out, unknown)."""
+    if "VERIFICATION SUCCESSFUL" in out:
+        result = "successful"
+    elif "VERIFICATION FAILED" in out:
+        result = "failed"
+    else:
+        return "", [], False
+    claims: list[Claim] = []
+    unwinding = False
+    for m in _CLAIM.finditer(out):
+        status = _STATUS.get(m["status"], Status.INCONCLUSIVE)
+        msg = m["msg"].strip()
+        if "unwinding assertion" in msg:
+            unwinding |= status is not Status.PASS
+            continue
+        claims.append(Claim(function=m["id"].rsplit(".", 2)[0], file="", line=int(m["line"]),
+                            status=status, kinds=kinds_of(msg), message=msg))
+    count = _COUNT.search(out)
+    if count:
+        total = int(count[2])
+        if total != len(claims) + sum(1 for m in _CLAIM.finditer(out)
+                                      if "unwinding assertion" in m["msg"]):
+            return "", [], False   # could not read every property: no verdict
+    elif result == "failed":
+        return "", [], False
+    return result, claims, unwinding
+
+
+def harness_source(task: FunctionTask) -> str | None:
+    """The harness for a non-entry function, or None if none can be written."""
+    fn = task.function
+    if any(p == "" for p in fn.params):
+        return None
+    lines = [f'#include "{task.unit.file}"', "#line 1 \"__vx_harness.c\"",
+             f"void {HARNESS}(void) {{"]
+    for g in task.cone.globals:
+        n = g.name
+        lines.append(f"  {{ struct {{ __typeof__({n}) v; }} __vx_nd; "
+                     f"*(__typeof__(__vx_nd) *)&{n} = __vx_nd; }}")
+    for p in fn.params:
+        lines.append(f"  {p};")
+    args = ", ".join(f"__vx_p{i}" for i in range(len(fn.params)))
+    lines += [f"  (void){fn.name}({args});", "}", ""]
+    return "\n".join(lines)
+
+
+class EsbmcEngine:
+    name = "esbmc"
+
+    def __init__(self, esbmc: str = "esbmc", unwind: int = 8, max_k: int = 16,
+                 solver: str = "bitwuzla") -> None:
+        self.esbmc = esbmc
+        self.unwind = unwind
+        self.max_k = max_k
+        self.solver = solver
+        self._version: str | None = None
+
+    def version(self) -> str:
+        if self._version is None:
+            r = run_tool([self.esbmc, "--version"], 30)
+            self._version = (r.stdout.strip().splitlines() or ["unavailable"])[0]
+        return self._version
+
+    def config(self) -> dict[str, object]:
+        return {"unwind": self.unwind, "max_k": self.max_k, "solver": self.solver,
+                "checks": ["default", "--overflow-check", "--ub-shift-check",
+                           "--no-assertions"], "malloc": "may fail",
+                "checked": sorted(CHECKED)}
+
+    def _common(self, args: ToolArgs) -> list[str]:
+        out = [f"--{self.solver}", f"--{args.word_size}", "--no-assertions",
+               "--overflow-check", "--ub-shift-check", "--memlimit", "4g"]
+        i = 0
+        pre = args.preprocessor
+        while i < len(pre):
+            a = pre[i]
+            if a in ("-D", "-U", "-I", "-isystem", "-iquote", "-idirafter"):
+                flag = {"-D": "-D", "-U": "-U"}.get(a, "-I")
+                out += [flag, pre[i + 1]]
+                i += 2
+            elif a == "-include":
+                out += ["--include-file", pre[i + 1]]
+                i += 2
+            else:
+                out.append(a)
+                i += 1
+        return out
+
+    def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
+        version = self.version()
+        if version != SUPPORTED_VERSION:
+            return unknown_for(task, self.name, version, f"unsupported ESBMC version {version!r}")
+        blockers = task.cone.blockers()
+        if blockers:
+            return unknown_for(task, self.name, version, "; ".join(blockers))
+        args = tool_args(task.unit)
+        if not args.ok:
+            return unknown_for(task, self.name, version,
+                               "unsupported compile flags: " + " ".join(args.rejected))
+        if args.language != "c" or task.function.is_method:
+            return unknown_for(task, self.name, version, "C++ is not analysed by ESBMC yet")
+
+        with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
+            if task.cone.program_entry:
+                source, entry = str(task.unit.file), []
+            else:
+                text = harness_source(task)
+                if text is None:
+                    return unknown_for(task, self.name, version,
+                                       "a parameter type cannot be declared in a harness")
+                h = Path(tmp, "harness.c")
+                h.write_text(text)
+                source, entry = str(h), ["--function", HARNESS]
+            base = [self.esbmc, source, *entry, *self._common(args)]
+            half = max(1.0, budget_s / 2)
+            r = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
+                          "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)
+            result, claims, unwinding = parse_output(r.stdout + r.stderr)
+            if r.timed_out or not result:
+                return unknown_for(task, self.name, version,
+                                   "timeout" if r.timed_out else "ESBMC gave no verdict")
+            complete = not unwinding
+            bound: int | None = None if complete else self.unwind
+            upgraded = False
+            if unwinding and all(c.status is Status.PASS for c in claims):
+                left = max(1.0, budget_s - r.seconds)
+                k = run_tool([*base, "--k-induction", "--max-k-step", str(self.max_k),
+                              "--timeout", f"{int(left)}s"], left + 15, cwd=task.unit.directory)
+                kout = k.stdout + k.stderr
+                if not k.timed_out and "VERIFICATION SUCCESSFUL" in kout:
+                    complete, bound, upgraded = True, None, True
+
+        files = {o.id: str((task.root / o.location.file).resolve()) for o in task.obligations}
+        fn_file = str((task.root / task.function.file).resolve())
+        decisions = decide(task.function, fn_file, task.obligations, claims,
+                           CHECKED, per_line=False, complete=complete, obligation_file=files)
+        assumptions = [SINGLE_THREADED]
+        for name in task.cone.no_write_calls():
+            assumptions.append(Assumption(kind="havoc-call",
+                                          detail=f"{name}: assumed to write no program memory"))
+        if not task.cone.program_entry:
+            assumptions.append(Assumption(kind="arbitrary-inputs",
+                                          detail="parameters and non-const globals arbitrary"))
+        if bound is not None:
+            assumptions.append(Assumption(kind="loop-bound",
+                                          detail=f"loops and recursion unwound {bound} times"))
+        if upgraded:
+            assumptions.append(Assumption(kind="k-induction",
+                                          detail=f"proved by k-induction, k <= {self.max_k}"))
+        out = []
+        for o, d in zip(task.obligations, decisions, strict=True):
+            ev = Evidence(engine=self.name, engine_version=version,
+                          bound=bound if d.verdict is Verdict.BOUNDED_SAFE else None)
+            if d.verdict is None:
+                out.append(ObligationResult(o.id, Verdict.UNKNOWN, ev, [
+                    *assumptions, Assumption(kind="unknown-reason",
+                                             detail="ESBMC found a possible violation of this "
+                                                    "kind in the function")]))
+            else:
+                if d.message:
+                    ev.trace.append(TraceStep(location=o.location, message=d.message))
+                out.append(ObligationResult(o.id, d.verdict, ev, list(assumptions)))
+        return out

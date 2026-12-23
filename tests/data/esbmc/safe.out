@@ -1,0 +1,35 @@
+Target: 64-bit little-endian x86_64-unknown-linux with esbmclibc
+Parsing safe.c
+Converting
+Generating GOTO Program
+GOTO program creation time: 2.472s
+GOTO program processing time: 0.003s
+Starting Bounded Model Checking
+Symex completed in: 0.004s (23 assignments)
+Caching time: 0.000s (removed 0 assertions)
+Slicing time: 0.000s (removed 17 assignments)
+Generated 2 VCC(s), 2 remaining after simplification (6 assignments)
+Slicing time: 0.000s (removed 0 assignments)
+Solving claim 'array bounds violated: array `a' lower bound at file safe.c line 4 column 3 function g' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.006s
+Slicing time: 0.000s (removed 0 assignments)
+Solving claim 'array bounds violated: array `a' upper bound at file safe.c line 4 column 3 function g' with solver Bitwuzla 0.9.0
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Bitwuzla 0.9.0
+Runtime decision procedure: 0.005s
+BMC program time: 0.030s
+
+** Results:
+safe.c, function g
+  PASSED       [g.array-bounds-violated.1]  line 4  array bounds violated: array `a' lower bound
+  PASSED       [g.array-bounds-violated.2]  line 4  array bounds violated: array `a' upper bound
+
+** 0 of 2 properties failed, 2 passed
+Solver: Bitwuzla 0.9.0 • Decision procedure total time: 0.013s • Avg: 0.006s/property
+
+VERIFICATION SUCCESSFUL
+ESBMC version 8.8.0 64-bit x86_64 linux
