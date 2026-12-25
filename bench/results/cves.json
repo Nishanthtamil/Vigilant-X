@@ -1,0 +1,488 @@
+{
+ "date": "2026-12-25",
+ "commit": "c16eb9f",
+ "seconds": 94.8,
+ "config": "libFuzzer (Clang 18), 300000 inputs per round, up to 5 rounds, fixed seeds, no seed corpus; replay with clang-18 and gcc, ASan+UBSan; image `vigilant-x:dev`",
+ "score": {
+  "cases": 27,
+  "found": 1,
+  "by_library": {
+   "libexif": [
+    1,
+    15
+   ],
+   "stb_vorbis": [
+    0,
+    1
+   ],
+   "expat": [
+    0,
+    8
+   ],
+   "cJSON": [
+    0,
+    3
+   ]
+  },
+  "other_bugs": 5,
+  "errors": []
+ },
+ "rows": [
+  {
+   "id": "libexif 28d48aeb7f",
+   "library": "libexif",
+   "fix": "28d48aeb7f",
+   "cves": "CVE-2012-2814",
+   "replays": 4,
+   "notes": [
+    "vx_target.c: round 3: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 28.4,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif 51dd79380c",
+   "library": "libexif",
+   "fix": "51dd79380c",
+   "cves": "CVE-2012-2840",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 22.0,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif f5e7294ab5",
+   "library": "libexif",
+   "fix": "f5e7294ab5",
+   "cves": "CVE-2012-2813",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 22.4,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif 03afda072d",
+   "library": "libexif",
+   "fix": "03afda072d",
+   "cves": "CVE-2012-2812",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 22.4,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif d79aff4565",
+   "library": "libexif",
+   "fix": "d79aff4565",
+   "cves": "CVE-2012-2841",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 21.7,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif 8ce72b7f81",
+   "library": "libexif",
+   "fix": "8ce72b7f81",
+   "cves": "CVE-2012-2836 (1st fix)",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 22.2,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "libexif 00986f6fa9",
+   "library": "libexif",
+   "fix": "00986f6fa9",
+   "cves": "CVE-2012-2836 (2nd fix)",
+   "replays": 2,
+   "notes": [
+    "vx_target.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 24.2,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "exif_data_load_data",
+     "file": "libexif/exif-data.c",
+     "line": 811,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffffffffff",
+     "control_clean": true
+    }
+   ]
+  },
+  {
+   "id": "libexif 3d40ba705f",
+   "library": "libexif",
+   "fix": "3d40ba705f",
+   "cves": "CVE-2012-2837",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.8,
+   "verified": []
+  },
+  {
+   "id": "libexif 41bd04234b",
+   "library": "libexif",
+   "fix": "41bd04234b",
+   "cves": "CVE-2016-6328",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.8,
+   "verified": []
+  },
+  {
+   "id": "libexif 75aa73267f",
+   "library": "libexif",
+   "fix": "75aa73267f",
+   "cves": "CVE-2019-9278",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.8,
+   "verified": []
+  },
+  {
+   "id": "libexif 5ae5973bed",
+   "library": "libexif",
+   "fix": "5ae5973bed",
+   "cves": "CVE-2020-0093",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 10.2,
+   "verified": []
+  },
+  {
+   "id": "libexif 435e21f050",
+   "library": "libexif",
+   "fix": "435e21f050",
+   "cves": "CVE-2020-13112",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 8.5,
+   "verified": []
+  },
+  {
+   "id": "libexif ec412aa458",
+   "library": "libexif",
+   "fix": "ec412aa458",
+   "cves": "CVE-2020-13113",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.9,
+   "verified": []
+  },
+  {
+   "id": "libexif ce03ad7ef4",
+   "library": "libexif",
+   "fix": "ce03ad7ef4",
+   "cves": "CVE-2020-0198",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.8,
+   "verified": []
+  },
+  {
+   "id": "libexif 9266d14b5c",
+   "library": "libexif",
+   "fix": "9266d14b5c",
+   "cves": "CVE-2020-0452",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 10.1,
+   "verified": []
+  },
+  {
+   "id": "stb_vorbis 98fdfc6df8",
+   "library": "stb_vorbis",
+   "fix": "98fdfc6df8",
+   "cves": "CVE-2019-13217 to CVE-2019-13223",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 5.5,
+   "verified": []
+  },
+  {
+   "id": "expat ba0f9c3b40",
+   "library": "expat",
+   "fix": "ba0f9c3b40",
+   "cves": "CVE-2015-1283",
+   "replays": 10,
+   "notes": [],
+   "unmatched": [],
+   "seconds": 50.4,
+   "verified": [
+    {
+     "kind": "invalid-shift",
+     "function": "utf8_isNmstrt2",
+     "file": "lib/xmltok.c",
+     "line": 147,
+     "message": "left shift of 1 by 31 places cannot be represented in type 'int'",
+     "input": "c5ff3c",
+     "control_clean": false
+    },
+    {
+     "kind": "invalid-shift",
+     "function": "utf8_isNmstrt3",
+     "file": "lib/xmltok.c",
+     "line": 153,
+     "message": "left shift of 1 by 31 places cannot be represented in type 'int'",
+     "input": "e6231f23",
+     "control_clean": false
+    },
+    {
+     "kind": "invalid-shift",
+     "function": "little2_prologTok",
+     "file": "lib/xmltok_impl.c",
+     "line": 1129,
+     "message": "left shift of 1 by 31 places cannot be represented in type 'int'",
+     "input": "0a00ff23",
+     "control_clean": false
+    },
+    {
+     "kind": "invalid-shift",
+     "function": "big2_prologTok",
+     "file": "lib/xmltok_impl.c",
+     "line": 1146,
+     "message": "left shift of 1 by 31 places cannot be represented in type 'int'",
+     "input": "007a5aff",
+     "control_clean": false
+    }
+   ]
+  },
+  {
+   "id": "expat d4f735b88d",
+   "library": "expat",
+   "fix": "d4f735b88d",
+   "cves": "CVE-2016-9063",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 25.9,
+   "verified": []
+  },
+  {
+   "id": "expat 0adcb34c49",
+   "library": "expat",
+   "fix": "0adcb34c49",
+   "cves": "CVE-2021-45960",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 29.0,
+   "verified": []
+  },
+  {
+   "id": "expat 85ae9a2d7d",
+   "library": "expat",
+   "fix": "85ae9a2d7d",
+   "cves": "CVE-2021-46143",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 29.6,
+   "verified": []
+  },
+  {
+   "id": "expat 9f93e8036e",
+   "library": "expat",
+   "fix": "9f93e8036e",
+   "cves": "CVE-2022-22822 to CVE-2022-22827",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 29.8,
+   "verified": []
+  },
+  {
+   "id": "expat 847a645152",
+   "library": "expat",
+   "fix": "847a645152",
+   "cves": "CVE-2022-23852",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 27.7,
+   "verified": []
+  },
+  {
+   "id": "expat ede41d1e18",
+   "library": "expat",
+   "fix": "ede41d1e18",
+   "cves": "CVE-2022-23990",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 25.5,
+   "verified": []
+  },
+  {
+   "id": "expat 98599f6dcc",
+   "library": "expat",
+   "fix": "98599f6dcc",
+   "cves": "CVE-2026-66046",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 23.6,
+   "verified": []
+  },
+  {
+   "id": "cJSON 60ff122ef5",
+   "library": "cJSON",
+   "fix": "60ff122ef5",
+   "cves": "CVE-2023-50471, CVE-2023-50472",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 4.3,
+   "verified": []
+  },
+  {
+   "id": "cJSON a328d65ad4",
+   "library": "cJSON",
+   "fix": "a328d65ad4",
+   "cves": "CVE-2023-26819",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 4.2,
+   "verified": []
+  },
+  {
+   "id": "cJSON 74e1ff4994",
+   "library": "cJSON",
+   "fix": "74e1ff4994",
+   "cves": "CVE-2025-57052",
+   "replays": 0,
+   "notes": [
+    "vx_target.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 3.8,
+   "verified": []
+  }
+ ]
+}
