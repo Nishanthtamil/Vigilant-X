@@ -63,6 +63,8 @@ class Cone:
             # Measured on 8.8.0: a call through an arbitrary pointer is dropped,
             # with everything the callee would have done, and nothing fails.
             out.append("calls through function pointers in an arbitrary state")
+        if "comma-callee" in self.features:
+            out.append("call through a comma expression")    # dropped the same way
         if self.redefined and needs_stubs(self.external):
             out.append("library functions redefined: " + ", ".join(self.redefined))
         return out

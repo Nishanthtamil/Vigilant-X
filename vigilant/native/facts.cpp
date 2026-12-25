@@ -612,8 +612,16 @@ public:
     return true;
   }
 
+  static bool hasComma(const Stmt *S) {
+    if (!S) return false;
+    if (const auto *BO = dyn_cast<BinaryOperator>(S); BO && BO->getOpcode() == BO_Comma) return true;
+    return llvm::any_of(S->children(), hasComma);
+  }
+
   // ── calls ──
   bool VisitCallExpr(CallExpr *CE) {
+    // ESBMC 8.8.0 drops such a call; see tests/data/soundness/callee.c.
+    if (hasComma(CE->getCallee())) addFeature("comma-callee");
     const FunctionDecl *FD = CE->getDirectCallee();
     if (!FD) {
       if (isa<CXXPseudoDestructorExpr>(CE->getCallee()->IgnoreParens())) return true;
