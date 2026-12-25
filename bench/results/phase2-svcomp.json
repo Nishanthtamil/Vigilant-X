@@ -1,7 +1,7 @@
 {
  "date": "2026-12-25",
- "commit": "5a6ce90",
- "seconds": 1184.7,
+ "commit": "c1ecf53",
+ "seconds": 1375.9,
  "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
  "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
  "score": {
@@ -11,17 +11,17 @@
    "claimed_safe_correct": 7,
    "claimed_safe_leak_only": 2,
    "not_analysed": 1,
-   "safe_tasks_with_candidate_in_main": 7,
+   "safe_tasks_with_candidate_in_main": 8,
    "site_bounded": 1,
    "site_leak": 18,
    "site_no-site": 5,
    "site_not-safe": 60
   },
   "obligations": {
-   "PROVEN_SAFE": 2737,
-   "BOUNDED_SAFE": 4279,
-   "CANDIDATE": 4173,
-   "UNKNOWN": 11518
+   "PROVEN_SAFE": 2746,
+   "BOUNDED_SAFE": 4406,
+   "CANDIDATE": 6598,
+   "UNKNOWN": 9335
   },
   "by_kind": {
    "contract": {
@@ -32,15 +32,15 @@
    },
    "div-by-zero": {
     "PROVEN_SAFE": 14,
-    "BOUNDED_SAFE": 28,
+    "BOUNDED_SAFE": 29,
     "CANDIDATE": 0,
-    "UNKNOWN": 14
+    "UNKNOWN": 13
    },
    "double-free": {
     "PROVEN_SAFE": 72,
-    "BOUNDED_SAFE": 121,
-    "CANDIDATE": 101,
-    "UNKNOWN": 307
+    "BOUNDED_SAFE": 126,
+    "CANDIDATE": 103,
+    "UNKNOWN": 300
    },
    "invalid-shift": {
     "PROVEN_SAFE": 40,
@@ -55,22 +55,22 @@
     "UNKNOWN": 601
    },
    "null-deref": {
-    "PROVEN_SAFE": 821,
-    "BOUNDED_SAFE": 947,
-    "CANDIDATE": 1481,
-    "UNKNOWN": 2866
+    "PROVEN_SAFE": 824,
+    "BOUNDED_SAFE": 980,
+    "CANDIDATE": 2293,
+    "UNKNOWN": 2144
    },
    "out-of-bounds": {
-    "PROVEN_SAFE": 793,
-    "BOUNDED_SAFE": 1132,
-    "CANDIDATE": 1364,
-    "UNKNOWN": 3096
+    "PROVEN_SAFE": 796,
+    "BOUNDED_SAFE": 1171,
+    "CANDIDATE": 2162,
+    "UNKNOWN": 2382
    },
    "signed-overflow": {
     "PROVEN_SAFE": 194,
-    "BOUNDED_SAFE": 503,
+    "BOUNDED_SAFE": 520,
     "CANDIDATE": 196,
-    "UNKNOWN": 442
+    "UNKNOWN": 425
    },
    "uninit-read": {
     "PROVEN_SAFE": 74,
@@ -79,32 +79,30 @@
     "UNKNOWN": 1126
    },
    "use-after-free": {
-    "PROVEN_SAFE": 729,
-    "BOUNDED_SAFE": 1526,
-    "CANDIDATE": 1019,
-    "UNKNOWN": 2912
+    "PROVEN_SAFE": 732,
+    "BOUNDED_SAFE": 1558,
+    "CANDIDATE": 1832,
+    "UNKNOWN": 2190
    }
   },
   "unknown_reasons": {
-   "timeout": 5151,
-   "ESBMC found a possible violation of this kind in the function": 2329,
-   "unmodelled external calls: strcspn": 2136,
-   "unmodelled external calls: fread": 243,
-   "unmodelled external calls: fgetc": 224,
-   "unmodelled external calls: strncat, strncpy": 170,
-   "unmodelled external calls: sscanf, strchr, strcmp, strcspn, strtoul, strtoull": 148,
-   "ESBMC gave no verdict": 88,
-   "unmodelled external calls: strncpy, strstr": 82,
-   "unmodelled external calls: memchr": 70,
-   "unmodelled external calls: snprintf": 69,
-   "unmodelled external calls: atoi": 67,
-   "unmodelled external calls: strcat": 62,
-   "unmodelled external calls: fclose, fopen, fread, fseek": 57,
-   "unmodelled external calls: strncmp": 57
+   "timeout": 5941,
+   "ESBMC found a possible violation of this kind in the function": 2386,
+   "ESBMC gave no verdict": 594,
+   "unmodelled external calls: strtoul, strtoull": 154,
+   "unmodelled external calls: fseek": 88,
+   "unmodelled external calls: ftell": 56,
+   "mutable static local variable": 53,
+   "calls through function pointers in an arbitrary state": 26,
+   "unmodelled external calls: atexit": 20,
+   "unmodelled external calls: fseek, ftell": 8,
+   "unmodelled external calls: vfprintf": 6,
+   "ikos PROVEN_SAFE, esbmc CANDIDATE (bound reached)": 2,
+   "ikos CANDIDATE, esbmc BOUNDED_SAFE (bound reached)": 1
   },
   "escalated": {
-   "CANDIDATE": 2427,
-   "UNKNOWN": 377
+   "CANDIDATE": 2490,
+   "UNKNOWN": 397
   },
   "wrong": [],
   "disagreements": [],
@@ -1593,8 +1591,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 10,
-    "CANDIDATE": 23,
-    "UNKNOWN": 56
+    "CANDIDATE": 30,
+    "UNKNOWN": 49
    }
   },
   "c/memsafety/test-0235-1.yml": {
@@ -2038,8 +2036,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 31,
-    "CANDIDATE": 9,
-    "UNKNOWN": 40
+    "CANDIDATE": 36,
+    "UNKNOWN": 16
    }
   },
   "c/memsafety-cve/NTSC-CRT.yml": {
@@ -2050,7 +2048,7 @@
     "unmodelled external calls: fclose, fopen, fread, fseek"
    ],
    "verdicts": {
-    "UNKNOWN": 57
+    "UNKNOWN": 66
    }
   },
   "c/memsafety-cve/NanoNNG.yml": {
@@ -2060,9 +2058,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 75,
-    "CANDIDATE": 28,
+    "CANDIDATE": 55,
     "PROVEN_SAFE": 1,
-    "UNKNOWN": 43
+    "UNKNOWN": 19
    }
   },
   "c/memsafety-cve/NanoNNGFixed.yml": {
@@ -2072,9 +2070,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 83,
-    "CANDIDATE": 31,
+    "CANDIDATE": 58,
     "PROVEN_SAFE": 1,
-    "UNKNOWN": 44
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/admesh.yml": {
@@ -2107,9 +2105,9 @@
     "unmodelled external calls: strcmp"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 35,
-    "CANDIDATE": 3,
-    "UNKNOWN": 84
+    "BOUNDED_SAFE": 90,
+    "CANDIDATE": 28,
+    "UNKNOWN": 7
    }
   },
   "c/memsafety-cve/bzip3.yml": {
@@ -2119,9 +2117,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 12,
-    "CANDIDATE": 48,
+    "CANDIDATE": 75,
     "PROVEN_SAFE": 11,
-    "UNKNOWN": 115
+    "UNKNOWN": 91
    }
   },
   "c/memsafety-cve/bzip3Fixed.yml": {
@@ -2131,9 +2129,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 12,
-    "CANDIDATE": 48,
+    "CANDIDATE": 75,
     "PROVEN_SAFE": 11,
-    "UNKNOWN": 115
+    "UNKNOWN": 91
    }
   },
   "c/memsafety-cve/cups.yml": {
@@ -2142,9 +2140,9 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 43,
-    "CANDIDATE": 18,
-    "UNKNOWN": 37
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 30,
+    "UNKNOWN": 60
    }
   },
   "c/memsafety-cve/dlt-daemon.yml": {
@@ -2156,8 +2154,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 147
+    "CANDIDATE": 30,
+    "UNKNOWN": 135
    }
   },
   "c/memsafety-cve/editorconfig-core-c.yml": {
@@ -2168,9 +2166,9 @@
     "unmodelled external calls: strcat"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 63
+    "BOUNDED_SAFE": 26,
+    "CANDIDATE": 34,
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/editorconfig-core-cFixed.yml": {
@@ -2181,9 +2179,9 @@
     "unmodelled external calls: strcat"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 65
+    "BOUNDED_SAFE": 26,
+    "CANDIDATE": 34,
+    "UNKNOWN": 22
    }
   },
   "c/memsafety-cve/flatcc.yml": {
@@ -2203,8 +2201,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 21,
-    "CANDIDATE": 3,
-    "UNKNOWN": 42
+    "CANDIDATE": 30,
+    "UNKNOWN": 18
    }
   },
   "c/memsafety-cve/frrFixed.yml": {
@@ -2214,8 +2212,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 21,
-    "CANDIDATE": 3,
-    "UNKNOWN": 42
+    "CANDIDATE": 30,
+    "UNKNOWN": 18
    }
   },
   "c/memsafety-cve/gpac_1.yml": {
@@ -2225,8 +2223,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 19,
-    "CANDIDATE": 53,
-    "UNKNOWN": 44
+    "CANDIDATE": 80,
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/gpac_10.yml": {
@@ -2236,8 +2234,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 12,
-    "CANDIDATE": 3,
-    "UNKNOWN": 33
+    "CANDIDATE": 30,
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/gpac_11.yml": {
@@ -2249,8 +2247,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 85
+    "CANDIDATE": 30,
+    "UNKNOWN": 67
    }
   },
   "c/memsafety-cve/gpac_12.yml": {
@@ -2261,7 +2259,7 @@
     "unmodelled external calls: fclose, fgetc, fopen"
    ],
    "verdicts": {
-    "UNKNOWN": 61
+    "UNKNOWN": 67
    }
   },
   "c/memsafety-cve/gpac_13.yml": {
@@ -2272,7 +2270,7 @@
     "unmodelled external calls: fclose, fgetc, fopen"
    ],
    "verdicts": {
-    "UNKNOWN": 55
+    "UNKNOWN": 61
    }
   },
   "c/memsafety-cve/gpac_14.yml": {
@@ -2283,7 +2281,7 @@
     "unmodelled external calls: fclose, fgetc, fopen"
    ],
    "verdicts": {
-    "UNKNOWN": 58
+    "UNKNOWN": 64
    }
   },
   "c/memsafety-cve/gpac_16.yml": {
@@ -2293,8 +2291,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 117
+    "CANDIDATE": 30,
+    "UNKNOWN": 93
    }
   },
   "c/memsafety-cve/gpac_16Fixed.yml": {
@@ -2304,8 +2302,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 134
+    "CANDIDATE": 30,
+    "UNKNOWN": 110
    }
   },
   "c/memsafety-cve/gpac_16Found.yml": {
@@ -2315,8 +2313,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 118
+    "CANDIDATE": 30,
+    "UNKNOWN": 94
    }
   },
   "c/memsafety-cve/gpac_17.yml": {
@@ -2326,8 +2324,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 12,
-    "CANDIDATE": 53,
-    "UNKNOWN": 44
+    "CANDIDATE": 80,
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/gpac_18.yml": {
@@ -2337,9 +2335,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 40,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 1,
-    "UNKNOWN": 34
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/gpac_19.yml": {
@@ -2351,9 +2349,9 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 33,
+    "CANDIDATE": 60,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 90
+    "UNKNOWN": 66
    }
   },
   "c/memsafety-cve/gpac_1Fixed.yml": {
@@ -2363,8 +2361,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 19,
-    "CANDIDATE": 53,
-    "UNKNOWN": 44
+    "CANDIDATE": 80,
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/gpac_3.yml": {
@@ -2374,8 +2372,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 45,
-    "CANDIDATE": 5,
-    "UNKNOWN": 34
+    "CANDIDATE": 32,
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/gpac_5.yml": {
@@ -2385,8 +2383,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 4,
-    "UNKNOWN": 33
+    "CANDIDATE": 31,
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/gpac_5Fixed.yml": {
@@ -2396,8 +2394,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 4,
-    "UNKNOWN": 33
+    "CANDIDATE": 31,
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/gpac_6.yml": {
@@ -2407,9 +2405,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 100,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 34
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/gpac_7.yml": {
@@ -2420,7 +2418,7 @@
     "unmodelled external calls: fclose, fgetc, fopen, fread"
    ],
    "verdicts": {
-    "UNKNOWN": 22
+    "UNKNOWN": 28
    }
   },
   "c/memsafety-cve/gpac_8.yml": {
@@ -2432,8 +2430,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 85
+    "CANDIDATE": 30,
+    "UNKNOWN": 67
    }
   },
   "c/memsafety-cve/gpac_9.yml": {
@@ -2444,7 +2442,8 @@
     "unmodelled external calls: atoi"
    ],
    "verdicts": {
-    "UNKNOWN": 15
+    "BOUNDED_SAFE": 9,
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/hyperkit_1.yml": {
@@ -2454,9 +2453,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 31,
-    "CANDIDATE": 5,
+    "CANDIDATE": 32,
     "PROVEN_SAFE": 1,
-    "UNKNOWN": 33
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/hyperkit_1Fixed.yml": {
@@ -2466,9 +2465,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 33,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 2,
-    "UNKNOWN": 33
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/jhead.yml": {
@@ -2478,8 +2477,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 57
+    "CANDIDATE": 30,
+    "UNKNOWN": 33
    }
   },
   "c/memsafety-cve/jhead_1.yml": {
@@ -2489,8 +2488,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 21,
-    "CANDIDATE": 5,
-    "UNKNOWN": 48
+    "CANDIDATE": 32,
+    "UNKNOWN": 24
    }
   },
   "c/memsafety-cve/jq.yml": {
@@ -2500,8 +2499,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 24,
-    "CANDIDATE": 6,
-    "UNKNOWN": 40
+    "CANDIDATE": 33,
+    "UNKNOWN": 16
    }
   },
   "c/memsafety-cve/json-c.yml": {
@@ -2512,7 +2511,7 @@
     "unmodelled external calls: fclose, fopen, fread"
    ],
    "verdicts": {
-    "UNKNOWN": 74
+    "UNKNOWN": 80
    }
   },
   "c/memsafety-cve/json-parser.yml": {
@@ -2522,8 +2521,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 15,
-    "UNKNOWN": 69
+    "CANDIDATE": 42,
+    "UNKNOWN": 45
    }
   },
   "c/memsafety-cve/json-parserFixed.yml": {
@@ -2533,8 +2532,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 15,
-    "UNKNOWN": 70
+    "CANDIDATE": 42,
+    "UNKNOWN": 46
    }
   },
   "c/memsafety-cve/krb5.yml": {
@@ -2544,8 +2543,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 83,
-    "UNKNOWN": 69
+    "CANDIDATE": 110,
+    "UNKNOWN": 45
    }
   },
   "c/memsafety-cve/krb5Fixed.yml": {
@@ -2555,9 +2554,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 85,
+    "CANDIDATE": 112,
     "PROVEN_SAFE": 2,
-    "UNKNOWN": 68
+    "UNKNOWN": 44
    }
   },
   "c/memsafety-cve/libeconf.yml": {
@@ -2568,9 +2567,9 @@
     "unmodelled external calls: strcspn, strncpy"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
+    "BOUNDED_SAFE": 42,
     "CANDIDATE": 3,
-    "UNKNOWN": 40
+    "UNKNOWN": 12
    }
   },
   "c/memsafety-cve/liblouis.yml": {
@@ -2578,12 +2577,12 @@
    "subproperty": "valid-deref",
    "claimed_safe": false,
    "blockers": [
-    "unmodelled external calls: __builtin_va_end, __builtin_va_start, fclose, fflush, fopen, fprintf, vfprintf"
+    "unmodelled external calls: __builtin_va_end, __builtin_va_start, fclose, fflush, fopen, vfprintf"
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 45
+    "CANDIDATE": 30,
+    "UNKNOWN": 36
    }
   },
   "c/memsafety-cve/libming_1.yml": {
@@ -2595,8 +2594,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 43
+    "CANDIDATE": 30,
+    "UNKNOWN": 19
    }
   },
   "c/memsafety-cve/libpe.yml": {
@@ -2606,8 +2605,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 26,
-    "CANDIDATE": 13,
-    "UNKNOWN": 36
+    "CANDIDATE": 40,
+    "UNKNOWN": 12
    }
   },
   "c/memsafety-cve/libredwg.yml": {
@@ -2617,9 +2616,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 18,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 35
+    "UNKNOWN": 11
    }
   },
   "c/memsafety-cve/libredwg_1.yml": {
@@ -2629,8 +2628,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 41,
-    "UNKNOWN": 54
+    "CANDIDATE": 68,
+    "UNKNOWN": 30
    }
   },
   "c/memsafety-cve/libredwg_1Fixed.yml": {
@@ -2640,8 +2639,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 40,
-    "UNKNOWN": 55
+    "CANDIDATE": 67,
+    "UNKNOWN": 31
    }
   },
   "c/memsafety-cve/memcached.yml": {
@@ -2652,9 +2651,9 @@
     "unmodelled external calls: memchr, strcmp"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 15,
-    "CANDIDATE": 86,
-    "UNKNOWN": 138
+    "BOUNDED_SAFE": 19,
+    "CANDIDATE": 171,
+    "UNKNOWN": 52
    }
   },
   "c/memsafety-cve/minizip-ng.yml": {
@@ -2664,8 +2663,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 46,
-    "UNKNOWN": 49
+    "CANDIDATE": 73,
+    "UNKNOWN": 25
    }
   },
   "c/memsafety-cve/minizip-ngFixed.yml": {
@@ -2675,8 +2674,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 92
+    "CANDIDATE": 30,
+    "UNKNOWN": 68
    }
   },
   "c/memsafety-cve/minizip-ng_1.yml": {
@@ -2688,8 +2687,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 18,
-    "UNKNOWN": 51
+    "CANDIDATE": 45,
+    "UNKNOWN": 27
    }
   },
   "c/memsafety-cve/minizip-ng_1Fixed.yml": {
@@ -2701,8 +2700,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 18,
-    "UNKNOWN": 51
+    "CANDIDATE": 45,
+    "UNKNOWN": 27
    }
   },
   "c/memsafety-cve/mongoose.yml": {
@@ -2712,9 +2711,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 16,
-    "CANDIDATE": 5,
+    "CANDIDATE": 32,
     "PROVEN_SAFE": 4,
-    "UNKNOWN": 37
+    "UNKNOWN": 13
    }
   },
   "c/memsafety-cve/mongooseFixed.yml": {
@@ -2724,9 +2723,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 18,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 4,
-    "UNKNOWN": 38
+    "UNKNOWN": 14
    }
   },
   "c/memsafety-cve/mongoose_1.yml": {
@@ -2737,7 +2736,7 @@
     "unmodelled external calls: fclose, fgets, fopen, sscanf, strcmp"
    ],
    "verdicts": {
-    "UNKNOWN": 18
+    "UNKNOWN": 27
    }
   },
   "c/memsafety-cve/moonlight-common-c.yml": {
@@ -2748,9 +2747,9 @@
     "unmodelled external calls: atoi, strchr"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 65
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 36,
+    "UNKNOWN": 36
    }
   },
   "c/memsafety-cve/nanopb.yml": {
@@ -2760,8 +2759,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 45,
-    "CANDIDATE": 10,
-    "UNKNOWN": 41
+    "CANDIDATE": 30,
+    "UNKNOWN": 24
    }
   },
   "c/memsafety-cve/netatalk.yml": {
@@ -2771,8 +2770,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 58,
-    "CANDIDATE": 25,
-    "UNKNOWN": 34
+    "CANDIDATE": 52,
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/netatalkFixed.yml": {
@@ -2782,8 +2781,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 69,
-    "UNKNOWN": 37
+    "CANDIDATE": 96,
+    "UNKNOWN": 13
    }
   },
   "c/memsafety-cve/netconsd.yml": {
@@ -2795,8 +2794,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 22,
-    "UNKNOWN": 185
+    "CANDIDATE": 49,
+    "UNKNOWN": 167
    }
   },
   "c/memsafety-cve/openNDS_1.yml": {
@@ -2808,8 +2807,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 118
+    "CANDIDATE": 30,
+    "UNKNOWN": 94
    }
   },
   "c/memsafety-cve/openNDS_1Fixed.yml": {
@@ -2821,8 +2820,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 118
+    "CANDIDATE": 30,
+    "UNKNOWN": 94
    }
   },
   "c/memsafety-cve/openSC.yml": {
@@ -2832,9 +2831,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 57,
+    "CANDIDATE": 84,
     "PROVEN_SAFE": 5,
-    "UNKNOWN": 61
+    "UNKNOWN": 37
    }
   },
   "c/memsafety-cve/openSCFixed.yml": {
@@ -2844,9 +2843,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 57,
+    "CANDIDATE": 84,
     "PROVEN_SAFE": 7,
-    "UNKNOWN": 61
+    "UNKNOWN": 37
    }
   },
   "c/memsafety-cve/openrazer.yml": {
@@ -2856,9 +2855,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 8,
+    "CANDIDATE": 35,
     "PROVEN_SAFE": 15,
-    "UNKNOWN": 51
+    "UNKNOWN": 27
    }
   },
   "c/memsafety-cve/openrazerFixed.yml": {
@@ -2868,9 +2867,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 8,
+    "CANDIDATE": 35,
     "PROVEN_SAFE": 15,
-    "UNKNOWN": 52
+    "UNKNOWN": 28
    }
   },
   "c/memsafety-cve/openrazerFound.yml": {
@@ -2880,9 +2879,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 8,
+    "CANDIDATE": 35,
     "PROVEN_SAFE": 15,
-    "UNKNOWN": 52
+    "UNKNOWN": 28
    }
   },
   "c/memsafety-cve/pacparser.yml": {
@@ -2894,8 +2893,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 100
+    "CANDIDATE": 30,
+    "UNKNOWN": 76
    }
   },
   "c/memsafety-cve/pacparserFixed.yml": {
@@ -2907,8 +2906,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 98
+    "CANDIDATE": 30,
+    "UNKNOWN": 74
    }
   },
   "c/memsafety-cve/picotcp.yml": {
@@ -2917,10 +2916,10 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 40,
-    "CANDIDATE": 20,
+    "BOUNDED_SAFE": 55,
+    "CANDIDATE": 32,
     "PROVEN_SAFE": 4,
-    "UNKNOWN": 35
+    "UNKNOWN": 11
    }
   },
   "c/memsafety-cve/picotcpFixed.yml": {
@@ -2929,10 +2928,10 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 40,
-    "CANDIDATE": 19,
+    "BOUNDED_SAFE": 55,
+    "CANDIDATE": 31,
     "PROVEN_SAFE": 6,
-    "UNKNOWN": 32
+    "UNKNOWN": 8
    }
   },
   "c/memsafety-cve/ppp.yml": {
@@ -2942,9 +2941,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 31,
-    "UNKNOWN": 145
+    "UNKNOWN": 121
    }
   },
   "c/memsafety-cve/radare2Fixed.yml": {
@@ -2956,9 +2955,9 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 50,
-    "PROVEN_SAFE": 39,
-    "UNKNOWN": 117
+    "CANDIDATE": 77,
+    "PROVEN_SAFE": 48,
+    "UNKNOWN": 84
    }
   },
   "c/memsafety-cve/radare2_1.yml": {
@@ -2967,10 +2966,10 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 23,
-    "CANDIDATE": 5,
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 36,
     "PROVEN_SAFE": 7,
-    "UNKNOWN": 37
+    "UNKNOWN": 21
    }
   },
   "c/memsafety-cve/radare2_1Fixed.yml": {
@@ -2980,9 +2979,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 9,
+    "CANDIDATE": 36,
     "PROVEN_SAFE": 7,
-    "UNKNOWN": 46
+    "UNKNOWN": 22
    }
   },
   "c/memsafety-cve/radare2_2.yml": {
@@ -2992,8 +2991,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 47,
-    "CANDIDATE": 19,
-    "UNKNOWN": 38
+    "CANDIDATE": 46,
+    "UNKNOWN": 14
    }
   },
   "c/memsafety-cve/radare2_2Fixed.yml": {
@@ -3003,8 +3002,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 47,
-    "CANDIDATE": 19,
-    "UNKNOWN": 38
+    "CANDIDATE": 46,
+    "UNKNOWN": 14
    }
   },
   "c/memsafety-cve/rizin.yml": {
@@ -3016,8 +3015,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 71
+    "CANDIDATE": 30,
+    "UNKNOWN": 47
    }
   },
   "c/memsafety-cve/smartdns.yml": {
@@ -3027,9 +3026,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 84,
+    "CANDIDATE": 111,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 91
+    "UNKNOWN": 67
    }
   },
   "c/memsafety-cve/sniproxy.yml": {
@@ -3040,9 +3039,9 @@
     "unmodelled external calls: strchr, strncpy"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 52
+    "BOUNDED_SAFE": 20,
+    "CANDIDATE": 31,
+    "UNKNOWN": 18
    }
   },
   "c/memsafety-cve/sniproxyFixed.yml": {
@@ -3053,9 +3052,9 @@
     "unmodelled external calls: strchr, strncpy"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 55
+    "BOUNDED_SAFE": 21,
+    "CANDIDATE": 31,
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/sofia-sip.yml": {
@@ -3065,8 +3064,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 18,
-    "CANDIDATE": 7,
-    "UNKNOWN": 35
+    "CANDIDATE": 34,
+    "UNKNOWN": 11
    }
   },
   "c/memsafety-cve/sofia-sipFixed.yml": {
@@ -3076,9 +3075,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 21,
-    "CANDIDATE": 3,
+    "CANDIDATE": 30,
     "PROVEN_SAFE": 1,
-    "UNKNOWN": 40
+    "UNKNOWN": 16
    }
   },
   "c/memsafety-cve/sofia-sip_1.yml": {
@@ -3088,9 +3087,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 15,
+    "CANDIDATE": 42,
     "PROVEN_SAFE": 10,
-    "UNKNOWN": 43
+    "UNKNOWN": 19
    }
   },
   "c/memsafety-cve/sofia-sip_2.yml": {
@@ -3100,8 +3099,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 61,
-    "CANDIDATE": 22,
-    "UNKNOWN": 39
+    "CANDIDATE": 49,
+    "UNKNOWN": 15
    }
   },
   "c/memsafety-cve/stb.yml": {
@@ -3111,9 +3110,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 46,
+    "CANDIDATE": 73,
     "PROVEN_SAFE": 4,
-    "UNKNOWN": 87
+    "UNKNOWN": 63
    }
   },
   "c/memsafety-cve/stb_1.yml": {
@@ -3125,8 +3124,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 67
+    "CANDIDATE": 30,
+    "UNKNOWN": 49
    }
   },
   "c/memsafety-cve/tinytiff.yml": {
@@ -3137,7 +3136,8 @@
     "unmodelled external calls: fclose, fopen, fread"
    ],
    "verdicts": {
-    "UNKNOWN": 234
+    "CANDIDATE": 18,
+    "UNKNOWN": 222
    }
   },
   "c/memsafety-cve/wasm-micro-runtime.yml": {
@@ -3147,8 +3147,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 4,
-    "UNKNOWN": 34
+    "CANDIDATE": 31,
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/wasm-micro-runtimeFixed.yml": {
@@ -3158,8 +3158,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 15,
-    "CANDIDATE": 3,
-    "UNKNOWN": 34
+    "CANDIDATE": 30,
+    "UNKNOWN": 10
    }
   },
   "c/memsafety-cve/zchunk.yml": {
@@ -3169,9 +3169,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 37,
+    "CANDIDATE": 64,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 48
+    "UNKNOWN": 24
    }
   },
   "c/memsafety-cve/zchunkFixed.yml": {
@@ -3181,9 +3181,9 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 46,
+    "CANDIDATE": 73,
     "PROVEN_SAFE": 3,
-    "UNKNOWN": 48
+    "UNKNOWN": 24
    }
   },
   "c/memsafety-cve/zephyr.yml": {
@@ -3195,8 +3195,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 11,
-    "CANDIDATE": 3,
-    "UNKNOWN": 38
+    "CANDIDATE": 30,
+    "UNKNOWN": 14
    }
   },
   "c/memsafety-cve/zstd.yml": {
@@ -3206,8 +3206,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 32,
-    "CANDIDATE": 5,
-    "UNKNOWN": 57
+    "CANDIDATE": 32,
+    "UNKNOWN": 33
    }
   },
   "c/memsafety-cve/zstdFixed.yml": {
@@ -3217,8 +3217,8 @@
    "blockers": [],
    "verdicts": {
     "BOUNDED_SAFE": 32,
-    "CANDIDATE": 4,
-    "UNKNOWN": 57
+    "CANDIDATE": 31,
+    "UNKNOWN": 33
    }
   },
   "c/memory-alloca/c.03-alloca-2.yml": {
@@ -3698,9 +3698,9 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "CANDIDATE": 77,
+    "CANDIDATE": 68,
     "PROVEN_SAFE": 15,
-    "UNKNOWN": 45
+    "UNKNOWN": 54
    }
   },
   "c/heap-manipulation/merge_sort-2.yml": {
@@ -3980,8 +3980,8 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 17,
-    "CANDIDATE": 7,
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 16,
     "PROVEN_SAFE": 4,
     "UNKNOWN": 2
    }
