@@ -60,8 +60,16 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
-from vigilant.engines.cone import MODELLED
 from vigilant.engines.flags import ToolArgs, absolute_preprocessor, tool_args
+from vigilant.engines.libc import (
+    ESBMC_CHECKED_CALLS,
+    STUBBED,
+    STUBBED_VALUES,
+    STUBS,
+    needs_stubs,
+    stub_args,
+    stubs_hash,
+)
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.models import Assumption, Evidence, TraceStep, Verdict
 from vigilant.models import ObligationKind as K
@@ -142,9 +150,9 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
 
 def no_proof(o: Obligation) -> bool:
     """Calls whose arguments ESBMC does not fully check: its printf notices a
-    freed string but not an unterminated one. Only the functions covered by
-    tests/data/soundness/libc.c may be proven."""
-    return o.detail.startswith("call:") and o.detail.removeprefix("call:") not in MODELLED
+    freed string but not an unterminated one."""
+    return (o.detail.startswith("call:")
+            and o.detail.removeprefix("call:") not in ESBMC_CHECKED_CALLS)
 
 
 def violates(message: str) -> frozenset[K] | None:
@@ -238,7 +246,7 @@ class EsbmcEngine:
                 "memlimit": self.memlimit,
                 "checks": ["default", "--overflow-check", "--ub-shift-check",
                            "--no-assertions"], "malloc": "may fail",
-                "checked": sorted(CHECKED)}
+                "checked": sorted(CHECKED), "stubs": stubs_hash()}
 
     def common_args(self, args: ToolArgs) -> list[str]:
         out = [f"--{self.solver}", f"--{args.word_size}", "--no-assertions",
@@ -275,7 +283,7 @@ class EsbmcEngine:
     def _analyse_uncached(self, task: FunctionTask, budget_s: float) -> _Run | str:
         if not supported(self.version()):
             return f"unsupported ESBMC version {self.version()!r}"
-        blockers = task.cone.blockers(linked=bool(task.linked))
+        blockers = task.cone.esbmc_blockers(linked=bool(task.linked))
         if blockers:
             return "; ".join(blockers)
         args = tool_args(task.unit)
@@ -300,7 +308,13 @@ class EsbmcEngine:
                 h.write_text(text)
                 source, entry = str(h), ["--function", HARNESS]
             others = [str(u.file) for u in task.linked]
-            base = [self.esbmc, source, *others, *entry, *self.common_args(args)]
+            stubs: list[str] = []
+            if needs_stubs(task.cone.external):
+                if not STUBS.is_file():
+                    return f"library models not found at {STUBS}"
+                others.append(str(STUBS))
+                stubs = stub_args()
+            base = [self.esbmc, source, *others, *entry, *self.common_args(args), *stubs]
             half = max(1.0, budget_s / 2)
             r = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
                           "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)
@@ -341,6 +355,10 @@ class EsbmcEngine:
         for name in task.cone.no_write_calls():
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))
+        models = [e for e in task.cone.external if e in STUBBED or e in STUBBED_VALUES]
+        if models:
+            assumptions.append(Assumption(
+                kind="library-model", detail="stubs/libc.c stands in for " + ", ".join(models)))
         if not task.cone.program_entry:
             of = f" of {task.caller.name}" if task.caller else ""
             assumptions.append(Assumption(

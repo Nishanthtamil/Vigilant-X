@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from vigilant.engines.cone import Cone, allowed_external, cone_of, writes_nothing
+from vigilant.engines.cone import Cone, cone_of
+from vigilant.engines.libc import ESBMC_ALLOWED, IKOS_ALLOWED, writes_nothing
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.facts import Function, GlobalVar
 
@@ -54,11 +55,11 @@ def test_program_entry_only_for_an_uncalled_main() -> None:
 
 
 def test_external_call_classes() -> None:
-    assert allowed_external("malloc") and not writes_nothing("malloc")
-    assert writes_nothing("printf") and allowed_external("printf")
+    assert "malloc" in IKOS_ALLOWED <= ESBMC_ALLOWED and not writes_nothing("malloc")
+    assert writes_nothing("printf")
     assert writes_nothing("__VERIFIER_nondet_int")
-    assert not allowed_external("read")
-    assert not allowed_external("sscanf")
+    assert "sscanf" in ESBMC_ALLOWED and "sscanf" not in IKOS_ALLOWED
+    assert "vfprintf" not in ESBMC_ALLOWED and not writes_nothing("vfprintf")
 
 
 def test_no_blockers_for_a_closed_cone() -> None:

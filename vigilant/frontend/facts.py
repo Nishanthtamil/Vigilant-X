@@ -24,7 +24,7 @@ from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/5"
+FACTS_SCHEMA = "vigilant-facts/6"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 

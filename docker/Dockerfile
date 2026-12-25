@@ -120,6 +120,7 @@ ENV PATH=/opt/vigilant/venv/bin:/opt/esbmc/bin:/opt/ikos/bin:${PATH}
 WORKDIR /opt/vigilant/src
 COPY pyproject.toml README.md THIRD_PARTY_LICENSES ./
 COPY vigilant/ vigilant/
+COPY stubs/ stubs/
 RUN cmake -S vigilant/native -B vigilant/native/build -G Ninja \
       -DCMAKE_CXX_COMPILER=clang++-18 -DLLVM_DIR=/usr/lib/llvm-18/lib/cmake/llvm \
  && cmake --build vigilant/native/build \
@@ -128,6 +129,7 @@ RUN cmake -S vigilant/native -B vigilant/native/build -G Ninja \
  && cp THIRD_PARTY_LICENSES /usr/share/vigilant-x/
 # The analysed program may be run here (replay). Use `docker run --network none`.
 ENV VIGILANT_SANDBOX=1
+ENV VIGILANT_STUBS=/opt/vigilant/src/stubs/libc.c
 ENV VIGILANT_FACTS=/opt/vigilant/src/vigilant/native/build/vigilant-facts
 
 # Run both engines in the final image, so a runtime library missing here (the

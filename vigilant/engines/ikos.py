@@ -15,7 +15,7 @@ How a function is analysed:
   soundness checks ("ignored side effect", "unknown function pointer",
   "inline assembly", ...) void every safe verdict of the run, except an
   ignored side effect of a call to a function that writes no memory
-  (cone.NO_WRITE), which is recorded as an assumption instead.
+  (libc.NO_WRITE), which is recorded as an assumption instead.
 
 IKOS is sound and unbounded, so a discharged obligation is PROVEN_SAFE. It
 only reports possible errors as warnings; a definite error ("error" status)
@@ -40,8 +40,8 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import Claim, Status, decide
-from vigilant.engines.cone import writes_nothing
 from vigilant.engines.flags import tool_args
+from vigilant.engines.libc import writes_nothing
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.models import ObligationKind as K
 from vigilant.obligations.model import Obligation

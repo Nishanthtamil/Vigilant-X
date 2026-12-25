@@ -65,7 +65,7 @@ def context_hash(fn: Function, cone: Cone) -> str:
     parts = sorted(f"{m.usr}:{m.function_hash}:{m.unit}"
                    + (f":{m.unit_globals}" if cone.out_of_unit else "") for m in cone.members)
     for p in (*cone.functions, "|", *parts, "|", *cone.external, "|",
-              *(g.usr for g in cone.globals), "|", *cone.blockers(linked=True), "|",
+              *(g.usr for g in cone.globals), "|", *cone.esbmc_blockers(linked=True), "|",
               str(cone.program_entry), fn.unit):
         h.update(p.encode())
         h.update(b"\0")

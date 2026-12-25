@@ -95,7 +95,8 @@ class Engine(Protocol):
 # 4: string arguments of print calls are never proven.
 # 5: globals reached only through another global's initialiser are arbitrary.
 # 6: callees in other units are linked in.
-ADAPTER_REVISION = 6
+# 7: library models; no proofs past a call through an arbitrary pointer.
+ADAPTER_REVISION = 7
 
 
 def config_hash(engine: Engine) -> str:

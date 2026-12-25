@@ -21,33 +21,17 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import PurePath
 
+from vigilant.engines.libc import (
+    CTYPE,
+    ESBMC_ALLOWED,
+    IKOS_ALLOWED,
+    STUBBED,
+    STUBBED_VALUES,
+    needs_stubs,
+    writes_nothing,
+)
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.facts import Function, GlobalVar
-
-# External functions both engines model with their memory-safety checks.
-# Each entry needs an integration test that the engines catch a violation
-# through it (tests/test_engines_integration.py).
-MODELLED = frozenset({
-    "malloc", "calloc", "realloc", "free", "alloca", "__builtin_alloca",
-    "memcpy", "memmove", "memset", "strlen", "strcpy",
-})
-
-# External functions that write no program memory: their only effect on the
-# program is an arbitrary return value (or not returning). Recorded as an
-# assumption on every verdict whose cone calls them.
-NO_WRITE = frozenset({
-    "__VERIFIER_assume", "__VERIFIER_error", "abort", "exit", "_Exit",
-    "__assert_fail", "printf", "puts", "putchar", "rand",
-})
-NO_WRITE_PREFIXES = ("__VERIFIER_nondet_",)
-
-
-def writes_nothing(name: str) -> bool:
-    return name in NO_WRITE or name.startswith(NO_WRITE_PREFIXES)
-
-
-def allowed_external(name: str) -> bool:
-    return name in MODELLED or writes_nothing(name)
 
 
 @dataclass(frozen=True)
@@ -67,14 +51,31 @@ class Cone:
     # Const globals defined in another unit. Linked in, they may point to a
     # mutable global that no harness here makes arbitrary.
     extern_consts: tuple[str, ...] = ()
+    # Functions of the project named like one in stubs/libc.c, which therefore
+    # cannot be linked.
+    redefined: tuple[str, ...] = ()
 
-    def blockers(self, *, linked: bool = False) -> list[str]:
+    def esbmc_blockers(self, *, linked: bool) -> list[str]:
+        """`blockers` for ESBMC, which has more library models than IKOS."""
+        out = self.blockers(linked=linked, modelled=ESBMC_ALLOWED)
+        if not self.program_entry and any(c.kind == "indirect" for m in self.members
+                                          for c in m.calls):
+            # Measured on 8.8.0: a call through an arbitrary pointer is dropped,
+            # with everything the callee would have done, and nothing fails.
+            out.append("calls through function pointers in an arbitrary state")
+        if self.redefined and needs_stubs(self.external):
+            out.append("library functions redefined: " + ", ".join(self.redefined))
+        return out
+
+    def blockers(self, *, linked: bool = False,
+                 modelled: frozenset[str] = IKOS_ALLOWED) -> list[str]:
         """Why no engine may call anything in this function safe. Empty = none.
-        `linked`: the engine is given the other units of the cone too."""
+        `linked`: the engine is given the other units of the cone too.
+        `modelled`: the library functions it checks."""
         out = []
         if self.several_versions:
             out.append("callees with several versions: " + ", ".join(self.several_versions))
-        bad = [e for e in self.external if not allowed_external(e)]
+        bad = [e for e in self.external if e not in modelled and not writes_nothing(e)]
         if bad:
             out.append("unmodelled external calls: " + ", ".join(bad))
         if linked and self.out_of_unit:
@@ -91,6 +92,8 @@ class Cone:
             out.append(f"{self.unresolved_indirect} indirect calls with no known target")
         if "inline-asm" in self.features:
             out.append("inline assembly")
+        if "format-may-write" in self.features:
+            out.append("printf format is not a literal or uses %n")
         if "cleanup-attribute" in self.features:
             # The call at scope exit is not in the call graph.
             out.append("cleanup attribute")
@@ -146,4 +149,6 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
                                           if g.usr not in here})),
         extern_consts=tuple(sorted({g.name for m in members for g in m.globals
                                     if g.is_const and g.init_hash == "extern"})),
+        redefined=tuple(sorted({f.name for f in by_usr.values()}
+                               & (STUBBED | STUBBED_VALUES | CTYPE))),
     )

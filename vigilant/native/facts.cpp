@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/5";
+static const char *const kSchema = "vigilant-facts/6";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -106,7 +106,10 @@ static bool isLibcBufferFunction(StringRef N) {
       "strstr",  "strdup",  "strndup", "wcscpy",  "wcsncpy", "wcscat",  "wcsncat",
       "wcslen",  "wcscmp",  "wcsncmp", "wmemcpy", "wmemmove", "wmemset", "sprintf",
       "snprintf", "vsprintf", "vsnprintf", "fgets",  "fread",   "fwrite",  "read",
-      "recv",    "write",   "send",    "gets",    "sscanf",  "fscanf",  "scanf"};
+      "recv",    "write",   "send",    "gets",    "sscanf",  "fscanf",  "scanf",
+      "swscanf", "swprintf", "atoi",   "atof",    "strtod",  "strtof",  "strtol",
+      "strtoul", "strcspn", "strspn",  "strpbrk", "strcasecmp", "wcschr", "fopen",
+      "fclose",  "open",    "inet_addr", "accept", "bind",   "connect", "time"};
   return Names.contains(N);
 }
 
@@ -115,6 +118,24 @@ static bool isPrintFunction(StringRef N) {
   static const llvm::StringSet<> Names = {"printf", "fprintf", "puts",   "fputs",
                                           "wprintf", "fwprintf", "fputws"};
   return Names.contains(N);
+}
+
+// Whether a call prints with a format that may store through a pointer (%n):
+// any format that is not a literal, or a literal containing %n.
+static bool formatMayWrite(StringRef N, const CallExpr *CE) {
+  unsigned Index = N == "printf" || N == "wprintf" ? 0 : N == "fprintf" || N == "fwprintf" ? 1 : ~0u;
+  if (Index >= CE->getNumArgs()) return false;
+  const auto *SL = dyn_cast<StringLiteral>(CE->getArg(Index)->IgnoreParenImpCasts());
+  if (!SL) return true;
+  bool InConversion = false;
+  for (unsigned I = 0; I < SL->getLength(); ++I) {
+    uint32_t C = SL->getCodeUnit(I);
+    if (!InConversion) InConversion = C == '%';
+    else if (C == 'n') return true;
+    else if (C == '%' || (C < 128 && isalpha(static_cast<int>(C)) && !strchr("hljztLq", static_cast<int>(C))))
+      InConversion = false;
+  }
+  return false;
 }
 
 // A character pointer that is not a literal: `%s` data, or the whole argument.
@@ -545,6 +566,7 @@ public:
         addSite("null-deref", ("call:" + *N).str(), CE->getBeginLoc());
         addSite("use-after-free", ("call:" + *N).str(), CE->getBeginLoc());
       } else if (isPrintFunction(*N)) {
+        if (formatMayWrite(*N, CE)) addFeature("format-may-write");
         if (llvm::any_of(CE->arguments(), isStringArgument)) {
           addSite("out-of-bounds", ("call:" + *N).str(), CE->getBeginLoc());
           addSite("use-after-free", ("call:" + *N).str(), CE->getBeginLoc());
