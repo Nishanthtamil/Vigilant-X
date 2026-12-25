@@ -9,6 +9,9 @@ For each function with obligations:
      so it also re-checks IKOS's proofs: an IKOS PROVEN_SAFE that ESBMC marks
      CANDIDATE is an engine disagreement. The obligation becomes UNKNOWN and
      the disagreement is counted (§5.7: disagreement fails the bench gate).
+     It is UNKNOWN too, but no contradiction and not counted, when ESBMC's
+     trace may run past the unwinding bound, or when IKOS marks CANDIDATE what
+     ESBMC only found safe up to its bound.
 
 The final verdict of each obligation carries the deciding engine's evidence
 and assumptions. Results are cached by obligation, engine, version, config and
@@ -24,7 +27,13 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from vigilant.engines.base import Engine, FunctionTask, ObligationResult, config_hash
+from vigilant.engines.base import (
+    PAST_BOUND,
+    Engine,
+    FunctionTask,
+    ObligationResult,
+    config_hash,
+)
 from vigilant.engines.cone import Cone, cone_of
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
@@ -119,9 +128,13 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
             if ((a.verdict is Verdict.PROVEN_SAFE and b.verdict is Verdict.CANDIDATE)
                     or (a.verdict is Verdict.CANDIDATE and safe_b)):
                 detail = f"{t0.name} {a.verdict.value}, {t1.name} {b.verdict.value}"
-                disagree.append((a.obligation_id, detail))
+                bounded = b.verdict is Verdict.BOUNDED_SAFE or PAST_BOUND in b.assumptions
+                if not bounded:
+                    disagree.append((a.obligation_id, detail))
+                kind = "unknown-reason" if bounded else "engine-disagreement"
                 final.append(ObligationResult(a.obligation_id, Verdict.UNKNOWN, b.evidence, [
-                    *b.assumptions, Assumption(kind="engine-disagreement", detail=detail)]))
+                    *b.assumptions, Assumption(
+                        kind=kind, detail=detail + (" (bound reached)" if bounded else ""))]))
             elif a.verdict is Verdict.PROVEN_SAFE:
                 final.append(a)
             elif b.verdict is Verdict.UNKNOWN and a.verdict is not Verdict.UNKNOWN:

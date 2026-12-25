@@ -22,6 +22,11 @@ Runs.
 1. `--multi-property --unwind K` with unwinding assertions. No failure at all:
    every checked obligation is PROVEN_SAFE. Only unwinding assertions failed:
    BOUNDED_SAFE(K) at best.
+   ESBMC does not stop a path at a failed unwinding assertion: it leaves the
+   loop with its condition still true. That only adds paths, so safe verdicts
+   hold, but a failure may be infeasible. If 1 has both, it is repeated with
+   `--no-unwinding-assertions` (paths cut at the bound); failures that vanish
+   are marked `past_bound`.
 2. If 1 was bounded, `--k-induction` on the same harness; VERIFICATION
    SUCCESSFUL upgrades to PROVEN_SAFE.
 
@@ -42,6 +47,7 @@ from pathlib import Path
 
 from vigilant.engines.base import (
     NO_EARLIER_UB,
+    PAST_BOUND,
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
@@ -111,7 +117,8 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
             unwinding |= status is not Status.PASS
             continue
         claims.append(Claim(function=m["id"].rsplit(".", 2)[0], file="", line=int(m["line"]),
-                            status=status, kinds=kinds_of(msg), message=msg))
+                            status=status, kinds=kinds_of(msg), message=msg,
+                            violates=violates(msg)))
     count = _COUNT.search(out)
     if count:
         total = int(count[2])
@@ -121,6 +128,23 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
     elif result == "failed":
         return "", [], False
     return result, claims, unwinding
+
+
+def violates(message: str) -> frozenset[K] | None:
+    """Kinds a failure is a definite violation of, where that is narrower than
+    the kinds it voids. A pointer to a dead local is a use after its lifetime:
+    neither null nor necessarily out of bounds."""
+    if "accessed expired variable pointer" in message:
+        return frozenset({K.USE_AFTER_FREE})
+    return None
+
+
+def mark_past_bound(claims: list[Claim], cut: list[Claim]) -> list[Claim]:
+    """Mark failures that no longer occur in `cut`, the same run with paths cut
+    at the unwinding bound."""
+    real = {(c.function, c.line, c.message) for c in cut if c.status is not Status.PASS}
+    return [replace(c, past_bound=c.status is Status.FAIL
+                    and (c.function, c.line, c.message) not in real) for c in claims]
 
 
 def mark_foreign(claims: list[Claim], task: FunctionTask) -> list[Claim]:
@@ -225,7 +249,16 @@ class EsbmcEngine:
             result, claims, unwinding = parse_output(r.stdout + r.stderr)
             if r.timed_out or not result:
                 return unknown_for(task, self.name, version,
-                                   "timeout" if r.timed_out else "ESBMC gave no verdict")
+                                   "timeout" if r.timed_out or "ERROR: Timed out" in r.stderr
+                                   + r.stdout else "ESBMC gave no verdict")
+            if unwinding and any(c.status is Status.FAIL for c in claims):
+                left = max(1.0, budget_s - r.seconds)
+                c = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
+                              "--no-unwinding-assertions", "--timeout", f"{int(left)}s"],
+                             left + 15, cwd=task.unit.directory)
+                cut_result, cut, _ = parse_output(c.stdout + c.stderr)
+                if cut_result and not c.timed_out:   # else keep every failure as it is
+                    claims = mark_past_bound(claims, cut)
             claims = mark_foreign(claims, task)
             complete = not unwinding
             bound: int | None = None if complete else self.unwind
@@ -267,5 +300,6 @@ class EsbmcEngine:
             else:
                 if d.message:
                     ev.trace.append(TraceStep(location=o.location, message=d.message))
-                out.append(ObligationResult(o.id, d.verdict, ev, list(assumptions)))
+                extra = [PAST_BOUND] if d.past_bound else []
+                out.append(ObligationResult(o.id, d.verdict, ev, [*assumptions, *extra]))
         return out

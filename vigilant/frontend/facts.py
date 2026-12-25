@@ -194,7 +194,7 @@ def run_unit(unit: CompileUnit, root: Path, timeout_s: float = 120.0,
         try:
             proc = subprocess.run(
                 [str(helper), "-p", tmp, "--root", str(root), str(unit.file)],
-                capture_output=True, text=True, timeout=timeout_s, check=False,
+                capture_output=True, text=True, errors="replace", timeout=timeout_s, check=False,
             )
         except subprocess.TimeoutExpired:
             return UnitResult(file=rel, flags_hash=fh, status=UnitStatus.TIMEOUT,

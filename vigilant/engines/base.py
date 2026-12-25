@@ -34,6 +34,12 @@ SINGLE_THREADED = Assumption(kind="single-threaded",
 NO_EARLIER_UB = Assumption(kind="no-earlier-ub",
                            detail="no undefined behaviour earlier in the same execution")
 
+# On a CANDIDATE: the failure disappears when paths are cut at the unwinding
+# bound, so its trace may leave a loop whose condition still holds.
+PAST_BOUND = Assumption(kind="trace-past-bound",
+                        detail="the trace runs past a loop cut at the unwinding bound and may "
+                               "be infeasible")
+
 
 @dataclass(frozen=True)
 class FunctionTask:
@@ -75,7 +81,8 @@ class Engine(Protocol):
 # Revision of the code that turns engine output into verdicts (this package).
 # Bump it when a change there can change a verdict: cached verdicts of an older
 # revision are then not reused. 2: libc-model failures, partial IKOS checks.
-ADAPTER_REVISION = 2
+# 3: expired stack pointers, failures past the unwinding bound.
+ADAPTER_REVISION = 3
 
 
 def config_hash(engine: Engine) -> str:
@@ -109,7 +116,7 @@ def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None) -> ToolR
     start = time.monotonic()
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                text=True, start_new_session=True)
+                                text=True, errors="replace", start_new_session=True)
     except OSError as exc:   # not installed, not executable: a tool failure, not a crash
         return ToolRun(127, "", f"{cmd[0]}: {exc.strerror or exc}", 0.0, False)
     try:

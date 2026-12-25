@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
-from vigilant.engines.base import FunctionTask, ObligationResult
+from vigilant.engines.base import PAST_BOUND, FunctionTask, ObligationResult
 from vigilant.engines.funnel import verify
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.compile_db import CompileUnit
@@ -100,7 +100,23 @@ def test_t0_candidate_contradicted_by_t1_safe_becomes_unknown(tmp_path: Path) ->
         out = _run(tmp_path, Scripted("ikos", {"o1": V.CANDIDATE}),
                    Scripted("esbmc", {"o1": safe}))
         assert out.results["o1"].verdict is V.UNKNOWN
-        assert [d[0] for d in out.disagreements] == ["o1"]
+        # "Safe up to bound k" does not contradict a violation: still UNKNOWN,
+        # but only a proof against a CANDIDATE is an engine disagreement.
+        assert [d[0] for d in out.disagreements] == (["o1"] if safe is V.PROVEN_SAFE else [])
+
+
+def test_t1_trace_past_the_bound_is_unknown_but_no_disagreement(tmp_path: Path) -> None:
+    class PastBound(Scripted):
+        def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
+            out = super().run(task, budget_s)
+            for r in out:
+                r.assumptions = [*r.assumptions, PAST_BOUND]
+            return out
+
+    out = _run(tmp_path, Scripted("ikos", {"o1": V.PROVEN_SAFE}),
+               PastBound("esbmc", {"o1": V.CANDIDATE}))
+    assert out.results["o1"].verdict is V.UNKNOWN
+    assert out.disagreements == []
 
 
 def test_t1_unknown_keeps_t0_result(tmp_path: Path) -> None:

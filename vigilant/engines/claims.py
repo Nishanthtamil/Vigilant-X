@@ -62,6 +62,8 @@ class Claim:
     kinds: frozenset[K]     # obligation kinds this check can stand for
     message: str = ""
     proves: K | None = None  # per_line: the kind a passing check establishes
+    violates: frozenset[K] | None = None  # kinds a failure is a violation of, if fewer than `kinds`
+    past_bound: bool = False  # failure seen only on paths that overrun the unwinding bound
     foreign: bool = False   # not in a function of the program (engine's libc model)
 
 
@@ -69,6 +71,7 @@ class Claim:
 class Decision:
     verdict: Verdict | None             # None = undecided by this engine
     message: str = ""
+    past_bound: bool = False
 
 
 def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
@@ -99,9 +102,11 @@ def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
             out.append(Decision(None))
             continue
         here = [c for c in own if at(c, o)]
-        fails = [c for c in here if c.status is Status.FAIL]
+        fails = [c for c in here if c.status is Status.FAIL
+                 and (c.violates is None or o.kind in c.violates)]
         if fails:
-            out.append(Decision(Verdict.CANDIDATE, fails[0].message))
+            fails.sort(key=lambda c: c.past_bound)   # prefer a trace within the bound
+            out.append(Decision(Verdict.CANDIDATE, fails[0].message, fails[0].past_bound))
             continue
         if o.id in no_proof or o.kind in voided or any(c.status is not Status.PASS for c in here):
             out.append(Decision(None))

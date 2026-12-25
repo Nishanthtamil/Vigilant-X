@@ -48,7 +48,7 @@ def test_disagreement_or_unanalysed_unit_is_never_clean(tmp_path: Path) -> None:
               Scripted("esbmc", {}))
     assert rep.clean
     rep = run(a, tmp_path, Scripted("ikos", {"o1": V.CANDIDATE, "o2": V.PROVEN_SAFE}),
-              Scripted("esbmc", {"o1": V.BOUNDED_SAFE, "o2": V.BOUNDED_SAFE}))
+              Scripted("esbmc", {"o1": V.PROVEN_SAFE, "o2": V.BOUNDED_SAFE}))
     assert rep.disagreements and not rep.clean
 
 

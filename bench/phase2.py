@@ -184,7 +184,8 @@ def render(r: dict[str, Any]) -> list[str]:
         f"| Programs wrongly claimed safe | {c['claimed_safe_wrong']} |",
         f"| Known violation sites proven safe | {c['site_wrong']} of {sum(sites.values())} |",
         f"| Engine disagreements (obligations) | {len(s['disagreements'])} |",
-        f"| Tasks that failed to run | {c['errors']} |", "",
+        f"| Tasks that failed to run | {c['errors']} |",
+        f"| Tasks Clang 18 does not compile (nothing verified) | {c['not_analysed']} |", "",
         f"**Gate met: {'yes' if s['gate_met'] else 'no'}.**", "",
         "What was decided (a tool that always answers UNKNOWN would also have no wrong "
         "verdicts):", "",

@@ -16,7 +16,15 @@ from typing import Any
 import pytest
 
 from vigilant.engines.claims import ALL_KINDS, Claim, Status
-from vigilant.engines.esbmc import HARNESS, harness_source, kinds_of, mark_foreign, parse_output
+from vigilant.engines.esbmc import (
+    HARNESS,
+    harness_source,
+    kinds_of,
+    mark_foreign,
+    mark_past_bound,
+    parse_output,
+    violates,
+)
 from vigilant.engines.ikos import CHECK_KINDS, has_line_directives, no_proof, parse_report
 from vigilant.frontend.facts import GlobalVar
 from vigilant.models import ObligationKind as K
@@ -113,6 +121,21 @@ def test_ikos_line_directives_are_noticed(tmp_path: Path, text: str, want: bool)
     f = tmp_path / "a.c"
     f.write_text(text)
     assert has_line_directives({str(f)}) is want
+
+
+def test_esbmc_expired_stack_pointer_is_a_use_after_free_only() -> None:
+    msg = "dereference failure: accessed expired variable pointer `a'"
+    assert violates(msg) == {K.USE_AFTER_FREE}
+    assert kinds_of(msg) >= {K.NULL_DEREF, K.OUT_OF_BOUNDS}   # still voids their safe verdicts
+    assert violates("dereference failure: invalid pointer") is None
+
+
+def test_esbmc_failures_that_vanish_when_paths_are_cut_are_past_the_bound() -> None:
+    def c(line: int, status: Status) -> Claim:
+        return Claim(function="f", file="", line=line, status=status, kinds=ALL_KINDS)
+    full = [c(1, Status.FAIL), c(2, Status.FAIL), c(3, Status.PASS)]
+    cut = [c(1, Status.FAIL), c(2, Status.PASS), c(3, Status.PASS)]
+    assert [x.past_bound for x in mark_past_bound(full, cut)] == [False, True, False]
 
 
 def test_esbmc_unknown_message_stands_for_every_kind() -> None:
