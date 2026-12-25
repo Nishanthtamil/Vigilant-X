@@ -25,10 +25,6 @@ class Settings(BaseSettings):
     github_token: str = ""
     github_repo: str = ""
 
-    # ── Replay sandbox ────────────────────────────────────────────────────────
-    sandbox_timeout_seconds: int = 120
-    sandbox_image: str = "vigilant-x-sandbox:latest"
-
     # ── Reporting ─────────────────────────────────────────────────────────────
     show_candidates: bool = False         # CANDIDATE is hidden by default
     show_api_preconditions: bool = False  # API_PRECONDITION is off by default

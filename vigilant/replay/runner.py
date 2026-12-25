@@ -9,8 +9,9 @@ sandbox: the Vigilant-X image sets VIGILANT_SANDBOX=1. Start the container with
 
 Inputs reach the program through a shim that defines the `__VERIFIER_nondet_*`
 functions (weak, so the program's own definitions win) and returns the values
-of the engine's counterexample in call order. The shim and the build commands
-together are the crashing test shown with a VERIFIED_BUG.
+of the engine's counterexample in call order. The
+same values are also given on stdin, one per line, for programs that use scanf.
+The shim and the build commands together are the crashing test shown with a VERIFIED_BUG.
 """
 
 from __future__ import annotations
@@ -78,6 +79,11 @@ def shim_source(inputs: tuple[str, ...]) -> str:
     lines += [f"__attribute__((weak)) {t} __VERIFIER_nondet_{n}(void) "
               f"{{ return ({t})vx_input(); }}" for n, t in _TYPES.items()]
     return "\n".join(lines) + "\n"
+
+
+def stdin_text(inputs: tuple[str, ...]) -> str:
+    """The same inputs, one per line: ESBMC lists what scanf reads with the rest."""
+    return "".join(f"{v}\n" for v in inputs)
 
 
 def absolute_preprocessor(unit: CompileUnit, args: list[str]) -> list[str]:
@@ -161,7 +167,8 @@ class Program:
                 if link.returncode != 0:
                     out.append(ReplayRun(cc, None, "", f"{cc} link: {link.stderr[-300:]}"))
                     continue
-                r = run_tool(["env", *_ENV, str(exe)], self.run_timeout_s, cwd=Path(tmp))
+                r = run_tool(["env", *_ENV, str(exe)], self.run_timeout_s, cwd=Path(tmp),
+                             stdin=stdin_text(inputs))
                 text = r.stderr + r.stdout
                 out.append(ReplayRun(cc, parse_crash(text, self.root), text[:6000],
                                      "run timed out" if r.timed_out else ""))
@@ -171,5 +178,6 @@ class Program:
         """The shim, preceded by the commands that rebuild the crashing program."""
         steps = [*self.commands.get(cc, []),
                  f"{cc} {shlex.join(SANITIZE)} vx_inputs.c *.o -o replay {shlex.join(LINK)}",
-                 f"env {' '.join(_ENV)} ./replay"]
+                 "printf '" + "".join(f"{v}\\n" for v in inputs)
+                 + f"' | env {' '.join(_ENV)} ./replay"]
         return "/*\n" + "\n".join(f" * $ {s}" for s in steps) + "\n */\n" + shim_source(inputs)

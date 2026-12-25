@@ -55,9 +55,11 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
+from vigilant.engines.cone import MODELLED
 from vigilant.engines.flags import ToolArgs, tool_args
 from vigilant.models import Assumption, Evidence, TraceStep, Verdict
 from vigilant.models import ObligationKind as K
+from vigilant.obligations.model import Obligation
 
 SUPPORTED_VERSION = "ESBMC version 8.8.0"
 
@@ -128,6 +130,13 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
     elif result == "failed":
         return "", [], False
     return result, claims, unwinding
+
+
+def no_proof(o: Obligation) -> bool:
+    """Calls whose arguments ESBMC does not fully check: its printf notices a
+    freed string but not an unterminated one. Only the functions covered by
+    tests/data/soundness/libc.c may be proven."""
+    return o.detail.startswith("call:") and o.detail.removeprefix("call:") not in MODELLED
 
 
 def violates(message: str) -> frozenset[K] | None:
@@ -274,7 +283,8 @@ class EsbmcEngine:
         files = {o.id: str((task.root / o.location.file).resolve()) for o in task.obligations}
         fn_file = str((task.root / task.function.file).resolve())
         decisions = decide(task.function, fn_file, task.obligations, claims,
-                           CHECKED, per_line=False, complete=complete, obligation_file=files)
+                           CHECKED, per_line=False, complete=complete, obligation_file=files,
+                           no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
         assumptions = [SINGLE_THREADED, NO_EARLIER_UB]
         for name in task.cone.no_write_calls():
             assumptions.append(Assumption(kind="havoc-call",

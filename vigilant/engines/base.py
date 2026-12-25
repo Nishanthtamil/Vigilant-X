@@ -82,7 +82,8 @@ class Engine(Protocol):
 # Bump it when a change there can change a verdict: cached verdicts of an older
 # revision are then not reused. 2: libc-model failures, partial IKOS checks.
 # 3: expired stack pointers, failures past the unwinding bound.
-ADAPTER_REVISION = 3
+# 4: string arguments of print calls are never proven.
+ADAPTER_REVISION = 4
 
 
 def config_hash(engine: Engine) -> str:
@@ -110,17 +111,19 @@ class ToolRun:
     timed_out: bool
 
 
-def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None) -> ToolRun:
+def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None,
+             stdin: str = "") -> ToolRun:
     """Run an external tool with a hard wall-clock budget. The tool runs in
     its own process group so a timeout kills its children too."""
     start = time.monotonic()
     try:
-        proc = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, errors="replace", start_new_session=True)
     except OSError as exc:   # not installed, not executable: a tool failure, not a crash
         return ToolRun(127, "", f"{cmd[0]}: {exc.strerror or exc}", 0.0, False)
     try:
-        out, err = proc.communicate(timeout=timeout_s)
+        out, err = proc.communicate(stdin, timeout=timeout_s)
         return ToolRun(proc.returncode, out, err, time.monotonic() - start, False)
     except subprocess.TimeoutExpired:
         try:

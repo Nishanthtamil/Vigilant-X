@@ -6,6 +6,7 @@
  *         allowed, PROVEN_SAFE is not.
  *   SAFE  must be proven by at least one engine, so the tests cannot pass by
  *         answering UNKNOWN everywhere. */
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -68,4 +69,54 @@ static void copy_into(char *d, const char *s) {
 void call_copy(void) {
   char a[2];
   copy_into(a, "long");
+}
+void memcpy_freed(void) {
+  char d[4];
+  char *p = malloc(4);
+  if (!p) return;
+  memset(p, 0, 4);
+  free(p);
+  memcpy(d, p, 4); /* BUG: use-after-free */
+}
+unsigned long strlen_freed(void) {
+  char *p = malloc(4);
+  if (!p) return 0;
+  strcpy(p, "abc");
+  free(p);
+  return strlen(p); /* BUG: use-after-free */
+}
+void strcpy_freed(void) {
+  char *p = malloc(4);
+  if (!p) return;
+  free(p);
+  strcpy(p, "abc"); /* BUG: use-after-free */
+}
+void memset_freed(void) {
+  char *p = malloc(4);
+  if (!p) return;
+  free(p);
+  memset(p, 0, 4); /* BUG: use-after-free */
+}
+void memmove_freed(void) {
+  char d[4];
+  char *p = malloc(4);
+  if (!p) return;
+  memset(p, 0, 4);
+  free(p);
+  memmove(d, p, 4); /* BUG: use-after-free */
+}
+void printf_freed(void) {
+  char *p = malloc(4);
+  if (!p) return;
+  strcpy(p, "abc");
+  free(p);
+  printf("%s", p); /* BUG: use-after-free */
+}
+void printf_unterminated(void) {
+  char a[2] = {'a', 'b'};
+  printf("%s", a); /* BUG: out-of-bounds */
+}
+void puts_unterminated(void) {
+  char a[2] = {'a', 'b'};
+  puts(a); /* BUG: out-of-bounds */
 }

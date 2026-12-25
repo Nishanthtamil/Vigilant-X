@@ -87,6 +87,25 @@ static bool isLibcBufferFunction(StringRef N) {
   return Names.contains(N);
 }
 
+// Output functions that read the strings passed to them.
+static bool isPrintFunction(StringRef N) {
+  static const llvm::StringSet<> Names = {"printf", "fprintf", "puts",   "fputs",
+                                          "wprintf", "fwprintf", "fputws"};
+  return Names.contains(N);
+}
+
+// A character pointer that is not a literal: `%s` data, or the whole argument.
+static bool isStringArgument(const Expr *E) {
+  E = E->IgnoreParenImpCasts();
+  if (isa<StringLiteral>(E)) return false;
+  QualType T = E->getType();
+  if (const auto *AT = T->getAsArrayTypeUnsafe()) T = AT->getElementType();
+  else if (T->isPointerType()) T = T->getPointeeType();
+  else return false;
+  return T->isAnyCharacterType() || T->isWideCharType() ||
+         T->isSpecificBuiltinType(BuiltinType::Int);   // C's wchar_t
+}
+
 // Type spelling that does not depend on where the code is checked out: by
 // default Clang names anonymous structs/unions "(unnamed at /abs/path:L:C)".
 static PrintingPolicy stablePolicy(const ASTContext &Ctx) {
@@ -483,6 +502,12 @@ public:
       } else if (isLibcBufferFunction(*N)) {
         addSite("out-of-bounds", ("call:" + *N).str(), CE->getBeginLoc());
         addSite("null-deref", ("call:" + *N).str(), CE->getBeginLoc());
+        addSite("use-after-free", ("call:" + *N).str(), CE->getBeginLoc());
+      } else if (isPrintFunction(*N)) {
+        if (llvm::any_of(CE->arguments(), isStringArgument)) {
+          addSite("out-of-bounds", ("call:" + *N).str(), CE->getBeginLoc());
+          addSite("use-after-free", ("call:" + *N).str(), CE->getBeginLoc());
+        }
       } else if (isAssertFailure(*N)) {
         addSite("contract", "assert", CE->getBeginLoc());
       }

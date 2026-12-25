@@ -96,31 +96,6 @@ class CoverageSummary(BaseModel):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Replay (stage 4)
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-class ReplayTest(BaseModel):
-    """A concrete test derived from an engine trace, compiled under sanitizers."""
-
-    file_name: str = "repro.cpp"
-    content: str
-    extra_flags: list[str] = Field(default_factory=list)
-
-
-class SandboxResult(BaseModel):
-    crashed: bool = False
-    crash_type: str = ""          # "heap-buffer-overflow", "use-after-free", ...
-    sanitizer: str = ""           # "ASan", "UBSan", "MSan"
-    crash_location: SourceLocation | None = None
-    compiler: str = ""
-    stack_trace: str = ""
-    raw_output: str = ""
-    compilation_error: str = ""
-    infrastructure_error: str = ""
-
-
-# ─────────────────────────────────────────────────────────────────────────────
 # Report (stage 5)
 # ─────────────────────────────────────────────────────────────────────────────
 

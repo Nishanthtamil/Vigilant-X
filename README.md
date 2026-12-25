@@ -68,8 +68,6 @@ Pinned toolchain image (Clang 18, ESBMC with Z3/Bitwuzla, IKOS):
 `docker build -f docker/Dockerfile -t vigilant-x:dev .`. Licences of the
 bundled tools: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).
 
-Replay sandbox image (Docker): `docker build --target sandbox -t vigilant-x-sandbox:latest .`
-
 ## Licence
 
 MIT (see `pyproject.toml`). Third-party engines run as separate processes.
