@@ -198,7 +198,7 @@ class EsbmcEngine:
                            "--no-assertions"], "malloc": "may fail",
                 "checked": sorted(CHECKED)}
 
-    def _common(self, args: ToolArgs) -> list[str]:
+    def common_args(self, args: ToolArgs) -> list[str]:
         out = [f"--{self.solver}", f"--{args.word_size}", "--no-assertions",
                "--overflow-check", "--ub-shift-check", "--memlimit", self.memlimit]
         i = 0
@@ -242,7 +242,7 @@ class EsbmcEngine:
                 h = Path(tmp, "harness.c")
                 h.write_text(text)
                 source, entry = str(h), ["--function", HARNESS]
-            base = [self.esbmc, source, *entry, *self._common(args)]
+            base = [self.esbmc, source, *entry, *self.common_args(args)]
             half = max(1.0, budget_s / 2)
             r = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
                           "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)

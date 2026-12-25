@@ -1,13 +1,15 @@
 """
 vigilant/verify.py
 ──────────────────
-Stages 1-3 end to end: frontend, obligations, engine funnel. Builds the
-verdict report for `vigilant-x verify`.
+Stages 1-4 end to end: frontend, obligations, engine funnel, witness replay.
+Builds the verdict report for `vigilant-x verify`.
 
-There is no witness replay yet (Phase 3), so nothing is ever VERIFIED_BUG:
-engine traces stay CANDIDATE and are hidden unless asked for. A run is clean
+Replay starts at each `main` (replay/search.py). A crash there that matches an
+obligation is VERIFIED_BUG whatever the engines said; if they had said
+PROVEN_SAFE, that is a soundness violation and is reported as one. Every other
+engine trace stays CANDIDATE and is hidden unless asked for. A run is clean
 only if every obligation in scope ended PROVEN_SAFE or BOUNDED_SAFE, every
-translation unit was analysed, and the engines never disagreed.
+translation unit was analysed, the engines never disagreed and nothing crashed.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from vigilant.frontend.facts import Function, UnitStatus
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
+from vigilant.replay.search import SearchResult
 from vigilant.store.sqlite import Store
 
 SAFE = (Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE)
@@ -38,6 +41,9 @@ class VerifyReport:
     engines: dict[str, str]                             # name -> version
     engine_runs: dict[str, int]
     units_not_analysed: list[str] = field(default_factory=list)
+    soundness_violations: list[str] = field(default_factory=list)  # proven safe, yet crashed
+    replays: int = 0
+    replay_notes: list[str] = field(default_factory=list)
 
     @property
     def counts(self) -> dict[Verdict, int]:
@@ -47,6 +53,7 @@ class VerifyReport:
     @property
     def clean(self) -> bool:
         return (not self.units_not_analysed and not self.disagreements
+                and not self.soundness_violations
                 and all(self.results[o.id].verdict in SAFE for o in self.obligations))
 
     def unknown_reasons(self, top: int = 8) -> list[tuple[str, int]]:
@@ -74,6 +81,9 @@ class VerifyReport:
                 "engine_version": r.evidence.engine_version, "bound": r.evidence.bound,
                 "trace": [s.message for s in r.evidence.trace],
                 "assumptions": [a.model_dump() for a in r.assumptions],
+                **({"replay_test": r.evidence.replay_test,
+                    "sanitizer_output": r.evidence.sanitizer_output}
+                   if r.verdict is Verdict.VERIFIED_BUG else {}),
             })
         return {
             "engines": dict(sorted(self.engines.items())),
@@ -81,6 +91,8 @@ class VerifyReport:
             "candidates_hidden": 0 if show_candidates else self.counts.get(Verdict.CANDIDATE, 0),
             "disagreements": [{"id": i, "detail": d} for i, d in sorted(self.disagreements)],
             "units_not_analysed": self.units_not_analysed,
+            "soundness_violations": self.soundness_violations,
+            "replay": {"runs": self.replays, "notes": self.replay_notes},
             "clean": self.clean,
             "verdicts": rows,
         }
@@ -88,7 +100,10 @@ class VerifyReport:
 
 def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store | None = None,
         jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
-        only: Callable[[Function], bool] | None = None) -> VerifyReport:
+        only: Callable[[Function], bool] | None = None,
+        replay: Callable[[Function, list[Obligation]], SearchResult] | None = None,
+        ) -> VerifyReport:
+    """`replay` searches for a crash from one program entry; None = stages 1-3."""
     funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
                                   t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only)
     by_usr = {f.usr: f for f in analysis.facts.functions}
@@ -100,7 +115,24 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
         results.setdefault(o.id, ObligationResult(
             o.id, Verdict.UNKNOWN, Evidence(engine="funnel"),
             [Assumption(kind="unknown-reason", detail="not attempted")]))
+    violations: list[str] = []
+    replays, notes = 0, [] if replay else ["not run"]
+    if replay is not None:
+        entries = [f for f in analysis.facts.functions if f.is_main]
+        if not entries:
+            notes.append("no main: nothing can be verified as a bug")
+        for entry in entries:
+            found = replay(entry, scope)
+            replays += found.replays
+            notes += [n for n in found.notes if n not in notes]
+            notes += [f"crash without an obligation: {u}" for u in found.unmatched]
+            for oid, r in found.verified.items():
+                if results[oid].verdict is Verdict.PROVEN_SAFE:
+                    violations.append(f"{oid}: {results[oid].evidence.engine} PROVEN_SAFE, "
+                                      "but it crashed in replay")
+                results[oid] = r
     return VerifyReport(
+        soundness_violations=violations, replays=replays, replay_notes=notes,
         obligations=scope,
         results={o.id: results[o.id] for o in scope},
         disagreements=funnel.disagreements,
@@ -124,6 +156,16 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
                  f" ({rep.counts.get(Verdict.PROVEN_SAFE, 0)} proven,"
                  f" {rep.counts.get(Verdict.BOUNDED_SAFE, 0)} bounded),"
                  " single-threaded semantics; per-verdict assumptions in --out")
+    for o in rep.obligations:
+        r = rep.results[o.id]
+        if r.verdict is Verdict.VERIFIED_BUG:
+            what = r.evidence.trace[0].message if r.evidence.trace else ""
+            lines.append(f"BUG {o.location.file}:{o.location.line} {o.kind.value} in "
+                         f"{o.function_name}: {what} [replayed]")
+    lines.append(f"replay: {rep.replays} program runs"
+                 + (f" ({'; '.join(rep.replay_notes[:4])})" if rep.replay_notes else ""))
+    if rep.soundness_violations:
+        lines.append("SOUNDNESS VIOLATION (please report): " + "; ".join(rep.soundness_violations))
     if rep.units_not_analysed:
         lines.append(f"NOT ANALYSED: {len(rep.units_not_analysed)} translation units")
     if rep.disagreements:

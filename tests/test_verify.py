@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import cast
 
 from typer.testing import CliRunner
 
 from vigilant.cli import EXIT_INCOMPLETE, app
-from vigilant.frontend.facts import UnitResult, UnitStatus
+from vigilant.engines.base import ObligationResult
+from vigilant.frontend.facts import Function, UnitResult, UnitStatus
+from vigilant.models import Evidence
 from vigilant.models import ObligationKind as K
 from vigilant.models import Verdict as V
+from vigilant.obligations.model import Obligation
+from vigilant.replay.search import SearchResult
 from vigilant.verify import render_summary, run
 
 from .engine_helpers import function, obligation
@@ -50,6 +55,37 @@ def test_disagreement_or_unanalysed_unit_is_never_clean(tmp_path: Path) -> None:
     rep = run(a, tmp_path, Scripted("ikos", {"o1": V.CANDIDATE, "o2": V.PROVEN_SAFE}),
               Scripted("esbmc", {"o1": V.PROVEN_SAFE, "o2": V.BOUNDED_SAFE}))
     assert rep.disagreements and not rep.clean
+
+
+def _crash_on(oid: str) -> Callable[[Function, list[Obligation]], SearchResult]:
+    r = ObligationResult(oid, V.VERIFIED_BUG, Evidence(engine="replay", replay_test="shim"))
+    return lambda entry, obls: SearchResult(verified={oid: r}, replays=2)
+
+
+def test_replayed_crash_becomes_a_verified_bug(tmp_path: Path) -> None:
+    a = _analysis(tmp_path, [function("f", is_main=True)], OBLS)
+    rep = run(a, tmp_path, Scripted("ikos", {"o1": V.PROVEN_SAFE}),
+              Scripted("esbmc", {"o2": V.CANDIDATE}), replay=_crash_on("o2"))
+    assert rep.results["o2"].verdict is V.VERIFIED_BUG and not rep.clean
+    assert rep.soundness_violations == [] and rep.replays == 2
+    rows = cast(list[dict[str, object]], rep.to_json()["verdicts"])
+    assert [r["replay_test"] for r in rows if r["id"] == "o2"] == ["shim"]
+    assert "BUG a.c:" in render_summary(rep)
+
+
+def test_crash_on_a_proven_obligation_is_a_soundness_violation(tmp_path: Path) -> None:
+    a = _analysis(tmp_path, [function("f", is_main=True)], OBLS)
+    rep = run(a, tmp_path, Scripted("ikos", {}, V.PROVEN_SAFE), Scripted("esbmc", {}),
+              replay=_crash_on("o1"))
+    assert rep.results["o1"].verdict is V.VERIFIED_BUG
+    assert len(rep.soundness_violations) == 1 and not rep.clean
+    assert "SOUNDNESS VIOLATION" in render_summary(rep)
+
+
+def test_library_without_main_is_never_replayed(tmp_path: Path) -> None:
+    a = _analysis(tmp_path, [F], OBLS)
+    rep = run(a, tmp_path, Scripted("ikos", {}), Scripted("esbmc", {}), replay=_crash_on("o1"))
+    assert V.VERIFIED_BUG not in rep.counts and "no main" in rep.replay_notes[0]
 
 
 def test_candidates_are_hidden_from_json_unless_asked(tmp_path: Path) -> None:

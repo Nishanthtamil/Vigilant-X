@@ -3,9 +3,9 @@ vigilant/cli.py
 ────────────────
 Typer CLI entry point.
 
-`obligations` runs stages 1-2, `verify` stages 1-3 (no witness replay yet,
-so no VERIFIED_BUG). `review` is not wired to them yet: it verifies nothing
-and says so loudly (0% coverage) instead of guessing.
+`obligations` runs stages 1-2, `verify` stages 1-4 (replay needs a
+sandbox). `review` is not wired to them yet: it verifies nothing and
+says so loudly (0% coverage) instead of guessing.
 
 Exit codes: 0 = every check proven/bounded safe, 1 = verified bugs,
 3 = incomplete coverage (UNKNOWN checks or no build).
@@ -157,10 +157,16 @@ def verify_cmd(
     unwind: int = typer.Option(8, "--unwind", help="ESBMC loop unwinding bound."),
     show_candidates: bool = typer.Option(False, "--show-candidates",
                                          help="Include unreplayed engine traces."),
+    replay: bool = typer.Option(True, "--replay/--no-replay",
+                                help="Run the program from main under sanitizers to confirm "
+                                     "bugs. Only in a sandbox (the Docker image)."),
+    replay_budget: float = typer.Option(60.0, "--replay-budget",
+                                        help="ESBMC seconds per search from main and bound."),
 ) -> None:
-    """Stages 1-3: obligations, then IKOS (T0) and ESBMC (T1) per function.
+    """Stages 1-4: obligations, IKOS (T0) and ESBMC (T1) per function, then replay from main.
 
-    Exit 0 only if every obligation in scope is proven or bounded safe; 3 otherwise.
+    Exit 0 only if every obligation in scope is proven or bounded safe, 1 if a bug was
+    verified, 3 otherwise.
     """
     import os
 
@@ -169,6 +175,8 @@ def verify_cmd(
     from vigilant.frontend.compile_db import CompileDBError
     from vigilant.frontend.facts import FrontendError
     from vigilant.pipeline import analyze
+    from vigilant.replay.runner import sandboxed
+    from vigilant.replay.search import search
     from vigilant.store.sqlite import Store
     from vigilant.verify import render_summary, run
 
@@ -184,6 +192,12 @@ def verify_cmd(
     only = (lambda fn: fn.name in names) if names else None
     workers = jobs or os.cpu_count() or 1
     root = root.resolve()
+    if replay and not sandboxed():
+        typer.echo("replay skipped: the analysed program only runs in a sandbox (use the "
+                   "vigilant-x Docker image with --network none)", err=True)
+    replayer = (lambda entry, obls: search(entry, obls, analysis, root, t1,
+                                           budget_s=replay_budget)) \
+        if replay and sandboxed() else None
     s = Store(store) if store else None
     try:
         if s is not None:
@@ -192,7 +206,7 @@ def verify_cmd(
                           t0.name: t0.version(), t1.name: t1.version()},
                          analysis.set_hash)
         rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
-                  t1_budget_s=t1_budget, only=only)
+                  t1_budget_s=t1_budget, only=only, replay=replayer)
     finally:
         if s is not None:
             s.close()
@@ -203,6 +217,8 @@ def verify_cmd(
     typer.echo(render_summary(rep, show_candidates=show_candidates))
     if out:
         out.write_text(json.dumps(rep.to_json(show_candidates=show_candidates), indent=1))
+    if rep.counts.get(Verdict.VERIFIED_BUG):
+        raise typer.Exit(code=EXIT_BUGS)
     raise typer.Exit(code=EXIT_CLEAN if rep.clean else EXIT_INCOMPLETE)
 
 

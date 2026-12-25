@@ -126,6 +126,8 @@ RUN cmake -S vigilant/native -B vigilant/native/build -G Ninja \
  && python3 -m venv /opt/vigilant/venv \
  && /opt/vigilant/venv/bin/pip install --no-cache-dir . \
  && cp THIRD_PARTY_LICENSES /usr/share/vigilant-x/
+# The analysed program may be run here (replay). Use `docker run --network none`.
+ENV VIGILANT_SANDBOX=1
 ENV VIGILANT_FACTS=/opt/vigilant/src/vigilant/native/build/vigilant-facts
 
 # Run both engines in the final image, so a runtime library missing here (the
