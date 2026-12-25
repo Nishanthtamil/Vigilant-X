@@ -1,3 +1,4 @@
+#include <stdlib.h>
 /* Arithmetic, uninitialised reads, sub-object bounds. Annotations: see libc.c. */
 struct pair {
   char b[4];
@@ -99,4 +100,8 @@ int long_loop(void) {
   for (int i = 0; i <= 100; i++)
     a[i] = 0; /* DEEP: out-of-bounds */
   return a[0];
+}
+int abs_overflow(int a, int b) {
+  if (b > 9 || b < 0) return 0;
+  return abs(a); /* BUG: signed-overflow */
 }

@@ -107,6 +107,8 @@ def no_proof(o: Obligation) -> bool:
     """Obligations a passing IKOS check does not establish."""
     if o.kind is K.OUT_OF_BOUNDS and o.detail.startswith("call:"):
         return o.detail not in _SIZED_CALLS
+    if o.kind is K.SIGNED_OVERFLOW and o.detail.startswith("call:"):
+        return True     # abs(): another check on the line would pass for it
     # IKOS checks the shift count, not whether a signed left operand is
     # negative or its value overflows.
     return o.kind is K.INVALID_SHIFT and o.detail == "<<"

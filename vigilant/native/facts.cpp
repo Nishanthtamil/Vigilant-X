@@ -113,6 +113,12 @@ static bool isLibcBufferFunction(StringRef N) {
   return Names.contains(N);
 }
 
+// abs(INT_MIN) is not representable: undefined, and reported by UBSan.
+static bool isAbsFunction(StringRef N) {
+  N.consume_front("__builtin_");
+  return N == "abs" || N == "labs" || N == "llabs" || N == "imaxabs";
+}
+
 // Output functions that read the strings passed to them.
 static bool isPrintFunction(StringRef N) {
   static const llvm::StringSet<> Names = {"printf", "fprintf", "puts",   "fputs",
@@ -652,6 +658,8 @@ public:
           addSite("out-of-bounds", ("call:" + *N).str(), CE->getBeginLoc());
           addSite("use-after-free", ("call:" + *N).str(), CE->getBeginLoc());
         }
+      } else if (isAbsFunction(*N)) {
+        addSite("signed-overflow", ("call:" + *N).str(), CE->getBeginLoc());
       } else if (isAssertFailure(*N)) {
         addSite("contract", "assert", CE->getBeginLoc());
       }

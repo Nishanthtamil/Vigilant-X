@@ -60,6 +60,11 @@ def _first_stack(text: str) -> list[re.Match[str]]:
     return frames
 
 
+def stack_functions(output: str) -> list[str]:
+    """The functions of the first stack in a report, innermost first."""
+    return [m["fn"] for m in _first_stack(output)]
+
+
 def _project_frame(text: str, root: Path) -> tuple[str, str, int] | None:
     """The innermost frame in the project's sources. Frames above it are libc
     or sanitizer interceptors (`memcpy`, `free`) called from that line."""

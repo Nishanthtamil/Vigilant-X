@@ -13,7 +13,7 @@ from typing import Any
 
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.pipeline import analyze
-from vigilant.replay.crash import unplaced
+from vigilant.replay.crash import stack_functions, unplaced
 from vigilant.replay.fuzz import fuzz, is_fuzz_target
 from vigilant.replay.runner import Program
 
@@ -32,6 +32,9 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
     r = fuzz(entries[0], analysis.obligations, analysis, root, runs=job["runs"],
              budget_s=job["budget"], seeds=[Path(s) for s in job.get("seeds", [])])
     by_id = {o.id: o for o in analysis.obligations}
+    changed = {f.name for f in analysis.facts.functions
+               if any(f.line <= last and first <= f.end_line
+                      for first, last in job.get("changed", {}).get(f.file, []))}
     clean: dict[str, bool] = {}
     latest: dict[str, bool] = {}
     for control, survives in ((job["control"], clean), (job.get("latest"), latest)):
@@ -53,6 +56,9 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
                 "file": by_id[i].location.file, "line": by_id[i].location.line,
                 "message": v.evidence.trace[0].message, "input": r.inputs[i][0],
                 "control_clean": clean.get(r.inputs[i][0]),
+                **({"through_change": sorted(changed.intersection(
+                    stack_functions(v.evidence.sanitizer_output or "")))}
+                   if "changed" in job else {}),
                 **({"latest_clean": latest[r.inputs[i][0]]} if job.get("latest") else {})}
                 for i, v in r.verified.items()), key=lambda b: (b["file"], b["line"]))}
 

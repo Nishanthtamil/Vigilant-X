@@ -97,7 +97,8 @@ class Engine(Protocol):
 # 6: callees in other units are linked in.
 # 7: library models; no proofs past a call through an arbitrary pointer.
 # 8: an ESBMC failure voids the statements it can belong to, not the function.
-ADAPTER_REVISION = 8
+# 9: abs() can overflow, and no engine proves that it does not.
+ADAPTER_REVISION = 9
 
 
 def config_hash(engine: Engine) -> str:
