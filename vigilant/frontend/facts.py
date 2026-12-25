@@ -18,13 +18,13 @@ import subprocess
 import tempfile
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/4"
+FACTS_SCHEMA = "vigilant-facts/5"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -66,7 +66,8 @@ class GlobalVar:
     name: str
     type: str
     is_const: bool
-    init_hash: str = ""  # of its initialiser; "" = none in this unit
+    # Of its initialiser; "" = defined without one, "extern" = not defined in this unit.
+    init_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ class Function:
     end_line: int
     ast_hash: str
     flags_hash: str
-    function_hash: str  # sha256(ast_hash, flags_hash): the cache key
+    function_hash: str  # of the AST, the flags and the values of the globals it uses
     unit: str           # repo-relative source file of the TU analysed
     externally_visible: bool
     is_main: bool
@@ -94,6 +95,10 @@ class Function:
     # Harness declarations `T __vx_p<i>`, one per parameter; "" = not declarable.
     params: tuple[str, ...] = ()
     is_variadic: bool = False
+    # Index of the compile command analysed, in the sorted compile DB. `unit`
+    # alone is ambiguous when a file is built twice. -1 = look it up by `unit`.
+    unit_no: int = -1
+    unit_globals: str = ""   # hash of every global its unit defines, with values
 
 
 @dataclass
@@ -140,8 +145,11 @@ def _rel(path: str, root: Path) -> str:
         return path
 
 
-def function_hash(ast_hash: str, flags: str) -> str:
-    return hashlib.sha256(f"function/1\0{ast_hash}\0{flags}".encode()).hexdigest()
+def function_hash(ast_hash: str, flags: str, globals_: Iterable[str] = ()) -> str:
+    """`globals_`: "usr=init hash" of each global used. A verdict depends on
+    those values, and two builds of a file (-DN=4, -DN=9) can differ only there."""
+    text = "\0".join(["function/2", ast_hash, flags, *sorted(globals_)])
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> UnitResult:
@@ -163,7 +171,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
             usr=f["usr"], name=f["name"], signature=f["signature"],
             file=_rel(f["file"], root), line=f["line"], col=f["col"], end_line=f["end_line"],
             ast_hash=f["ast_hash"], flags_hash=fh,
-            function_hash=function_hash(f["ast_hash"], fh),
+            function_hash=function_hash(f["ast_hash"], fh, (
+                f"{g['usr']}={g['init_hash']}" for g in f["globals"])),
             unit=result.file,
             externally_visible=f["externally_visible"], is_main=f["is_main"],
             is_method=f["is_method"], is_virtual=f["is_virtual"],
@@ -177,7 +186,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
             globals=tuple(GlobalVar(usr=g["usr"], name=g["name"], type=g["type"],
                                     is_const=g["is_const"], init_hash=g["init_hash"])
                           for g in f["globals"]),
-            params=tuple(f["params"]), is_variadic=f["is_variadic"],
+            unit_globals=str(raw["globals_hash"]), params=tuple(f["params"]),
+            is_variadic=f["is_variadic"],
         ))
     return result
 
@@ -227,10 +237,10 @@ def extract(units: Iterable[CompileUnit], root: Path, jobs: int | None = None,
     versions = sorted({v for _, v in results if v})
     seen: dict[tuple[str, str], Function] = {}
     address_taken: set[str] = set()
-    for res, _ in results:  # unit_list is sorted, so this order is deterministic
+    for no, (res, _) in enumerate(results):  # unit_list is sorted, so this order is deterministic
         address_taken.update(res.address_taken)
         for fn in res.functions:
-            seen.setdefault((fn.usr, fn.function_hash), fn)
+            seen.setdefault((fn.usr, fn.function_hash), replace(fn, unit_no=no))
     functions = sorted(seen.values(), key=lambda f: (f.file, f.line, f.col, f.usr, f.function_hash))
     return ProjectFacts(root=root, clang_version=",".join(versions),
                         units=[r for r, _ in results], functions=functions,

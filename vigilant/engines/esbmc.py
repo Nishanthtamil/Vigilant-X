@@ -18,6 +18,10 @@ Every non-const global in the call cone is overwritten with arbitrary bytes
 (ESBMC's `--function f` keeps static initialisers, which makes per-function
 proofs false; ARCHITECTURE §5.9).
 
+Callees in other units are linked in by passing their files too, if all of them
+have the same flags. ESBMC keeps file-local names and same-named types of
+different files apart (measured 2026-12-25).
+
 Runs.
 1. `--multi-property --unwind K` with unwinding assertions. No failure at all:
    every checked obligation is PROVEN_SAFE. Only unwinding assertions failed:
@@ -57,7 +61,8 @@ from vigilant.engines.base import (
 )
 from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
 from vigilant.engines.cone import MODELLED
-from vigilant.engines.flags import ToolArgs, tool_args
+from vigilant.engines.flags import ToolArgs, absolute_preprocessor, tool_args
+from vigilant.frontend.compile_db import CompileUnit
 from vigilant.models import Assumption, Evidence, TraceStep, Verdict
 from vigilant.models import ObligationKind as K
 from vigilant.obligations.model import Obligation
@@ -69,6 +74,8 @@ def supported(version: str) -> bool:
     """`esbmc --version` prints e.g. "ESBMC version 8.8.0 64-bit x86_64 linux":
     the version must match exactly, the build platform after it may vary."""
     return version == SUPPORTED_VERSION or version.startswith(SUPPORTED_VERSION + " ")
+
+
 CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_FREE,
                      K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
 HARNESS = "__vx_harness"
@@ -165,6 +172,16 @@ def mark_foreign(claims: list[Claim], task: FunctionTask) -> list[Claim]:
     return [replace(c, foreign=c.function not in own) for c in claims]
 
 
+def linked_args(units: tuple[CompileUnit, ...]) -> ToolArgs | None:
+    """The arguments all units share, with absolute paths, or None if they differ."""
+    parsed = [tool_args(u) for u in units]
+    flags = {(tuple(absolute_preprocessor(u, a.preprocessor)), a.word_size, a.language, a.std)
+             for u, a in zip(units, parsed, strict=True)}
+    if len(flags) != 1 or not all(a.ok for a in parsed):
+        return None
+    return replace(parsed[0], preprocessor=list(next(iter(flags))[0]))
+
+
 def harness_source(task: FunctionTask) -> str | None:
     """The harness for a non-entry function, or None if none can be written."""
     fn = task.harnessed
@@ -247,7 +264,7 @@ class EsbmcEngine:
         Computed once per harness: the run also covers every callee, and
         caller contexts read those results."""
         fn = task.harnessed
-        key = (str(task.unit.file), fn.usr, fn.function_hash, task.unit.arguments, budget_s)
+        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s)
         with self._lock:
             slot = self._runs.setdefault(key, _Slot())
         with slot.lock:
@@ -258,18 +275,23 @@ class EsbmcEngine:
     def _analyse_uncached(self, task: FunctionTask, budget_s: float) -> _Run | str:
         if not supported(self.version()):
             return f"unsupported ESBMC version {self.version()!r}"
-        blockers = task.cone.blockers()
+        blockers = task.cone.blockers(linked=bool(task.linked))
         if blockers:
             return "; ".join(blockers)
         args = tool_args(task.unit)
         if not args.ok:
             return "unsupported compile flags: " + " ".join(args.rejected)
+        if task.linked:   # one ESBMC run has one set of flags
+            shared = linked_args((task.unit, *task.linked))
+            if shared is None:
+                return "callees in units with other compile flags"
+            args = shared
         if args.language != "c" or task.harnessed.is_method:
             return "C++ is not analysed by ESBMC yet"
 
         with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
             if task.cone.program_entry:
-                source, entry = str(task.unit.file), []
+                source, entry = str(task.unit.file), list[str]()
             else:
                 text = harness_source(task)
                 if text is None:
@@ -277,7 +299,8 @@ class EsbmcEngine:
                 h = Path(tmp, "harness.c")
                 h.write_text(text)
                 source, entry = str(h), ["--function", HARNESS]
-            base = [self.esbmc, source, *entry, *self.common_args(args)]
+            others = [str(u.file) for u in task.linked]
+            base = [self.esbmc, source, *others, *entry, *self.common_args(args)]
             half = max(1.0, budget_s / 2)
             r = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
                           "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)

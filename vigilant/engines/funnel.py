@@ -40,7 +40,7 @@ from vigilant.engines.base import (
     ObligationResult,
     config_hash,
 )
-from vigilant.engines.cone import Cone, cone_of
+from vigilant.engines.cone import Cone, cone_of, shared_usrs
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import Assumption, Evidence, Verdict
@@ -58,13 +58,14 @@ class FunnelResult:
     escalated: dict[str, Verdict] = field(default_factory=dict)
 
 
-def context_hash(fn: Function, cone: Cone, by_usr: dict[str, Function]) -> str:
+def context_hash(fn: Function, cone: Cone) -> str:
     h = hashlib.sha256(b"context/2\0")
-    parts = [f"{u}:{by_usr[u].function_hash}" if u in by_usr else u for u in cone.functions]
-    # Const globals too: their values are part of what was proven.
-    used = sorted({f"{g.usr}={g.init_hash}" for u in cone.functions if u in by_usr
-                   for g in by_usr[u].globals})
-    for p in (*parts, "|", *cone.external, "|", *used, "|",
+    # A function hash covers the values of the globals the function uses.
+    # Across units it does not: an `extern` one gets its value elsewhere.
+    parts = sorted(f"{m.usr}:{m.function_hash}:{m.unit}"
+                   + (f":{m.unit_globals}" if cone.out_of_unit else "") for m in cone.members)
+    for p in (*cone.functions, "|", *parts, "|", *cone.external, "|",
+              *(g.usr for g in cone.globals), "|", *cone.blockers(linked=True), "|",
               str(cone.program_entry), fn.unit):
         h.update(p.encode())
         h.update(b"\0")
@@ -72,6 +73,8 @@ def context_hash(fn: Function, cone: Cone, by_usr: dict[str, Function]) -> str:
 
 
 def _unit_for(fn: Function, analysis: Analysis, root: Path) -> CompileUnit | None:
+    if 0 <= fn.unit_no < len(analysis.units):
+        return analysis.units[fn.unit_no]
     for u in analysis.units:
         try:
             rel = u.file.relative_to(root).as_posix()
@@ -115,33 +118,45 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
     """`closed`: the analysed sources are the whole program. `levels`: how many
     caller levels T2 climbs (0 = no escalation)."""
     by_usr = {f.usr: f for f in analysis.facts.functions}
-    obligations: dict[str, list[Obligation]] = {}
+    shared = shared_usrs(analysis.facts.functions)
+    obligations: dict[tuple[str, str], list[Obligation]] = {}
     for o in analysis.obligations:
-        obligations.setdefault(o.function_usr, []).append(o)
+        obligations.setdefault((o.function_usr, o.function_hash), []).append(o)
     out = FunnelResult()
     callers = Callers(analysis, closed=closed, levels=levels)
 
-    def run_in(g: Function, fn: Function, obls: tuple[Obligation, ...]) -> list[ObligationResult]:
-        cone = cone_of(g, analysis.graph, by_usr)
-        unit = _unit_for(g, analysis, root)
+    def task_for(harnessed: Function, fn: Function,
+                 obls: tuple[Obligation, ...]) -> tuple[FunctionTask, str] | None:
+        """The task and its context hash; None without a compile command."""
+        cone = cone_of(harnessed, analysis.graph, by_usr, shared)
+        unit = _unit_for(harnessed, analysis, root)
         if unit is None:
+            return None
+        found = {m.unit: _unit_for(m, analysis, root) for m in cone.members
+                 if m.unit != harnessed.unit}
+        linked = tuple(u for _, u in sorted(found.items()) if u is not None)
+        called = harnessed is not fn
+        task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone,
+                            caller=harnessed if called else None,
+                            linked=linked if len(linked) == len(found) else ())
+        ctx = context_hash(harnessed, cone)
+        return task, ctx + (f":caller:{harnessed.usr}" if called else "")
+
+    def run_in(g: Function, fn: Function, obls: tuple[Obligation, ...]) -> list[ObligationResult]:
+        prepared = task_for(g, fn, obls)
+        if prepared is None:
             return [ObligationResult(o.id, Verdict.UNKNOWN, Evidence(engine="funnel"))
                     for o in obls]
-        task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone,
-                            caller=g)
-        ctx = context_hash(g, cone, by_usr) + ":caller:" + g.usr
-        return _run_cached(t1, task, ctx, t1_budget_s, store, out.engine_runs)
+        return _run_cached(t1, *prepared, t1_budget_s, store, out.engine_runs)
 
     def one(fn: Function) -> tuple[list[ObligationResult], list[tuple[str, str]]]:
-        obls = tuple(obligations[fn.usr])
-        cone = cone_of(fn, analysis.graph, by_usr)
-        unit = _unit_for(fn, analysis, root)
-        if unit is None:
+        obls = tuple(obligations[fn.usr, fn.function_hash])
+        prepared = task_for(fn, fn, obls)
+        if prepared is None:
             reason = Assumption(kind="unknown-reason", detail="no compile command for the unit")
             return [ObligationResult(o.id, Verdict.UNKNOWN, Evidence(engine="funnel"), [reason])
                     for o in obls], []
-        task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone)
-        ctx = context_hash(fn, cone, by_usr)
+        task, ctx = prepared
         # Store access is serialised by sqlite3's own lock; each thread uses it briefly.
         r0 = _run_cached(t0, task, ctx, t0_budget_s, store, out.engine_runs)
         if all(r.verdict is Verdict.PROVEN_SAFE for r in r0):
@@ -181,7 +196,7 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
         return final, disagree
 
     fns = [f for f in analysis.facts.functions
-           if f.usr in obligations and (only is None or only(f))]
+           if (f.usr, f.function_hash) in obligations and (only is None or only(f))]
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
         for final, disagree in pool.map(one, fns):
             for r in final:

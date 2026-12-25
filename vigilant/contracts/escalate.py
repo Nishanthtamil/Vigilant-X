@@ -19,9 +19,8 @@ How C is chosen:
   replaced, nor be f itself. The frontend counts constructors, `cleanup`
   handlers and alias targets as address-taken.
 * If a translation unit was not analysed, `closed` is ignored: it could hold a
-  caller. Two functions sharing one USR (same-named static functions in files
-  of the same name, or a header function compiled with different flags) are
-  never escalated, because the call graph cannot tell their callers apart.
+  caller. A function with several versions (one file built with different
+  macros) is never escalated: the call graph cannot tell their callers apart.
 
 Replacing g by all its callers keeps the property, since every call chain into
 f that went through g goes through one of them. An empty C (f is never called)
@@ -33,11 +32,11 @@ CANDIDATE obligation into a safe one. Each such verdict lists its callers.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from vigilant.engines.base import ObligationResult
+from vigilant.engines.cone import shared_usrs
 from vigilant.frontend.facts import Function, UnitStatus
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.obligations.model import Obligation
@@ -54,14 +53,13 @@ class Callers:
     closed: bool = False
     levels: int = 3
     by_usr: dict[str, Function] = field(init=False)
-    ambiguous: set[str] = field(init=False)
+    ambiguous: frozenset[str] = field(init=False)
     _callers: dict[str, tuple[str, ...]] = field(init=False)
 
     def __post_init__(self) -> None:
         facts = self.analysis.facts
         self.by_usr = {f.usr: f for f in facts.functions}
-        n = Counter(f.usr for f in facts.functions)
-        self.ambiguous = {u for u in n if n[u] > 1}
+        self.ambiguous = shared_usrs(facts.functions)
         if any(u.status is not UnitStatus.OK for u in facts.units):
             self.closed = False
         self._callers = self.analysis.graph.callers()

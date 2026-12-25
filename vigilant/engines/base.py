@@ -54,6 +54,9 @@ class FunctionTask:
     # The function the harness calls, if not `function` itself: a caller, whose
     # run is then used to judge `function` as called from it (escalate.py).
     caller: Function | None = None
+    # The other units of the cone. Empty although cone.out_of_unit is not: one
+    # of them has no compile command.
+    linked: tuple[CompileUnit, ...] = ()
 
     @property
     def harnessed(self) -> Function:
@@ -91,7 +94,8 @@ class Engine(Protocol):
 # 3: expired stack pointers, failures past the unwinding bound.
 # 4: string arguments of print calls are never proven.
 # 5: globals reached only through another global's initialiser are arbitrary.
-ADAPTER_REVISION = 5
+# 6: callees in other units are linked in.
+ADAPTER_REVISION = 6
 
 
 def config_hash(engine: Engine) -> str:

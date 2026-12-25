@@ -25,14 +25,14 @@ from pathlib import Path
 
 from vigilant.engines.base import SINGLE_THREADED, ObligationResult, run_tool
 from vigilant.engines.esbmc import EsbmcEngine, supported
-from vigilant.engines.flags import tool_args
+from vigilant.engines.flags import absolute_preprocessor, tool_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import Evidence, TraceStep, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
 from vigilant.replay.crash import match
-from vigilant.replay.runner import Program, absolute_preprocessor
+from vigilant.replay.runner import Program
 
 BOUNDS = (8, 128)       # unwinding bounds tried in turn, until something is verified
 MAX_INPUTS = 24         # distinct counterexamples replayed per bound

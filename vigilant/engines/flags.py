@@ -92,3 +92,27 @@ def tool_args(unit: CompileUnit) -> ToolArgs:
         out.rejected.append(a)
         i += 1
     return out
+
+
+def absolute_preprocessor(unit: CompileUnit, args: list[str]) -> list[str]:
+    """-I and friends of a unit, usable from any directory."""
+    def absolute(p: str) -> str:
+        return os.path.normpath(os.path.join(unit.directory, p))
+
+    out: list[str] = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-I", "-isystem", "-iquote", "-idirafter"):
+            out += [a, absolute(args[i + 1])]
+            i += 2
+        elif a == "-include" and os.path.exists(absolute(args[i + 1])):
+            out += [a, absolute(args[i + 1])]
+            i += 2
+        elif a.startswith("-I"):
+            out.append("-I" + absolute(a[2:]))
+            i += 1
+        else:
+            out.append(a)
+            i += 1
+    return out

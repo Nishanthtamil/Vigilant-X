@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from vigilant.engines.base import run_tool
-from vigilant.engines.flags import tool_args
+from vigilant.engines.flags import absolute_preprocessor, tool_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.replay.crash import Crash, parse_crash
 
@@ -84,30 +84,6 @@ def shim_source(inputs: tuple[str, ...]) -> str:
 def stdin_text(inputs: tuple[str, ...]) -> str:
     """The same inputs, one per line: ESBMC lists what scanf reads with the rest."""
     return "".join(f"{v}\n" for v in inputs)
-
-
-def absolute_preprocessor(unit: CompileUnit, args: list[str]) -> list[str]:
-    """-I and friends of a unit, usable from any directory."""
-    def absolute(p: str) -> str:
-        return os.path.normpath(os.path.join(unit.directory, p))
-
-    out: list[str] = []
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a in ("-I", "-isystem", "-iquote", "-idirafter"):
-            out += [a, absolute(args[i + 1])]
-            i += 2
-        elif a == "-include" and os.path.exists(absolute(args[i + 1])):
-            out += [a, absolute(args[i + 1])]
-            i += 2
-        elif a.startswith("-I"):
-            out.append("-I" + absolute(a[2:]))
-            i += 1
-        else:
-            out.append(a)
-            i += 1
-    return out
 
 
 class Program:

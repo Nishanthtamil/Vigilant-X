@@ -31,8 +31,8 @@ def fingerprints(analysis: Analysis) -> dict[str, str]:
     parts: dict[str, list[str]] = {}
     for f in facts.functions:
         parts.setdefault(f.usr, []).append("\0".join([
-            f.function_hash, f.unit, str(f.externally_visible), str(f.usr in facts.address_taken),
-            *sorted(f"{g.usr}={g.init_hash}" for g in f.globals)]))
+            f.function_hash, f.unit, f.unit_globals, str(f.externally_visible),
+            str(f.usr in facts.address_taken)]))
     return {usr: hashlib.sha256(repr((project, sorted(p))).encode()).hexdigest()[:32]
             for usr, p in sorted(parts.items())}
 

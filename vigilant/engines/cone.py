@@ -16,7 +16,10 @@ blockers below:
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import PurePath
 
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.facts import Function, GlobalVar
@@ -56,14 +59,32 @@ class Cone:
     unresolved_indirect: int
     features: tuple[str, ...]
     program_entry: bool                  # `main`, never called: starts from the initial state
+    members: tuple[Function, ...] = ()   # the project functions among `functions`
+    several_versions: tuple[str, ...] = ()  # callees with more than one body (built twice)
+    # Non-const globals used only by callees in other units: a harness in this
+    # unit has no declaration to make them arbitrary with.
+    unreachable_globals: tuple[str, ...] = ()
+    # Const globals defined in another unit. Linked in, they may point to a
+    # mutable global that no harness here makes arbitrary.
+    extern_consts: tuple[str, ...] = ()
 
-    def blockers(self) -> list[str]:
-        """Why no engine may call anything in this function safe. Empty = none."""
+    def blockers(self, *, linked: bool = False) -> list[str]:
+        """Why no engine may call anything in this function safe. Empty = none.
+        `linked`: the engine is given the other units of the cone too."""
         out = []
+        if self.several_versions:
+            out.append("callees with several versions: " + ", ".join(self.several_versions))
         bad = [e for e in self.external if not allowed_external(e)]
         if bad:
             out.append("unmodelled external calls: " + ", ".join(bad))
-        if self.out_of_unit:
+        if linked and self.out_of_unit:
+            units = {m.unit for m in self.members}
+            if len({PurePath(u).name for u in units}) < len(units):
+                out.append("callees in files of the same name")   # engines may mix up statics
+            hidden = sorted({*self.unreachable_globals, *self.extern_consts})
+            if hidden and not self.program_entry:
+                out.append("globals of another translation unit: " + ", ".join(hidden))
+        elif self.out_of_unit:
             out.append("callees defined in another translation unit: "
                        + ", ".join(self.out_of_unit))
         if self.unresolved_indirect:
@@ -82,9 +103,19 @@ class Cone:
         return tuple(e for e in self.external if writes_nothing(e))
 
 
-def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function]) -> Cone:
+def shared_usrs(functions: Iterable[Function]) -> frozenset[str]:
+    """USRs with several bodies: one file built with different macros or flags."""
+    n = Counter(f.usr for f in functions)
+    return frozenset(u for u in n if n[u] > 1)
+
+
+def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
+            shared: frozenset[str] = frozenset()) -> Cone:
+    """`shared`: shared_usrs of the project. The call graph cannot tell which
+    body a call reaches, so a cone that calls one is not decided."""
     usrs = graph.reachable(fn.usr)
-    members = [by_usr[u] for u in usrs if u in by_usr]
+    members = [fn if u == fn.usr else by_usr[u] for u in usrs if u in by_usr or u == fn.usr]
+    here = {g.usr for m in members if m.unit == fn.unit for g in m.globals}
     globals_: dict[str, GlobalVar] = {}
     features: set[str] = set()
     external: set[str] = set()
@@ -108,4 +139,11 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function]) -> Cone
         unresolved_indirect=unresolved,
         features=tuple(sorted(features)),
         program_entry=fn.is_main and not callers.get(fn.usr),
+        members=tuple(members),
+        several_versions=tuple(sorted(m.name for m in members
+                                      if m.usr in shared and m.usr != fn.usr)),
+        unreachable_globals=tuple(sorted({g.name for g in globals_.values()
+                                          if g.usr not in here})),
+        extern_consts=tuple(sorted({g.name for m in members for g in m.globals
+                                    if g.is_const and g.init_hash == "extern"})),
     )

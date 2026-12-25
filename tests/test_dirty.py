@@ -7,7 +7,7 @@ from pathlib import Path
 
 from vigilant.contracts.dirty import affected, fingerprints
 from vigilant.frontend.callgraph import CallGraph
-from vigilant.frontend.facts import Function, GlobalVar, ProjectFacts, UnitResult, UnitStatus
+from vigilant.frontend.facts import Function, ProjectFacts, UnitResult, UnitStatus
 from vigilant.pipeline import Analysis
 from vigilant.store.sqlite import Store
 
@@ -46,7 +46,7 @@ def test_changed_function_affects_callers_and_what_they_call() -> None:
 
 def test_changed_global_value_affects_its_users() -> None:
     def user(init: str) -> Function:
-        return function("lone", globals_=(GlobalVar("c:@N", "N", "const int", True, init),))
+        return dataclasses.replace(function("lone"), unit_globals=init)
 
     base = fingerprints(_analysis(lone=user("3")))
     got = affected(_analysis(lone=user("9")), base)

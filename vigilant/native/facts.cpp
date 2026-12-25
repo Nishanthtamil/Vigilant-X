@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/4";
+static const char *const kSchema = "vigilant-facts/5";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -68,10 +68,33 @@ static llvm::cl::opt<std::string> SourceFile(llvm::cl::Positional, llvm::cl::des
 // Small helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+// "dir/file.c|" for a declaration with internal linkage under the root, else "".
+static std::string filePrefix(const NamedDecl *D) {
+  if (D->isExternallyVisible()) return "";
+  const Decl *Def = D->getCanonicalDecl();
+  if (const auto *FD = dyn_cast<FunctionDecl>(D)) {
+    if (const FunctionDecl *Body = FD->getDefinition()) Def = Body;
+  }
+  SourceManager &SM = D->getASTContext().getSourceManager();
+  OptionalFileEntryRef FE =
+      SM.getFileEntryRefForID(SM.getFileID(SM.getExpansionLoc(Def->getLocation())));
+  if (!FE) return "";
+  llvm::SmallString<256> P(FE->getName());
+  SM.getFileManager().makeAbsolutePath(P);
+  llvm::sys::path::remove_dots(P, /*remove_dot_dot=*/true);
+  StringRef Name(P);
+  if (!Name.consume_front(RootDir) || !Name.consume_front("/")) return "";
+  return (Name + "|").str();
+}
+
+// Clang's USR of a file-local name holds only the base name of its file, so
+// `static pick` in x/util.c and in y/util.c would be one function. The path
+// relative to the root is put in front of those.
 static std::string usrOf(const Decl *D) {
   llvm::SmallString<128> Buf;
   if (!D || index::generateUSRForDecl(D, Buf)) return "";
-  return std::string(Buf);
+  const auto *ND = dyn_cast<NamedDecl>(D);
+  return (ND ? filePrefix(ND) : "") + std::string(Buf);
 }
 
 // libc functions whose arguments must point to valid buffers. Matched on the
@@ -183,6 +206,11 @@ public:
       }
     }
     addStmt(FD->getBody());
+  }
+
+  void addGlobal(const VarDecl *VD) {
+    addDeclRef(VD);
+    addStmt(VD->getInit());
   }
 
   void addInitializer(const Expr *E) {
@@ -356,7 +384,8 @@ struct SiteFact {
 
 struct GlobalFact {
   std::string Usr, Name, Type;
-  std::string InitHash;  // of the initialiser; "" = none visible here
+  // Of the initialiser; "" = defined without one, "extern" = not defined here.
+  std::string InitHash;
   bool IsConst = false;
 };
 
@@ -681,6 +710,8 @@ public:
       Normalizer N(Ctx);
       N.addInitializer(Init);
       G.InitHash = N.digest();
+    } else if (VD->hasDefinition() == VarDecl::DeclarationOnly) {
+      G.InitHash = "extern";
     }
     Out.Globals.push_back(std::move(G));
     if (Init) addGlobalsIn(Init);
@@ -753,7 +784,7 @@ private:
 
 class FactsVisitor : public RecursiveASTVisitor<FactsVisitor> {
 public:
-  FactsVisitor(ASTContext &Ctx, Locator &Locs) : Ctx(Ctx), Locs(Locs) {}
+  FactsVisitor(ASTContext &Ctx, Locator &Locs) : Ctx(Ctx), Locs(Locs), Globals(Ctx) {}
 
   bool shouldVisitTemplateInstantiations() const { return true; }
 
@@ -785,8 +816,14 @@ public:
   // Functions called with no CallExpr or DeclRefExpr naming them.
   bool VisitVarDecl(VarDecl *VD) {
     if (const auto *A = VD->getAttr<CleanupAttr>()) takeAddress(A->getFunctionDecl());
+    if (VD->isFileVarDecl() && VD->isThisDeclarationADefinition() != VarDecl::DeclarationOnly &&
+        !VD->getDeclContext()->isDependentContext() && Locs.inProject(VD->getLocation()))
+      Globals.addGlobal(VD);
     return true;
   }
+
+  // Of every file-scope variable this unit defines, with its value.
+  std::string globalsHash() const { return Globals.digest(); }
 
   bool VisitFunctionDecl(FunctionDecl *FD) {
     bool OutsideMain = FD->hasAttr<ConstructorAttr>() || FD->hasAttr<DestructorAttr>();
@@ -834,6 +871,7 @@ public:
 private:
   ASTContext &Ctx;
   Locator &Locs;
+  Normalizer Globals;
   llvm::SmallPtrSet<const DeclRefExpr *, 32> DirectCallees;
   llvm::StringSet<> SeenAddressTaken;
 };
@@ -874,6 +912,7 @@ struct TUResult {
   bool Ran = false;
   std::vector<FunctionFact> Functions;
   std::vector<std::string> AddressTaken;
+  std::string GlobalsHash;
 };
 
 class FactsConsumer : public ASTConsumer {
@@ -886,6 +925,7 @@ public:
     R.Ran = true;
     R.Functions = std::move(V.Functions);
     R.AddressTaken = std::move(V.AddressTaken);
+    R.GlobalsHash = V.globalsHash();
   }
 
 private:
@@ -956,6 +996,7 @@ int main(int argc, const char **argv) {
         for (const std::string &E : Diags.FirstErrors) J.value(json::fixUTF8(E));
       });
     });
+    J.attribute("globals_hash", R.GlobalsHash);
     J.attributeArray("address_taken", [&] {
       for (const std::string &U : R.AddressTaken) J.value(json::fixUTF8(U));
     });
