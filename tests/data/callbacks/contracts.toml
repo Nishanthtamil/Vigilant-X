@@ -1,0 +1,15 @@
+[[callback]]
+pointer = "stream.alloc"
+promise = "allocates"
+size = "arg1 * arg2"
+
+[[callback]]
+pointer = "stream.release"
+promise = "frees"
+block = "arg1"
+
+[[callback]]
+pointer = "stream.grow"
+promise = "reallocates"
+block = "arg0"
+size = "arg1"

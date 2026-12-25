@@ -21,10 +21,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/7"
+FACTS_SCHEMA = "vigilant-facts/8"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -52,6 +53,25 @@ class Site:
 
 
 @dataclass(frozen=True)
+class FunctionRef:
+    usr: str
+    name: str
+    signature: str
+
+
+@dataclass(frozen=True)
+class CallText:
+    """Where an indirect call is written: byte offsets in a file. [callee, args)
+    is the callee with its "(", [field, field_end) the field access in it. All
+    but `callee` are 0 if it is not a field access written in one piece."""
+    file: str           # repo-relative
+    callee: int
+    args: int
+    field: int
+    field_end: int
+
+
+@dataclass(frozen=True)
 class Call:
     kind: str           # direct | virtual | indirect
     callee_usr: str
@@ -60,6 +80,9 @@ class Call:
     file: str
     line: int
     col: int
+    through: str = ""   # indirect: "record.field" the pointer is read from
+    text: CallText | None = None
+    table: tuple[FunctionRef, ...] = ()  # all it can call, if read from a const global
 
 
 @dataclass(frozen=True)
@@ -112,6 +135,7 @@ class UnitResult:
     errors: list[str] = field(default_factory=list)
     functions: list[Function] = field(default_factory=list)
     address_taken: list[str] = field(default_factory=list)
+    taken: list[FunctionRef] = field(default_factory=list)   # the same, with types
 
 
 @dataclass
@@ -121,6 +145,7 @@ class ProjectFacts:
     units: list[UnitResult]
     functions: list[Function]          # deduplicated, sorted
     address_taken: frozenset[str]
+    taken: tuple[FunctionRef, ...] = ()    # the same with types, sorted
 
     @property
     def unit_counts(self) -> dict[UnitStatus, int]:
@@ -155,6 +180,14 @@ def function_hash(ast_hash: str, flags: str, globals_: Iterable[str] = ()) -> st
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def _call(c: dict[str, Any], root: Path) -> Call:
+    text = CallText(_rel(c["text_file"], root), *c["text"]) if c.get("text_file") else None
+    return Call(kind=c["kind"], callee_usr=c["callee_usr"], callee_name=c["callee_name"],
+                callee_type=c["callee_type"], file=_rel(c["file"], root), line=c["line"],
+                col=c["col"], through=c.get("through", ""), text=text,
+                table=tuple(FunctionRef(**r) for r in c.get("table", ())))
+
+
 def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> UnitResult:
     if raw.get("schema") != FACTS_SCHEMA:
         raise FrontendError(f"helper schema {raw.get('schema')!r}, expected {FACTS_SCHEMA}")
@@ -168,7 +201,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
     if diags["errors"]:
         result.status = UnitStatus.COMPILE_ERRORS
         return result
-    result.address_taken = [str(u) for u in raw["address_taken"]]  # type: ignore[attr-defined]
+    result.taken = [FunctionRef(**r) for r in raw["address_taken"]]  # type: ignore[attr-defined]
+    result.address_taken = [r.usr for r in result.taken]
     for f in raw["functions"]:  # type: ignore[attr-defined]
         result.functions.append(Function(
             usr=f["usr"], name=f["name"], signature=f["signature"],
@@ -180,10 +214,7 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
             externally_visible=f["externally_visible"], is_main=f["is_main"],
             is_method=f["is_method"], is_virtual=f["is_virtual"],
             overrides=tuple(f["overrides"]), features=tuple(f["features"]),
-            calls=tuple(Call(kind=c["kind"], callee_usr=c["callee_usr"],
-                             callee_name=c["callee_name"], callee_type=c["callee_type"],
-                             file=_rel(c["file"], root), line=c["line"], col=c["col"])
-                        for c in f["calls"]),
+            calls=tuple(_call(c, root) for c in f["calls"]),
             sites=tuple(Site(kind=s["kind"], detail=s["detail"], file=_rel(s["file"], root),
                              line=s["line"], col=s["col"],
                              statement=(s["stmt_begin"], s["stmt_end"]))
@@ -243,11 +274,14 @@ def extract(units: Iterable[CompileUnit], root: Path, jobs: int | None = None,
     versions = sorted({v for _, v in results if v})
     seen: dict[tuple[str, str], Function] = {}
     address_taken: set[str] = set()
+    taken: set[FunctionRef] = set()
     for no, (res, _) in enumerate(results):  # unit_list is sorted, so this order is deterministic
         address_taken.update(res.address_taken)
+        taken.update(res.taken)
         for fn in res.functions:
             seen.setdefault((fn.usr, fn.function_hash), replace(fn, unit_no=no))
     functions = sorted(seen.values(), key=lambda f: (f.file, f.line, f.col, f.usr, f.function_hash))
     return ProjectFacts(root=root, clang_version=",".join(versions),
                         units=[r for r, _ in results], functions=functions,
-                        address_taken=frozenset(address_taken))
+                        address_taken=frozenset(address_taken),
+                        taken=tuple(sorted(taken, key=lambda r: (r.usr, r.signature))))

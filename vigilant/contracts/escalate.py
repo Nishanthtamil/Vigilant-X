@@ -26,6 +26,11 @@ Replacing g by all its callers keeps the property, since every call chain into
 f that went through g goes through one of them. An empty C (f is never called)
 proves nothing.
 
+With callback contracts, calls through those pointers are not in the graph. The
+run from main then does not show every call of a function that an address-taken
+function can reach, so that function is not judged from main. (As a caller, an
+address-taken function already ends the climb.)
+
 Only the engine's own sound results are used, and only to turn an undecided or
 CANDIDATE obligation into a safe one. Each such verdict lists its callers.
 """
@@ -73,6 +78,13 @@ class Callers:
             return None
         return mains[0]
 
+    def behind_contract(self, fn: Function) -> bool:
+        """Whether `fn` may also run inside a callback that a model stands for."""
+        graph = self.analysis.graph
+        return bool(graph.contracted) and any(
+            fn.usr in graph.reachable(u) for u in self.analysis.facts.address_taken
+            if u in self.by_usr)
+
     def of(self, fn: Function) -> list[Function] | None:
         """All callers of `fn`, or None if some may be unknown."""
         if (fn.is_main or fn.is_method or fn.usr in self.ambiguous
@@ -90,7 +102,8 @@ def escalate(fn: Function, open_: tuple[Obligation, ...], callers: Callers,
         return out
     main = callers.main()
     if main is not None and main.usr != fn.usr \
-            and fn.usr in callers.analysis.graph.reachable(main.usr):
+            and fn.usr in callers.analysis.graph.reachable(main.usr) \
+            and not callers.behind_contract(fn):
         for o, r in zip(open_, run_in(main, fn, open_), strict=True):
             if r.verdict in SAFE:
                 out[o.id] = _combined(o, [(main, r)], callers.closed)

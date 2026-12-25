@@ -27,7 +27,7 @@ def fingerprints(analysis: Analysis) -> dict[str, str]:
     facts = analysis.facts
     project = (any("runs-outside-main" in f.features for f in facts.functions),
                sum(f.is_main for f in facts.functions) == 1,
-               all(u.status is UnitStatus.OK for u in facts.units))
+               all(u.status is UnitStatus.OK for u in facts.units), analysis.contracts)
     parts: dict[str, list[str]] = {}
     for f in facts.functions:
         parts.setdefault(f.usr, []).append("\0".join([

@@ -17,13 +17,16 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from vigilant.engines.cone import Cone
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.obligations.model import Obligation
+
+if TYPE_CHECKING:
+    from vigilant.contracts.callbacks import Callbacks
 
 # Every verdict carries this until concurrency is in scope (ARCHITECTURE §5.6).
 SINGLE_THREADED = Assumption(kind="single-threaded",
@@ -57,6 +60,7 @@ class FunctionTask:
     # The other units of the cone. Empty although cone.out_of_unit is not: one
     # of them has no compile command.
     linked: tuple[CompileUnit, ...] = ()
+    callbacks: Callbacks | None = None      # needed if cone.contracts is not empty
 
     @property
     def harnessed(self) -> Function:
@@ -100,7 +104,8 @@ class Engine(Protocol):
 # 9: abs() can overflow, and no engine proves that it does not.
 # 10: no proofs past a call through a comma expression.
 # 11: realloc to size 0 frees the old block.
-ADAPTER_REVISION = 11
+# 12: calls through const tables; callback contracts.
+ADAPTER_REVISION = 12
 
 
 def config_hash(engine: Engine) -> str:

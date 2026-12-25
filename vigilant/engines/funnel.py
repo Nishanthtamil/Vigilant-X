@@ -32,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from vigilant.contracts.callbacks import Callbacks
 from vigilant.contracts.escalate import Callers, escalate
 from vigilant.engines.base import (
     PAST_BOUND,
@@ -66,7 +67,7 @@ def context_hash(fn: Function, cone: Cone) -> str:
                    + (f":{m.unit_globals}" if cone.out_of_unit else "") for m in cone.members)
     for p in (*cone.functions, "|", *parts, "|", *cone.external, "|",
               *(g.usr for g in cone.globals), "|", *cone.esbmc_blockers(linked=True), "|",
-              str(cone.program_entry), fn.unit):
+              str(cone.program_entry), fn.unit, *cone.contracts):
         h.update(p.encode())
         h.update(b"\0")
     return h.hexdigest()[:32]
@@ -121,7 +122,8 @@ def _run_cached(engine: Engine, task: FunctionTask, ctx: str, budget_s: float,
 def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store | None = None,
            jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
            only: Callable[[Function], bool] | None = None,
-           closed: bool = False, levels: int = 3) -> FunnelResult:
+           closed: bool = False, levels: int = 3,
+           callbacks: Callbacks | None = None) -> FunnelResult:
     """`closed`: the analysed sources are the whole program. `levels`: how many
     caller levels T2 climbs (0 = no escalation)."""
     by_usr = {f.usr: f for f in analysis.facts.functions}
@@ -145,8 +147,11 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
         called = harnessed is not fn
         task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone,
                             caller=harnessed if called else None,
-                            linked=linked if len(linked) == len(found) else ())
+                            linked=linked if len(linked) == len(found) else (),
+                            callbacks=callbacks)
         ctx = context_hash(harnessed, cone) + ":" + statements_hash(fn, obls)
+        if cone.contracts:
+            ctx += ":" + analysis.contracts
         return task, ctx + (f":caller:{harnessed.usr}" if called else "")
 
     def run_in(g: Function, fn: Function, obls: tuple[Obligation, ...]) -> list[ObligationResult]:

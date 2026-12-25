@@ -138,6 +138,8 @@ class IkosEngine:
         if version != SUPPORTED_VERSION:
             return unknown_for(task, self.name, version, f"unsupported IKOS version {version!r}")
         blockers = task.cone.blockers()
+        if task.cone.contracts:
+            blockers.append("callback contracts are only applied for ESBMC")
         if blockers:
             return unknown_for(task, self.name, version, "; ".join(blockers))
         never_null = sorted(_NEVER_NULL.intersection(task.cone.external))

@@ -54,12 +54,15 @@ class Cone:
     # Functions of the project named like one in stubs/libc.c, which therefore
     # cannot be linked.
     redefined: tuple[str, ...] = ()
+    # Fields called through that have a contract (contracts/callbacks.py).
+    contracts: tuple[str, ...] = ()
 
     def esbmc_blockers(self, *, linked: bool) -> list[str]:
         """`blockers` for ESBMC, which has more library models than IKOS."""
         out = self.blockers(linked=linked, modelled=ESBMC_ALLOWED)
-        if not self.program_entry and any(c.kind == "indirect" for m in self.members
-                                          for c in m.calls):
+        if not self.program_entry and any(
+                c.kind == "indirect" and not c.table and c.through not in self.contracts
+                for m in self.members for c in m.calls):
             # Measured on 8.8.0: a call through an arbitrary pointer is dropped,
             # with everything the callee would have done, and nothing fails.
             out.append("calls through function pointers in an arbitrary state")
@@ -136,6 +139,7 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
         if m.unit != fn.unit:
             out_of_unit.add(m.name)
     callers = graph.callers()
+    contracts = {c.through for m in members for c in m.calls} & graph.contracted
     return Cone(
         functions=usrs,
         globals=tuple(sorted(globals_.values(), key=lambda g: (g.name, g.usr))),
@@ -154,4 +158,5 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
                                     and g.holds_pointer})),
         redefined=tuple(sorted({f.name for f in by_usr.values()}
                                & (STUBBED | STUBBED_VALUES | CTYPE))),
+        contracts=tuple(sorted(contracts)),
     )

@@ -8,7 +8,11 @@ Project call graph over function USRs.
   project method that (transitively) overrides it;
 * indirect calls: every address-taken project function whose type is the
   type called through. This over-approximates, which is what escalation
-  needs (a missed caller would be unsound, an extra one only costs time).
+  needs (a missed caller would be unsound, an extra one only costs time). A
+  pointer read from a const table calls only what the table holds. A call
+  through a field with a contract (contracts/callbacks.py) calls nothing here:
+  the engine runs a model instead, and the functions that may be behind it were
+  checked on their own;
 
 Calls to functions with no definition in the project (libc, third-party) are
 kept as external callees: they are havoc'd or stubbed later, and recorded as
@@ -29,6 +33,7 @@ class CallGraph:
     external: dict[str, tuple[str, ...]]     # caller USR -> sorted external callee names
     unresolved_indirect: dict[str, int]      # caller USR -> indirect calls with no candidate
     sccs: tuple[tuple[str, ...], ...]        # strongly connected components, callees first
+    contracted: frozenset[str] = frozenset()  # "record.field" with a contract
 
     def reachable(self, usr: str) -> tuple[str, ...]:
         """The function and every project function it can (transitively) call,
@@ -50,7 +55,8 @@ class CallGraph:
         return {k: tuple(sorted(v)) for k, v in sorted(rev.items())}
 
 
-def build(functions: list[Function], address_taken: frozenset[str]) -> CallGraph:
+def build(functions: list[Function], address_taken: frozenset[str],
+          contracted: frozenset[str] = frozenset()) -> CallGraph:
     defined = {f.usr for f in functions}
 
     # CHA: method -> every method overriding it, transitively.
@@ -81,6 +87,15 @@ def build(functions: list[Function], address_taken: frozenset[str]) -> CallGraph
         edges.setdefault(f.usr, set())
         for c in f.calls:
             targets: set[str] = set()
+            if c.kind == "indirect" and c.through in contracted:
+                continue
+            if c.table:
+                for r in c.table:
+                    if r.usr in defined:
+                        edges[f.usr].add(r.usr)
+                    else:
+                        external[f.usr].add(r.name)
+                continue
             if c.kind == "indirect":
                 targets = set(by_signature.get(c.callee_type, ()))
                 if not targets:
@@ -102,6 +117,7 @@ def build(functions: list[Function], address_taken: frozenset[str]) -> CallGraph
         external={k: tuple(sorted(v)) for k, v in sorted(external.items())},
         unresolved_indirect=dict(sorted(unresolved.items())),
         sccs=_tarjan(frozen),
+        contracted=contracted,
     )
 
 

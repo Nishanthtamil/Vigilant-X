@@ -29,6 +29,7 @@
 #include "clang/Frontend/CompilerInstance.h"
 #include "clang/Frontend/FrontendAction.h"
 #include "clang/Index/USRGeneration.h"
+#include "clang/Lex/Lexer.h"
 #include "clang/Tooling/ArgumentsAdjusters.h"
 #include "clang/Tooling/CompilationDatabase.h"
 #include "clang/Tooling/Tooling.h"
@@ -51,7 +52,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/7";
+static const char *const kSchema = "vigilant-facts/8";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -395,12 +396,28 @@ struct Loc {
   unsigned Col = 0;
 };
 
+// A function named somewhere other than as the callee of a call.
+struct FunctionRef {
+  std::string Usr, Name, Signature;
+};
+
 struct CallFact {
   std::string Kind;  // direct | virtual | indirect
   std::string CalleeUsr;
   std::string CalleeName;
   std::string CalleeType;
   Loc At;
+  // Indirect calls only. "record.field" if the pointer is read from a field.
+  std::string Through;
+  // Where that is written, as offsets in a file: [CalleeBegin, ArgsBegin) is the
+  // callee with the "(" after it, [FieldBegin, FieldEnd) the field access in it.
+  // Only CalleeBegin is set if that is not in one piece, and not a field access.
+  // TextFile "" = not in a project file.
+  std::string TextFile;
+  unsigned CalleeBegin = 0, ArgsBegin = 0, FieldBegin = 0, FieldEnd = 0;
+  // Every function the pointer can be, if it is read from a const global that
+  // this unit initialises.
+  std::vector<FunctionRef> Table;
 };
 
 struct SiteFact {
@@ -469,6 +486,12 @@ public:
     bool Ok = !Name.empty() && StringRef(Name).starts_with(Root + "/");
     InProject[F] = Ok;
     return Ok;
+  }
+
+  // Path of a file under the root, or "".
+  std::string projectFile(FileID F) {
+    std::string Name = fileName(F);
+    return StringRef(Name).starts_with(Root + "/") ? Name : "";
   }
 
 private:
@@ -632,6 +655,7 @@ public:
       QualType T = CE->getCallee()->getType().getCanonicalType();
       if (const auto *PT = T->getAs<PointerType>()) T = PT->getPointeeType().getCanonicalType();
       C.CalleeType = typeString(Ctx, T);
+      describePointer(CE->getCallee(), C);
       C.At = Locs.at(CE->getBeginLoc());
       Out.Calls.push_back(std::move(C));
       return true;
@@ -884,6 +908,79 @@ private:
     return E->isNullPointerConstant(Ctx, Expr::NPC_ValueDependentIsNotNull) != Expr::NPCK_NotNull;
   }
 
+  // Fills in Through, the text offsets and Table for an indirect call.
+  void describePointer(const Expr *Callee, CallFact &C) {
+    // Where the callee starts, for every indirect call: a macro may be used for
+    // several pointers, and then its text is not only about one of them.
+    SourceManager &SM = Ctx.getSourceManager();
+    const SourceLocation Begin = SM.getSpellingLoc(Callee->getBeginLoc());
+    if (Begin.isValid()) {
+      C.TextFile = Locs.projectFile(SM.getFileID(Begin));
+      C.CalleeBegin = SM.getFileOffset(Begin);
+    }
+    const Expr *E = Callee->IgnoreParenImpCasts();
+    while (const auto *UO = dyn_cast<UnaryOperator>(E)) {
+      if (UO->getOpcode() != UO_Deref) return;
+      E = UO->getSubExpr()->IgnoreParenImpCasts();
+    }
+    if (const auto *ME = dyn_cast<MemberExpr>(E)) {
+      if (const auto *FD = dyn_cast<FieldDecl>(ME->getMemberDecl())) {
+        const RecordDecl *RD = FD->getParent();
+        const TypedefNameDecl *TD = RD->getTypedefNameForAnonDecl();
+        std::string Record = TD ? TD->getNameAsString() : RD->getIdentifier() ? qualName(RD) : "";
+        if (!Record.empty() && FD->getIdentifier()) {
+          C.Through = Record + "." + FD->getNameAsString();
+          locateText(Callee, ME, C);
+        }
+      }
+    }
+    // table[i].field, table[i] or record.field of a const global.
+    while (true) {
+      if (const auto *ME = dyn_cast<MemberExpr>(E); ME && !ME->isArrow()) E = ME->getBase();
+      else if (const auto *AE = dyn_cast<ArraySubscriptExpr>(E);
+               AE && AE->getBase()->IgnoreParenImpCasts()->getType()->isArrayType())
+        E = AE->getBase();
+      else break;
+      E = E->IgnoreParenImpCasts();
+    }
+    const auto *DR = dyn_cast<DeclRefExpr>(E);
+    const auto *VD = DR ? dyn_cast<VarDecl>(DR->getDecl()) : nullptr;
+    if (!VD || !VD->hasGlobalStorage() || VD->isStaticLocal() || !VD->getType().isConstQualified() ||
+        VD->getType().isVolatileQualified())
+      return;
+    if (const Expr *Init = VD->getAnyInitializer()) addFunctionsIn(Init, C.Table);
+  }
+
+  void addFunctionsIn(const Stmt *S, std::vector<FunctionRef> &Out) {
+    if (!S) return;
+    if (const auto *DR = dyn_cast<DeclRefExpr>(S))
+      if (const auto *FD = dyn_cast<FunctionDecl>(DR->getDecl()))
+        Out.push_back({usrOf(FD), qualName(FD), typeString(Ctx, FD->getType())});
+    for (const Stmt *Child : S->children()) addFunctionsIn(Child, Out);
+  }
+
+  void locateText(const Expr *Callee, const Expr *Field, CallFact &C) {
+    SourceManager &SM = Ctx.getSourceManager();
+    const SourceLocation Ls[] = {Callee->getBeginLoc(), Callee->getEndLoc(), Field->getBeginLoc(),
+                                 Field->getEndLoc()};
+    // All from the same file or the same macro expansion. A macro argument in
+    // the middle is fine: its parameter is what is written there.
+    for (SourceLocation L : Ls)
+      if (L.isInvalid() || SM.getFileID(L) != SM.getFileID(Ls[0])) return;
+    SourceLocation End = SM.getSpellingLoc(Ls[1]);
+    auto Next = Lexer::findNextToken(End, SM, Ctx.getLangOpts());
+    FileID F = SM.getFileID(End);
+    if (!Next || !Next->is(tok::l_paren) || SM.getFileID(Next->getLocation()) != F) return;
+    auto After = [&](SourceLocation L) {
+      return SM.getFileOffset(Lexer::getLocForEndOfToken(SM.getSpellingLoc(L), 0, SM, Ctx.getLangOpts()));
+    };
+    for (SourceLocation L : Ls)
+      if (SM.getFileID(SM.getSpellingLoc(L)) != F) return;
+    C.ArgsBegin = SM.getFileOffset(Next->getLocation()) + 1;
+    C.FieldBegin = SM.getFileOffset(SM.getSpellingLoc(Ls[2]));
+    C.FieldEnd = After(Ls[3]);
+  }
+
   void addFeature(StringRef F) {
     for (const std::string &Existing : Out.Features)
       if (Existing == F) return;
@@ -930,7 +1027,7 @@ public:
   bool shouldVisitTemplateInstantiations() const { return true; }
 
   std::vector<FunctionFact> Functions;
-  std::vector<std::string> AddressTaken;  // in first-seen order; Python sorts
+  std::vector<FunctionRef> AddressTaken;  // in first-seen order; Python sorts
 
   bool VisitCallExpr(CallExpr *CE) {
     if (const auto *DR = dyn_cast<DeclRefExpr>(CE->getCallee()->IgnoreParenImpCasts())) DirectCallees.insert(DR);
@@ -951,7 +1048,8 @@ public:
 
   void takeAddress(const FunctionDecl *FD) {
     std::string U = usrOf(FD);
-    if (!U.empty() && SeenAddressTaken.insert(U).second) AddressTaken.push_back(U);
+    if (!U.empty() && SeenAddressTaken.insert(U).second)
+      AddressTaken.push_back({U, qualName(FD), typeString(Ctx, FD->getType())});
   }
 
   // Functions called with no CallExpr or DeclRefExpr naming them.
@@ -1043,6 +1141,14 @@ public:
   }
 };
 
+static void writeRef(json::OStream &J, const FunctionRef &R) {
+  J.object([&] {
+    J.attribute("usr", json::fixUTF8(R.Usr));
+    J.attribute("name", json::fixUTF8(R.Name));
+    J.attribute("signature", json::fixUTF8(R.Signature));
+  });
+}
+
 static void writeLoc(json::OStream &J, const Loc &L) {
   J.attribute("file", json::fixUTF8(L.File));
   J.attribute("line", L.Line);
@@ -1052,7 +1158,7 @@ static void writeLoc(json::OStream &J, const Loc &L) {
 struct TUResult {
   bool Ran = false;
   std::vector<FunctionFact> Functions;
-  std::vector<std::string> AddressTaken;
+  std::vector<FunctionRef> AddressTaken;
   std::string GlobalsHash;
 };
 
@@ -1139,7 +1245,7 @@ int main(int argc, const char **argv) {
     });
     J.attribute("globals_hash", R.GlobalsHash);
     J.attributeArray("address_taken", [&] {
-      for (const std::string &U : R.AddressTaken) J.value(json::fixUTF8(U));
+      for (const FunctionRef &F : R.AddressTaken) writeRef(J, F);
     });
     J.attributeArray("functions", [&] {
       for (const FunctionFact &F : R.Functions) {
@@ -1172,6 +1278,15 @@ int main(int argc, const char **argv) {
                 J.attribute("callee_name", json::fixUTF8(C.CalleeName));
                 J.attribute("callee_type", json::fixUTF8(C.CalleeType));
                 writeLoc(J, C.At);
+                if (C.Kind != "indirect") return;
+                J.attribute("through", json::fixUTF8(C.Through));
+                J.attribute("text_file", json::fixUTF8(C.TextFile));
+                J.attributeArray("text", [&] {
+                  for (unsigned N : {C.CalleeBegin, C.ArgsBegin, C.FieldBegin, C.FieldEnd}) J.value(N);
+                });
+                J.attributeArray("table", [&] {
+                  for (const FunctionRef &F : C.Table) writeRef(J, F);
+                });
               });
             }
           });

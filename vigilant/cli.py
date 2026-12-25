@@ -162,6 +162,10 @@ def verify_cmd(
     closed_program: bool = typer.Option(
         False, "--closed-program", help="The compile database is the whole program: nothing "
         "else calls its functions. Recorded as an assumption."),
+    contracts: Path = typer.Option(None, "--contracts", exists=True, dir_okay=False,
+                                   help="TOML file with what callbacks promise "
+                                        "(contracts/callbacks.py). Checks that rest on a "
+                                        "promise nobody could check are counted apart."),
     caller_levels: int = typer.Option(3, "--caller-levels",
                                       help="Caller levels to climb for undecided checks."),
     replay: bool = typer.Option(True, "--replay/--no-replay",
@@ -184,6 +188,7 @@ def verify_cmd(
     """
     import os
 
+    from vigilant.contracts import callbacks as cb
     from vigilant.contracts.dirty import affected, fingerprints
     from vigilant.engines.esbmc import EsbmcEngine
     from vigilant.engines.ikos import IkosEngine
@@ -210,6 +215,14 @@ def verify_cmd(
     names = set(function)
     workers = jobs or os.cpu_count() or 1
     root = root.resolve()
+    held = None
+    if contracts is not None:
+        try:
+            held = cb.check(cb.load(contracts), analysis, root,
+                            lambda source, unit: t1.prove_harness(source, unit, t1_budget),
+                            closed=closed_program)
+        except cb.ContractError as exc:
+            raise typer.BadParameter(str(exc)) from exc
     if replay and not sandboxed():
         typer.echo("replay skipped: the analysed program only runs in a sandbox (use the "
                    "vigilant-x Docker image with --network none)", err=True)
@@ -240,7 +253,7 @@ def verify_cmd(
             lambda fn: (not names or fn.name in names) and (scope is None or fn.usr in scope))
         rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
                   t1_budget_s=t1_budget, only=only, replay=replayer,
-                  closed=closed_program, levels=caller_levels)
+                  closed=closed_program, levels=caller_levels, callbacks=held)
     finally:
         if s is not None:
             s.close()

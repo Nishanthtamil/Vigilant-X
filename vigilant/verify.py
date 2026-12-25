@@ -20,7 +20,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from vigilant.contracts.callbacks import Callbacks
 from vigilant.engines.base import Engine, ObligationResult
+from vigilant.engines.esbmc import DECLARED
 from vigilant.engines.funnel import FunnelResult, verify
 from vigilant.frontend.facts import Function, UnitStatus
 from vigilant.models import Assumption, Evidence, Verdict
@@ -47,6 +49,20 @@ class VerifyReport:
     replays: int = 0
     replay_notes: list[str] = field(default_factory=list)
     escalated: dict[str, Verdict] = field(default_factory=dict)   # made safe by T2 -> before
+    contracts: list[str] = field(default_factory=list)      # what became of each contract
+    contract_rejected: bool = False
+
+    def on_declared_contract(self, oid: str) -> bool:
+        """Safe only if a callback nobody could check keeps its promise."""
+        r = self.results[oid]
+        return r.verdict in SAFE and any(a.kind == DECLARED for a in r.assumptions)
+
+    @property
+    def conditional(self) -> dict[Verdict, int]:
+        """How many of `counts` rest on a declared contract."""
+        c = Counter(self.results[o.id].verdict for o in self.obligations
+                    if self.on_declared_contract(o.id))
+        return {v: c[v] for v in SAFE if c[v]}
 
     @property
     def counts(self) -> dict[Verdict, int]:
@@ -56,7 +72,7 @@ class VerifyReport:
     @property
     def clean(self) -> bool:
         return (not self.units_not_analysed and not self.disagreements
-                and not self.soundness_violations
+                and not self.soundness_violations and not self.contract_rejected
                 and all(self.results[o.id].verdict in SAFE for o in self.obligations))
 
     def unknown_reasons(self, top: int = 8) -> list[tuple[str, int]]:
@@ -83,6 +99,7 @@ class VerifyReport:
                 "verdict": r.verdict.value, "engine": r.evidence.engine,
                 "engine_version": r.evidence.engine_version, "bound": r.evidence.bound,
                 "trace": [s.message for s in r.evidence.trace],
+                "on_declared_contract": self.on_declared_contract(o.id),
                 "assumptions": [a.model_dump() for a in r.assumptions],
                 **({"replay_test": r.evidence.replay_test,
                     "sanitizer_output": r.evidence.sanitizer_output}
@@ -91,6 +108,8 @@ class VerifyReport:
         return {
             "engines": dict(sorted(self.engines.items())),
             "counts": {v.value: n for v, n in self.counts.items()},
+            "of_these_on_declared_contracts": {v.value: n for v, n in self.conditional.items()},
+            "contracts": self.contracts,
             "candidates_hidden": 0 if show_candidates else self.counts.get(Verdict.CANDIDATE, 0),
             "disagreements": [{"id": i, "detail": d} for i, d in sorted(self.disagreements)],
             "units_not_analysed": self.units_not_analysed,
@@ -106,11 +125,12 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
         jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
         only: Callable[[Function], bool] | None = None,
         replay: Callable[[Function, list[Obligation]], SearchResult] | None = None,
-        closed: bool = False, levels: int = 3) -> VerifyReport:
+        closed: bool = False, levels: int = 3,
+        callbacks: Callbacks | None = None) -> VerifyReport:
     """`replay` searches for a crash from one program entry; None = stages 1-3."""
     funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
                                   t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only,
-                                  closed=closed, levels=levels)
+                                  closed=closed, levels=levels, callbacks=callbacks)
     by_usr = {f.usr: f for f in analysis.facts.functions}
     scope = [o for o in analysis.obligations
              if only is None or (o.function_usr in by_usr and only(by_usr[o.function_usr]))]
@@ -141,6 +161,8 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
         obligations=scope, escalated=funnel.escalated,
         results={o.id: results[o.id] for o in scope},
         disagreements=funnel.disagreements,
+        contracts=callbacks.lines() if callbacks else [],
+        contract_rejected=bool(callbacks and callbacks.rejected),
         engines={t0.name: t0.version(), t1.name: t1.version()},
         engine_runs=funnel.engine_runs,
         units_not_analysed=sorted(u.file for u in analysis.facts.units
@@ -155,12 +177,19 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
     for v, n in rep.counts.items():
         note = "  (hidden: not replayed; --show-candidates)" \
             if v is Verdict.CANDIDATE and not show_candidates else ""
-        lines.append(f"  {v.value:<14} {n:>7}  {100 * n / total:5.1f}%{note}")
-    safe = sum(rep.counts.get(v, 0) for v in SAFE)
+        held = rep.conditional.get(v, 0)
+        lines.append(f"  {v.value:<14} {n - held:>7}  {100 * (n - held) / total:5.1f}%{note}")
+        if held:
+            lines.append(f"    + {held} more if the declared contracts are kept")
+    held = sum(rep.conditional.values())
+    safe = sum(rep.counts.get(v, 0) for v in SAFE) - held
+    proven, bounded = (rep.counts.get(v, 0) - rep.conditional.get(v, 0)
+                       for v in (Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE))
+    more = f" {held} more under declared contracts;" if held else ""
     lines.append(f"coverage: {safe}/{total} obligations safe"
-                 f" ({rep.counts.get(Verdict.PROVEN_SAFE, 0)} proven,"
-                 f" {rep.counts.get(Verdict.BOUNDED_SAFE, 0)} bounded),"
+                 f" ({proven} proven, {bounded} bounded),{more}"
                  " single-threaded semantics; per-verdict assumptions in --out")
+    lines += rep.contracts
     if rep.escalated:
         lines.append(f"decided from calling contexts: {len(rep.escalated)}")
     for o in rep.obligations:

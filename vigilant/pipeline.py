@@ -25,6 +25,7 @@ class Analysis:
     graph: callgraph.CallGraph
     obligations: list[Obligation]
     units: list[CompileUnit] = field(default_factory=list)
+    contracts: str = ""     # digest of the callback contracts in force
 
     @property
     def set_hash(self) -> str:

@@ -93,6 +93,7 @@ def supported(version: str) -> bool:
 CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_FREE,
                      K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
 HARNESS = "__vx_harness"
+DECLARED = "declared-contract"      # assumption kind: rests on a promise nobody could check
 
 _CLAIM = re.compile(r"^\s+(?P<status>[A-Z][A-Z ]*?)\s+\[(?P<id>[^\]]+)\]\s+line +(?P<line>\d+)"
                     r"\s+(?P<msg>.*)$", re.M)
@@ -278,7 +279,8 @@ class EsbmcEngine:
         Computed once per harness: the run also covers every callee, and
         caller contexts read those results."""
         fn = task.harnessed
-        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s)
+        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s,
+               task.callbacks.digest if task.callbacks else "")
         with self._lock:
             slot = self._runs.setdefault(key, _Slot())
         with slot.lock:
@@ -302,6 +304,16 @@ class EsbmcEngine:
             args = shared
         if args.language != "c" or task.harnessed.is_method:
             return "C++ is not analysed by ESBMC yet"
+        if task.cone.contracts:
+            if task.callbacks is None or not set(task.cone.contracts) <= set(
+                    task.callbacks.applied):
+                return "a callback contract is not available"
+            args = replace(args, preprocessor=absolute_preprocessor(task.unit, args.preprocessor))
+            moved = task.callbacks.apply((task.unit, *task.linked), args)
+            if isinstance(moved, str):
+                return moved
+            (unit, *linked), args = moved
+            task = replace(task, unit=unit, linked=tuple(linked))
 
         with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
             if task.cone.program_entry:
@@ -346,6 +358,29 @@ class EsbmcEngine:
                     complete = upgraded = True
         return _Run(claims, complete, upgraded)
 
+    def prove_harness(self, source: str, unit: CompileUnit, budget_s: float) -> str:
+        """"" if the harness has no violation at all, or why that is not proven."""
+        if not supported(self.version()):
+            return f"unsupported ESBMC version {self.version()!r}"
+        args = tool_args(unit)
+        if not args.ok or args.language != "c":
+            return "its unit is not C with plain compile flags"
+        args = replace(args, preprocessor=absolute_preprocessor(unit, args.preprocessor))
+        with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
+            h = Path(tmp, "harness.c")
+            h.write_text(source)
+            r = run_tool([self.esbmc, str(h), str(STUBS), "--function", HARNESS,
+                          *self.common_args(args), *stub_args(), "--multi-property",
+                          "--unwind", str(self.unwind), "--timeout", f"{int(budget_s)}s"],
+                         budget_s + 15, cwd=unit.directory)
+        result, claims, unwinding = parse_output(r.stdout + r.stderr)
+        if r.timed_out or not result:
+            return "ESBMC gave no verdict"
+        bad = sorted({c.message for c in claims if c.status is not Status.PASS})
+        if bad or unwinding or result != "successful":
+            return bad[0] if bad else "a loop was cut"
+        return "" if claims else "nothing was checked"
+
     def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
         version = self.version()
         run = self._analyse(task, budget_s)
@@ -376,6 +411,12 @@ class EsbmcEngine:
             of = f" of {task.caller.name}" if task.caller else ""
             assumptions.append(Assumption(
                 kind="arbitrary-inputs", detail=f"parameters{of} and non-const globals arbitrary"))
+        for p in task.cone.contracts:
+            if task.callbacks and p in task.callbacks.applied:
+                a = task.callbacks.applied[p]
+                assumptions.append(Assumption(
+                    kind="checked-contract" if a.complete else DECLARED,
+                    detail=a.contract.text()))
         if bound is not None:
             assumptions.append(Assumption(kind="loop-bound",
                                           detail=f"loops and recursion unwound {bound} times"))
