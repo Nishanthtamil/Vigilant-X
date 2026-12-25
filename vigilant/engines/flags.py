@@ -13,7 +13,9 @@ analysing a different program.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit
 
@@ -116,3 +118,12 @@ def absolute_preprocessor(unit: CompileUnit, args: list[str]) -> list[str]:
             out.append(a)
             i += 1
     return out
+
+
+_LINE_DIRECTIVE = re.compile(rb"^[ \t]*#[ \t]*(?:line[ \t]+)?[0-9]", re.M)
+
+
+def has_line_directives(files: set[str]) -> bool:
+    """Engines report lines as renumbered by `#line`, the frontend physical ones.
+    With directives a check could be matched to the wrong obligation."""
+    return any(_LINE_DIRECTIVE.search(Path(f).read_bytes()) for f in sorted(files))

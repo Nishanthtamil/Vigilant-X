@@ -27,11 +27,13 @@ def function(name: str = "f", *, file: str = "a.c", unit: str | None = None,
 
 
 def obligation(oid: str, kind: ObligationKind, line: int, *, fn: Function | None = None,
-               file: str = "a.c", col: int = 1) -> Obligation:
+               file: str = "a.c", col: int = 1,
+               statement: tuple[int, int] = (0, 0)) -> Obligation:
     fn = fn or function()
     return Obligation(id=oid, kind=kind, detail="", function_usr=fn.usr,
                       function_name=fn.name, function_hash=fn.function_hash,
-                      location=SourceLocation(file=file, line=line, column=col))
+                      location=SourceLocation(file=file, line=line, column=col),
+                      statement=statement)
 
 
 def cone(*usrs: str, external: tuple[str, ...] = (), out_of_unit: tuple[str, ...] = (),

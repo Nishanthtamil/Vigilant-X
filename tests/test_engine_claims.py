@@ -83,6 +83,24 @@ def test_esbmc_failure_on_another_line_voids_its_kind_in_the_whole_function() ->
         None, Verdict.PROVEN_SAFE]
 
 
+def test_esbmc_failure_voids_only_the_statements_it_can_belong_to() -> None:
+    same = obligation("a", K.OUT_OF_BOUNDS, 6, statement=(5, 7))
+    loop = obligation("b", K.OUT_OF_BOUNDS, 9, statement=(3, 9))
+    after = obligation("c", K.OUT_OF_BOUNDS, 8, statement=(8, 8))
+    unknown = obligation("d", K.OUT_OF_BOUNDS, 8)
+    claims = [_claim(5, Status.FAIL, {K.OUT_OF_BOUNDS})]
+    assert _verdicts(_decide([same, loop, after, unknown], claims, per_line=False)) == [
+        None, None, Verdict.PROVEN_SAFE, None]
+
+
+def test_esbmc_failure_in_no_known_statement_voids_the_whole_function() -> None:
+    o = obligation("a", K.OUT_OF_BOUNDS, 8, statement=(8, 8))
+    other_kind = obligation("b", K.NULL_DEREF, 5, statement=(5, 5))
+    claims = [_claim(5, Status.FAIL, {K.OUT_OF_BOUNDS})]
+    assert _verdicts(_decide([o, other_kind], claims, per_line=False)) == [
+        None, Verdict.PROVEN_SAFE]
+
+
 def test_esbmc_inconclusive_claim_voids_its_kinds() -> None:
     o = obligation("o", K.SIGNED_OVERFLOW, 9)
     claims = [_claim(2, Status.INCONCLUSIVE, {K.SIGNED_OVERFLOW})]

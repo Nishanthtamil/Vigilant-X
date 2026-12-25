@@ -72,6 +72,13 @@ def context_hash(fn: Function, cone: Cone) -> str:
     return h.hexdigest()[:32]
 
 
+def statements_hash(fn: Function, obls: tuple[Obligation, ...]) -> str:
+    """Which checks share a statement's lines decides what a failure voids, and
+    the obligation IDs do not cover that."""
+    rel = [(a - fn.line, b - fn.line) if a else (0, 0) for a, b in (o.statement for o in obls)]
+    return hashlib.sha256(repr(rel).encode()).hexdigest()[:16]
+
+
 def _unit_for(fn: Function, analysis: Analysis, root: Path) -> CompileUnit | None:
     if 0 <= fn.unit_no < len(analysis.units):
         return analysis.units[fn.unit_no]
@@ -139,7 +146,7 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
         task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone,
                             caller=harnessed if called else None,
                             linked=linked if len(linked) == len(found) else ())
-        ctx = context_hash(harnessed, cone)
+        ctx = context_hash(harnessed, cone) + ":" + statements_hash(fn, obls)
         return task, ctx + (f":caller:{harnessed.usr}" if called else "")
 
     def run_in(g: Function, fn: Function, obls: tuple[Obligation, ...]) -> list[ObligationResult]:

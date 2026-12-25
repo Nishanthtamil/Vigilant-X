@@ -48,8 +48,8 @@ class Cone:
     # Non-const globals used only by callees in other units: a harness in this
     # unit has no declaration to make them arbitrary with.
     unreachable_globals: tuple[str, ...] = ()
-    # Const globals defined in another unit. Linked in, they may point to a
-    # mutable global that no harness here makes arbitrary.
+    # Const globals with pointers defined in another unit. Linked in, they may
+    # point to a mutable global that no harness here makes arbitrary.
     extern_consts: tuple[str, ...] = ()
     # Functions of the project named like one in stubs/libc.c, which therefore
     # cannot be linked.
@@ -148,7 +148,8 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
         unreachable_globals=tuple(sorted({g.name for g in globals_.values()
                                           if g.usr not in here})),
         extern_consts=tuple(sorted({g.name for m in members for g in m.globals
-                                    if g.is_const and g.init_hash == "extern"})),
+                                    if g.is_const and g.init_hash == "extern"
+                                    and g.holds_pointer})),
         redefined=tuple(sorted({f.name for f in by_usr.values()}
                                & (STUBBED | STUBBED_VALUES | CTYPE))),
     )

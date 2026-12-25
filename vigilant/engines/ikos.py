@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -40,7 +39,7 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import Claim, Status, decide
-from vigilant.engines.flags import tool_args
+from vigilant.engines.flags import has_line_directives, tool_args
 from vigilant.engines.libc import writes_nothing
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.models import ObligationKind as K
@@ -102,15 +101,6 @@ _SOUNDNESS = {"unexpected-operand", "ignored-store", "ignored-memory-copy",
               "recursive-function-call", "function-call-inline-asm",
               "unknown-function-call-pointer", "function-call"}
 _SIDE_EFFECT = {"ignored-call-side-effect-pointer-param", "ignored-call-side-effect"}
-
-
-_LINE_DIRECTIVE = re.compile(rb"^[ \t]*#[ \t]*(?:line[ \t]+)?[0-9]", re.M)
-
-
-def has_line_directives(files: set[str]) -> bool:
-    """IKOS reports lines as renumbered by `#line`, the frontend physical ones.
-    With directives a passing check could be matched to another obligation."""
-    return any(_LINE_DIRECTIVE.search(Path(f).read_bytes()) for f in sorted(files))
 
 
 def no_proof(o: Obligation) -> bool:

@@ -9,15 +9,20 @@ Engines and the frontend do not locate checks the same way (measured
   line-accurate, column somewhere inside the expression.
 * ESBMC reports every check of a statement at the statement's first line
   (`return a[0] +\\n a[i] +\\n *p;` puts the `a[i]` and `*p` checks on the
-  `return` line). Line matching would let a failure on one line pass as a
-  proof on the next, so ESBMC claims are only used per function and kind.
+  `return` line), or at a subexpression's. Line matching would let a failure
+  on one line pass as a proof on the next. The line is always one of the
+  statement's (measured 2026-12-25; the frontend's StatementLines defines
+  "statement"), so ESBMC claims are used per statement and kind.
 
 Rules, all erring towards *not* deciding:
 
 * Only kinds the engine checks (`checked`) are decided.
-* `per_line=False` (ESBMC): any failing or inconclusive claim in the function
-  voids every safe verdict of its kinds in that function. A failing claim on
-  the obligation's own line marks it CANDIDATE.
+* `per_line=False` (ESBMC): a failing or inconclusive claim voids the safe
+  verdicts of its kinds in every statement that includes its line. If no
+  obligation of its kinds is in such a statement, it voids them in the whole
+  function. An obligation whose statement is not known is voided by any such
+  claim in the function. A failing claim on the obligation's own line marks it
+  CANDIDATE.
 * `per_line=True` (IKOS): an obligation is safe only if a passing check on its
   line establishes exactly its kind (`proves`: a passing "unknown memory
   access" check is not enough for out-of-bounds, a buffer-overflow check
@@ -88,12 +93,19 @@ def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
         return (c.line == o.location.line and o.kind in c.kinds
                 and (not c.file or c.file == obligation_file[o.id]))
 
+    def may_be(c: Claim, o: Obligation) -> bool:
+        """Whether `c` can be a check of `o`."""
+        if per_line:
+            return at(c, o)
+        first, last = o.statement
+        return o.kind in c.kinds and first <= c.line <= last
+
     voided: set[K] = set()
     for c in claims:
         if c.foreign and c.status is not Status.PASS:
             voided |= c.kinds
     for c in bad:
-        if not per_line or not any(at(c, o) for o in obligations):
+        if not any(may_be(c, o) for o in obligations):
             voided |= c.kinds
 
     out: list[Decision] = []
@@ -108,7 +120,11 @@ def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
             fails.sort(key=lambda c: c.past_bound)   # prefer a trace within the bound
             out.append(Decision(Verdict.CANDIDATE, fails[0].message, fails[0].past_bound))
             continue
-        if o.id in no_proof or o.kind in voided or any(c.status is not Status.PASS for c in here):
+        if (o.id in no_proof or o.kind in voided
+                or any(c.status is not Status.PASS for c in here)
+                or any(may_be(c, o) for c in bad)
+                or (not per_line and o.statement == (0, 0)
+                    and any(o.kind in c.kinds for c in bad))):
             out.append(Decision(None))
             continue
         if obligation_file[o.id] != fn_file and bad:

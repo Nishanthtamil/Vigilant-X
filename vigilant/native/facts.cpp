@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/6";
+static const char *const kSchema = "vigilant-facts/7";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -401,6 +401,8 @@ struct SiteFact {
   std::string Kind;    // ObligationKind value (see vigilant/models.py)
   std::string Detail;  // what construct produced it: "subscript", "deref", "add", "free", ...
   Loc At;
+  // Lines of the statement it belongs to (see StatementLines); 0 = not known.
+  unsigned StmtBegin = 0, StmtEnd = 0;
 };
 
 struct GlobalFact {
@@ -408,6 +410,7 @@ struct GlobalFact {
   // Of the initialiser; "" = defined without one, "extern" = not defined here.
   std::string InitHash;
   bool IsConst = false;
+  bool HoldsPointer = true;  // its type contains a pointer, or may
 };
 
 struct FunctionFact {
@@ -487,6 +490,72 @@ private:
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Statement lines
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The lines of the statement each expression belongs to. ESBMC reports a check
+// somewhere in that range: usually on its first line, sometimes on that of a
+// subexpression (measured 2026-12-25; tests/data/soundness/lines.c). So:
+//   * a loop's condition and increment belong to the whole loop, those of `if`
+//     and `switch` to the lines up to the end of the condition;
+//   * a label or `case` belongs to the statement after it;
+//   * a statement expression is part of the statement around it;
+//   * in a macro, the range is that of the whole expansion.
+class StatementLines {
+public:
+  struct Range {
+    std::string File;
+    unsigned Begin = 0, End = 0;
+  };
+
+  StatementLines(SourceManager &SM, Locator &Locs) : SM(SM), Locs(Locs) {}
+
+  void addBody(const Stmt *S) { walk(S, Range(), false); }
+  Range of(const Stmt *S) const { return Lines.lookup(S); }
+
+private:
+  SourceManager &SM;
+  Locator &Locs;
+  llvm::DenseMap<const Stmt *, Range> Lines;
+
+  Range range(SourceLocation B, SourceLocation E) {
+    Range R;
+    if (B.isInvalid() || E.isInvalid()) return R;
+    Loc First = Locs.at(B), Last = Locs.at(SM.getExpansionRange(E).getEnd());
+    if (First.File != Last.File || !First.Line || Last.Line < First.Line) return R;
+    R.File = First.File;
+    R.Begin = First.Line;
+    R.End = Last.Line;
+    return R;
+  }
+
+  static bool isStatementOf(const Stmt *Parent, const Stmt *Child) {
+    if (isa<CompoundStmt>(Parent)) return true;
+    if (const auto *S = dyn_cast<IfStmt>(Parent)) return Child == S->getThen() || Child == S->getElse();
+    if (const auto *S = dyn_cast<SwitchStmt>(Parent)) return Child == S->getBody();
+    if (const auto *S = dyn_cast<WhileStmt>(Parent)) return Child == S->getBody();
+    if (const auto *S = dyn_cast<DoStmt>(Parent)) return Child == S->getBody();
+    if (const auto *S = dyn_cast<ForStmt>(Parent)) return Child == S->getBody();
+    return false;
+  }
+
+  Range own(const Stmt *S) {
+    SourceLocation End = S->getEndLoc();
+    if (const auto *If = dyn_cast<IfStmt>(S)) End = If->getCond()->getEndLoc();
+    if (const auto *Sw = dyn_cast<SwitchStmt>(S)) End = Sw->getCond()->getEndLoc();
+    return range(S->getBeginLoc(), End);
+  }
+
+  void walk(const Stmt *S, Range Cur, bool InExpr) {
+    if (!S) return;
+    Lines[S] = Cur;
+    InExpr |= isa<StmtExpr>(S);
+    for (const Stmt *C : S->children())
+      if (C) walk(C, !InExpr && isStatementOf(S, C) ? own(C) : Cur, InExpr);
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Body visitor: calls and check sites of one function
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -494,7 +563,19 @@ class BodyVisitor : public RecursiveASTVisitor<BodyVisitor> {
   using Base = RecursiveASTVisitor<BodyVisitor>;
 
 public:
-  BodyVisitor(ASTContext &Ctx, Locator &Locs, FunctionFact &Out) : Ctx(Ctx), Locs(Locs), Out(Out) {}
+  BodyVisitor(ASTContext &Ctx, Locator &Locs, FunctionFact &Out)
+      : Ctx(Ctx), Locs(Locs), Out(Out), Statements(Ctx.getSourceManager(), Locs) {}
+
+  void addBody(Stmt *S) {
+    Statements.addBody(S);
+    TraverseStmt(S);
+  }
+
+  // Runs before the more specific Visit functions of the same node.
+  bool VisitStmt(Stmt *S) {
+    Current = Statements.of(S);
+    return true;
+  }
 
   // Unevaluated operands do not execute: no sites inside them.
   bool TraverseUnaryExprOrTypeTraitExpr(UnaryExprOrTypeTraitExpr *E, DataRecursionQueue *Q = nullptr) {
@@ -728,6 +809,7 @@ public:
     G.Name = qualName(VD);
     G.Type = typeString(Ctx, VD->getType());
     G.IsConst = VD->getType().isConstQualified();
+    G.HoldsPointer = holdsPointer(VD->getType());
     if (Init) {
       Normalizer N(Ctx);
       N.addInitializer(Init);
@@ -765,6 +847,22 @@ private:
   FunctionFact &Out;
   llvm::SmallPtrSet<const Expr *, 16> AddressOnly;
   llvm::StringSet<> SeenGlobals;
+  StatementLines Statements;
+  StatementLines::Range Current;
+
+  // Integers can hold an address too, but reading memory through one needs a
+  // cast that engines treat as an arbitrary pointer.
+  static bool holdsPointer(QualType T) {
+    T = T.getCanonicalType();
+    if (const auto *A = T->getAsArrayTypeUnsafe()) return holdsPointer(A->getElementType());
+    if (T->isArithmeticType() || T->isEnumeralType()) return false;
+    if (const RecordDecl *RD = T->getAsRecordDecl()) {
+      const RecordDecl *Def = RD->getDefinition();
+      if (!Def || isa<CXXRecordDecl>(Def)) return true;
+      return llvm::any_of(Def->fields(), [](const FieldDecl *F) { return holdsPointer(F->getType()); });
+    }
+    return true;
+  }
 
   bool isNullPointer(const Expr *E) const {
     return E->isNullPointerConstant(Ctx, Expr::NPC_ValueDependentIsNotNull) != Expr::NPCK_NotNull;
@@ -796,6 +894,11 @@ private:
     S.Kind = Kind.str();
     S.Detail = Detail.str();
     S.At = Locs.at(L);
+    // Only if the site lies in it, in the same file.
+    if (Current.Begin && Current.File == S.At.File && Current.Begin <= S.At.Line && S.At.Line <= Current.End) {
+      S.StmtBegin = Current.Begin;
+      S.StmtEnd = Current.End;
+    }
     Out.Sites.push_back(std::move(S));
   }
 };
@@ -885,7 +988,7 @@ public:
     if (const auto *Ctor = dyn_cast<CXXConstructorDecl>(FD))
       for (CXXCtorInitializer *I : Ctor->inits())
         if (I->isWritten()) BV.TraverseStmt(I->getInit());
-    BV.TraverseStmt(FD->getBody());
+    BV.addBody(FD->getBody());
     Functions.push_back(std::move(F));
     return true;
   }
@@ -1064,6 +1167,7 @@ int main(int argc, const char **argv) {
                 J.attribute("type", json::fixUTF8(G.Type));
                 J.attribute("is_const", G.IsConst);
                 J.attribute("init_hash", G.InitHash);
+                J.attribute("holds_pointer", G.HoldsPointer);
               });
             }
           });
@@ -1073,6 +1177,8 @@ int main(int argc, const char **argv) {
                 J.attribute("kind", S.Kind);
                 J.attribute("detail", json::fixUTF8(S.Detail));
                 writeLoc(J, S.At);
+                J.attribute("stmt_begin", S.StmtBegin);
+                J.attribute("stmt_end", S.StmtEnd);
               });
             }
           });

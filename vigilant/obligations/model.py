@@ -41,6 +41,9 @@ class Obligation:
     function_name: str
     function_hash: str
     location: SourceLocation
+    # Lines of its statement, for engines that report checks per statement;
+    # (0, 0) = not known. Not part of the ID.
+    statement: tuple[int, int] = (0, 0)
 
     def key(self) -> tuple[str, str, str, int, int]:
         return (self.location.file, self.function_usr, self.kind.value,
@@ -73,6 +76,7 @@ def for_function(fn: Function) -> list[Obligation]:
             kind=kind, detail=s.detail, function_usr=fn.usr, function_name=fn.name,
             function_hash=fn.function_hash,
             location=SourceLocation(file=s.file, line=s.line, column=s.col),
+            statement=s.statement,
         ))
     return out
 

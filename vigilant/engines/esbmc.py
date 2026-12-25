@@ -34,8 +34,9 @@ Runs.
 2. If 1 was bounded, `--k-induction` on the same harness; VERIFICATION
    SUCCESSFUL upgrades to PROVEN_SAFE.
 
-Mapping is per function and kind (claims.py): ESBMC reports checks at the
-statement's first line.
+Mapping is per statement and kind (claims.py): ESBMC reports a check on one of
+its statement's lines, not on its own. With `#line` directives it is per
+function and kind.
 
 Memory model choices: malloc may fail (no --force-malloc-success), user
 assertions are not obligations (--no-assertions), signed overflow and
@@ -60,7 +61,12 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
-from vigilant.engines.flags import ToolArgs, absolute_preprocessor, tool_args
+from vigilant.engines.flags import (
+    ToolArgs,
+    absolute_preprocessor,
+    has_line_directives,
+    tool_args,
+)
 from vigilant.engines.libc import (
     ESBMC_CHECKED_CALLS,
     STUBBED,
@@ -348,7 +354,14 @@ class EsbmcEngine:
         bound = None if run.complete else self.unwind
         files = {o.id: str((task.root / o.location.file).resolve()) for o in task.obligations}
         fn_file = str((task.root / task.function.file).resolve())
-        decisions = decide(task.function, fn_file, task.obligations, run.claims,
+        obligations = task.obligations
+        try:
+            renumbered = has_line_directives({fn_file})
+        except OSError:
+            renumbered = True
+        if renumbered:
+            obligations = tuple(replace(o, statement=(0, 0)) for o in obligations)
+        decisions = decide(task.function, fn_file, obligations, run.claims,
                            CHECKED, per_line=False, complete=run.complete, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
         assumptions = [SINGLE_THREADED, NO_EARLIER_UB]

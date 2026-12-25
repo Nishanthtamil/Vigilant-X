@@ -96,7 +96,8 @@ class Engine(Protocol):
 # 5: globals reached only through another global's initialiser are arbitrary.
 # 6: callees in other units are linked in.
 # 7: library models; no proofs past a call through an arbitrary pointer.
-ADAPTER_REVISION = 7
+# 8: an ESBMC failure voids the statements it can belong to, not the function.
+ADAPTER_REVISION = 8
 
 
 def config_hash(engine: Engine) -> str:

@@ -25,7 +25,8 @@ from vigilant.engines.esbmc import (
     parse_output,
     violates,
 )
-from vigilant.engines.ikos import CHECK_KINDS, has_line_directives, no_proof, parse_report
+from vigilant.engines.flags import has_line_directives
+from vigilant.engines.ikos import CHECK_KINDS, no_proof, parse_report
 from vigilant.frontend.facts import GlobalVar
 from vigilant.models import ObligationKind as K
 

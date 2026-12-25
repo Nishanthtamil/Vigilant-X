@@ -24,7 +24,7 @@ from pathlib import Path
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/6"
+FACTS_SCHEMA = "vigilant-facts/7"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -47,6 +47,8 @@ class Site:
     file: str           # repo-relative
     line: int
     col: int
+    # First and last line of the statement it belongs to; (0, 0) = not known.
+    statement: tuple[int, int] = (0, 0)
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,7 @@ class GlobalVar:
     is_const: bool
     # Of its initialiser; "" = defined without one, "extern" = not defined in this unit.
     init_hash: str = ""
+    holds_pointer: bool = True   # its type contains a pointer, or may
 
 
 @dataclass(frozen=True)
@@ -182,9 +185,12 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
                              file=_rel(c["file"], root), line=c["line"], col=c["col"])
                         for c in f["calls"]),
             sites=tuple(Site(kind=s["kind"], detail=s["detail"], file=_rel(s["file"], root),
-                             line=s["line"], col=s["col"]) for s in f["sites"]),
+                             line=s["line"], col=s["col"],
+                             statement=(s["stmt_begin"], s["stmt_end"]))
+                        for s in f["sites"]),
             globals=tuple(GlobalVar(usr=g["usr"], name=g["name"], type=g["type"],
-                                    is_const=g["is_const"], init_hash=g["init_hash"])
+                                    is_const=g["is_const"], init_hash=g["init_hash"],
+                                    holds_pointer=g["holds_pointer"])
                           for g in f["globals"]),
             unit_globals=str(raw["globals_hash"]), params=tuple(f["params"]),
             is_variadic=f["is_variadic"],
