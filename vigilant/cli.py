@@ -168,9 +168,13 @@ def verify_cmd(
                                 help="Run the program from main under sanitizers to confirm "
                                      "bugs. Only in a sandbox (the Docker image)."),
     replay_budget: float = typer.Option(60.0, "--replay-budget",
-                                        help="ESBMC seconds per search from main and bound."),
+                                        help="Seconds per search: ESBMC from main per bound, "
+                                             "libFuzzer from a fuzz target per round."),
+    fuzz_runs: int = typer.Option(500_000, "--fuzz-runs", help="Inputs libFuzzer tries per "
+                                  "round on each LLVMFuzzerTestOneInput in the project."),
 ) -> None:
-    """Stages 1-4: obligations, IKOS (T0) and ESBMC (T1) per function, then replay from main.
+    """Stages 1-4: obligations, IKOS (T0) and ESBMC (T1) per function, then replay from
+    main and from the project's fuzz targets.
 
     Exit 0 only if every obligation in scope is proven or bounded safe, 1 if a bug was
     verified, 3 otherwise.
@@ -181,10 +185,12 @@ def verify_cmd(
     from vigilant.engines.esbmc import EsbmcEngine
     from vigilant.engines.ikos import IkosEngine
     from vigilant.frontend.compile_db import CompileDBError
-    from vigilant.frontend.facts import FrontendError
+    from vigilant.frontend.facts import FrontendError, Function
+    from vigilant.obligations.model import Obligation
     from vigilant.pipeline import analyze
+    from vigilant.replay.fuzz import fuzz, is_fuzz_target
     from vigilant.replay.runner import sandboxed
-    from vigilant.replay.search import search
+    from vigilant.replay.search import SearchResult, search
     from vigilant.store.sqlite import Store
     from vigilant.verify import render_summary, run
 
@@ -204,9 +210,13 @@ def verify_cmd(
     if replay and not sandboxed():
         typer.echo("replay skipped: the analysed program only runs in a sandbox (use the "
                    "vigilant-x Docker image with --network none)", err=True)
-    replayer = (lambda entry, obls: search(entry, obls, analysis, root, t1,
-                                           budget_s=replay_budget)) \
-        if replay and sandboxed() else None
+
+    def replay_from(entry: Function, obls: list[Obligation]) -> SearchResult:
+        if is_fuzz_target(entry):
+            return fuzz(entry, obls, analysis, root, runs=fuzz_runs, budget_s=replay_budget)
+        return search(entry, obls, analysis, root, t1, budget_s=replay_budget)
+
+    replayer = replay_from if replay and sandboxed() else None
     s = Store(store) if store else None
     try:
         scope: set[str] | None = None

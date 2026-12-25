@@ -4,7 +4,8 @@ vigilant/verify.py
 Stages 1-4 end to end: frontend, obligations, engine funnel, witness replay.
 Builds the verdict report for `vigilant-x verify`.
 
-Replay starts at each `main` (replay/search.py). A crash there that matches an
+Replay starts at each `main` (replay/search.py) and at each fuzz target of the
+project (replay/fuzz.py). A crash there that matches an
 obligation is VERIFIED_BUG whatever the engines said; if they had said
 PROVEN_SAFE, that is a soundness violation and is reported as one. Every other
 engine trace stays CANDIDATE and is hidden unless asked for. A run is clean
@@ -25,6 +26,7 @@ from vigilant.frontend.facts import Function, UnitStatus
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
+from vigilant.replay.fuzz import is_fuzz_target
 from vigilant.replay.search import SearchResult
 from vigilant.store.sqlite import Store
 
@@ -121,9 +123,9 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
     violations: list[str] = []
     replays, notes = 0, [] if replay else ["not run"]
     if replay is not None:
-        entries = [f for f in analysis.facts.functions if f.is_main]
+        entries = [f for f in analysis.facts.functions if f.is_main or is_fuzz_target(f)]
         if not entries:
-            notes.append("no main: nothing can be verified as a bug")
+            notes.append("no main or fuzz target: nothing can be verified as a bug")
         for entry in entries:
             found = replay(entry, scope)
             replays += found.replays

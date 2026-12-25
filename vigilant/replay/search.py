@@ -4,7 +4,8 @@ vigilant/replay/search.py
 Stage 4: find a crash that starts at a program entry and replay it.
 
 A counterexample for a function on its own (arbitrary arguments) is not a bug:
-no caller may ever pass them. So this stage starts only at `main`:
+no caller may ever pass them. So this stage starts only at a program entry:
+`main` here, or the project's own fuzz targets (fuzz.py). From `main`:
   1. ESBMC runs the whole program from `main`, with every unit main can reach,
      and exports the inputs of each counterexample.
   2. The original sources run on those inputs under sanitizers (runner.py).
@@ -19,7 +20,7 @@ from __future__ import annotations
 
 import re
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,7 +33,7 @@ from vigilant.models import Evidence, TraceStep, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
 from vigilant.replay.crash import match
-from vigilant.replay.runner import Program
+from vigilant.replay.runner import Program, ReplayRun
 
 BOUNDS = (8, 128)       # unwinding bounds tried in turn, until something is verified
 MAX_INPUTS = 24         # distinct counterexamples replayed per bound
@@ -47,6 +48,31 @@ class SearchResult:
     replays: int = 0            # program runs
     unmatched: list[str] = field(default_factory=list)  # crashes no obligation accounts for
     notes: list[str] = field(default_factory=list)      # why something was not replayed
+
+
+def record(out: SearchResult, runs: list[ReplayRun], candidates: list[Obligation], root: Path,
+           inputs: tuple[str, ...], recipe: Callable[[str], str], proposer: str) -> None:
+    """Turn the crashes of one input into verdicts. The first input that verifies
+    an obligation is kept. `recipe` gives the crashing test for a compiler."""
+    out.replays += sum(not r.error for r in runs)
+    for r in runs:
+        if r.error and r.error not in out.notes:
+            out.notes.append(r.error)
+        if r.crash is None:
+            continue
+        o = match(r.crash, candidates, root)
+        if o is None:
+            c = r.crash
+            out.unmatched.append(f"{c.kind.value} in {c.function} "
+                                 f"{Path(c.file).name}:{c.line} ({r.compiler})")
+        elif o.id not in out.verified:
+            out.inputs[o.id] = inputs
+            out.verified[o.id] = ObligationResult(
+                o.id, Verdict.VERIFIED_BUG,
+                Evidence(engine="replay", engine_version=f"{r.compiler}; {proposer}",
+                         trace=[TraceStep(location=o.location, message=r.crash.message)],
+                         replay_test=recipe(r.compiler), sanitizer_output=r.output),
+                [SINGLE_THREADED])
 
 
 def entry_units(entry: Function, analysis: Analysis, root: Path) -> list[CompileUnit]:
@@ -118,28 +144,8 @@ def search(entry: Function, obligations: Iterable[Obligation], analysis: Analysi
                 out.notes.append(note)
             for inputs in [v for v in vectors if v not in tried][:MAX_INPUTS]:
                 tried.add(inputs)
-                runs = program.run(inputs)
-                out.replays += sum(not r.error for r in runs)
-                for r in runs:
-                    if r.error and r.error not in out.notes:
-                        out.notes.append(r.error)
-                    if r.crash is None:
-                        continue
-                    o = match(r.crash, candidates, root)
-                    if o is None:
-                        c = r.crash
-                        out.unmatched.append(f"{c.kind.value} in {c.function} "
-                                             f"{Path(c.file).name}:{c.line} ({r.compiler})")
-                    elif o.id not in out.verified:
-                        out.inputs[o.id] = inputs
-                        out.verified[o.id] = ObligationResult(
-                            o.id, Verdict.VERIFIED_BUG,
-                            Evidence(engine="replay", engine_version=f"{r.compiler}; {version}",
-                                     trace=[TraceStep(location=o.location,
-                                                      message=r.crash.message)],
-                                     replay_test=program.recipe(inputs, r.compiler),
-                                     sanitizer_output=r.output),
-                            [SINGLE_THREADED])
+                record(out, program.run(inputs), candidates, root, inputs,
+                       lambda cc, v=inputs: program.recipe(v, cc), version)  # type: ignore[misc]
             if out.verified:
                 break
     out.unmatched = list(dict.fromkeys(out.unmatched))
