@@ -32,7 +32,7 @@ from vigilant.frontend.facts import Function
 from vigilant.models import Evidence, TraceStep, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
-from vigilant.replay.crash import match
+from vigilant.replay.crash import match, unplaced
 from vigilant.replay.runner import Program, ReplayRun
 
 BOUNDS = (8, 128)       # unwinding bounds tried in turn, until something is verified
@@ -59,6 +59,8 @@ def record(out: SearchResult, runs: list[ReplayRun], candidates: list[Obligation
         if r.error and r.error not in out.notes:
             out.notes.append(r.error)
         if r.crash is None:
+            if not r.error and (what := unplaced(r.output)):
+                out.unmatched.append(f"{what} ({r.compiler})")
             continue
         o = match(r.crash, candidates, root)
         if o is None:

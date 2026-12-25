@@ -93,6 +93,18 @@ def parse_crash(output: str, root: Path) -> Crash | None:
     return Crash(kind, *frame, message=re.split(r" (?:on (?:unknown )?address|at pc) ", msg)[0])
 
 
+def unplaced(output: str) -> str:
+    """What a report says that parse_crash() could not use, or "" if there is
+    none: a wild SEGV is a real crash, but does not say which check it broke."""
+    m = _ASAN_LINE.search(output) or _UBSAN_LINE.search(output)
+    if m is None:
+        return ""
+    where = next((f"{f['fn']} {os.path.basename(f['file'])}:{f['line']}"
+                  for f in _first_stack(output[m.end():]) if f["file"]), "unknown place")
+    what = re.split(r" (?:on (?:unknown )?address|at pc) ", m["msg"])[0]
+    return f"{what} in {where}"
+
+
 def match(crash: Crash, obligations: list[Obligation], root: Path) -> Obligation | None:
     """The obligation this crash violates. Sanitizer and frontend columns name
     different tokens of an access, so when a line has several obligations of

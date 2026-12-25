@@ -26,7 +26,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from vigilant.engines.base import run_tool
+from vigilant.engines.base import ToolRun, run_tool
 from vigilant.engines.flags import absolute_preprocessor, tool_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.replay.crash import Crash, parse_crash
@@ -35,11 +35,16 @@ COMPILERS = ("clang-18", "gcc")
 _CHECKS = "address,bounds,null,signed-integer-overflow,shift,integer-divide-by-zero"
 SANITIZE = ["-O0", "-g", "-w", "-fno-omit-frame-pointer", f"-fsanitize={_CHECKS}",
             "-fno-sanitize-recover=all"]
-# Functions of the reachable units may refer to units that main never reaches.
-LINK = ["-Wl,--unresolved-symbols=ignore-in-object-files", "-lm", "-lpthread"]
+# Position-dependent, so that link() can place missing symbols.
+LINK = ["-no-pie", "-lm", "-lpthread"]
+# Unmapped in a sanitized program, and not null.
+_MISSING_BASE, _MISSING_STEP = 0x70000000, 0x10000
 _ENV = ["ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=1:"
         "allocator_may_return_null=1:color=never",
         "UBSAN_OPTIONS=print_stacktrace=1:color=never"]
+_UNDEFINED = re.compile(r"undefined reference to `([^']+)'")
+_SEGV = re.compile(r"SEGV on unknown address 0x([0-9a-f]+) \(pc 0x([0-9a-f]+)")
+_NOT_LOADED = "error while loading shared libraries"
 _INT = re.compile(r"[+-]?\d+\Z")
 _TYPES = {
     "char": "char", "schar": "signed char", "uchar": "unsigned char", "short": "short",
@@ -60,6 +65,36 @@ class ReplayRun:
     crash: Crash | None
     output: str
     error: str = ""         # could not build or run: not the same as "no crash"
+
+
+def link(cmd: list[str], timeout_s: float, cwd: Path) -> tuple[ToolRun, list[str]]:
+    """Link, and return the symbols that no linked unit defines.
+
+    Functions of the reachable units may refer to units that main never reaches.
+    If the linker ignores such symbols, code can read whatever is at address 0
+    of the program and crash later on that garbage: a false bug. So each one
+    gets an unmapped address of its own, and `reached_missing` recognises a
+    crash there. (Measured: ignoring them also makes binaries that do not load.)"""
+    first = run_tool(cmd, timeout_s, cwd=cwd)
+    missing = sorted(set(_UNDEFINED.findall(first.stderr)))
+    if first.returncode == 0 or not missing:
+        return first, []
+    return run_tool([*cmd, *missing_args(missing)], timeout_s, cwd=cwd), missing
+
+
+def missing_args(missing: list[str]) -> list[str]:
+    return [f"-Wl,--defsym={name}={_MISSING_BASE + i * _MISSING_STEP:#x}"
+            for i, name in enumerate(missing)]
+
+
+def reached_missing(output: str, missing: list[str]) -> str:
+    """The missing symbol a run read, wrote or called, or ""."""
+    m = _SEGV.search(output)
+    for address in m.groups() if m else ():
+        i = (int(address, 16) - _MISSING_BASE) // _MISSING_STEP
+        if 0 <= i < len(missing):
+            return missing[i]
+    return ""
 
 
 def shim_source(inputs: tuple[str, ...]) -> str:
@@ -123,6 +158,7 @@ class Program:
         self.run_timeout_s = run_timeout_s
         self._objects: dict[str, tuple[list[str], str]] = {}   # compiler -> (objects, error)
         self.commands: dict[str, list[str]] = {}
+        self.missing: dict[str, list[str]] = {}   # compiler -> symbols no unit defines
 
     def _build(self, cc: str) -> tuple[list[str], str]:
         if cc in self._objects:
@@ -171,16 +207,22 @@ class Program:
             with tempfile.TemporaryDirectory(dir=self.work) as tmp:
                 shim, exe = Path(tmp, "vx_inputs.c"), Path(tmp, "replay")
                 shim.write_text(generated)
-                link = run_tool([cc, *SANITIZE, str(shim), *objects, "-o", str(exe), *LINK],
-                                self.build_timeout_s, cwd=Path(tmp))
-                if link.returncode != 0:
-                    out.append(ReplayRun(cc, None, "", f"{cc} link: {link.stderr[-300:]}"))
+                linked, missing = link([cc, *SANITIZE, str(shim), *objects, "-o", str(exe), *LINK],
+                                       self.build_timeout_s, Path(tmp))
+                self.missing[cc] = missing
+                if linked.returncode != 0:
+                    out.append(ReplayRun(cc, None, "", f"{cc} link: {linked.stderr[-300:]}"))
                     continue
                 r = run_tool(["env", *_ENV, str(exe)], self.run_timeout_s, cwd=Path(tmp),
                              stdin=stdin)
                 text = r.stderr + r.stdout
-                out.append(ReplayRun(cc, parse_crash(text, self.root), text[:6000],
-                                     "run timed out" if r.timed_out else ""))
+                error = "run timed out" if r.timed_out else ""
+                if r.returncode == 127 and _NOT_LOADED in text:
+                    error = f"{cc} program did not start: {text.strip()[-200:]}"
+                elif name := reached_missing(text, missing):
+                    error = f"replay reached {name}, which is in no unit that was linked"
+                out.append(ReplayRun(cc, None if error else parse_crash(text, self.root),
+                                     text[:6000], error))
         return out
 
     def recipe(self, inputs: tuple[str, ...], cc: str) -> str:
@@ -192,7 +234,8 @@ class Program:
         return self._recipe(fuzz_driver_source(data), cc, "")
 
     def _recipe(self, generated: str, cc: str, feed: str) -> str:
+        args = shlex.join([*LINK, *missing_args(self.missing.get(cc, []))])
         steps = [*self.commands.get(cc, []),
-                 f"{cc} {shlex.join(SANITIZE)} vx_inputs.c *.o -o replay {shlex.join(LINK)}",
+                 f"{cc} {shlex.join(SANITIZE)} vx_inputs.c *.o -o replay {args}",
                  f"{feed}env {' '.join(_ENV)} ./replay"]
         return "/*\n" + "\n".join(f" * $ {s}" for s in steps) + "\n */\n" + generated

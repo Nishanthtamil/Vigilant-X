@@ -9,8 +9,14 @@ import pytest
 
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.models import ObligationKind as K
-from vigilant.replay.crash import Crash, match, parse_crash
-from vigilant.replay.runner import Program, absolute_preprocessor, shim_source
+from vigilant.replay.crash import Crash, match, parse_crash, unplaced
+from vigilant.replay.runner import (
+    Program,
+    absolute_preprocessor,
+    missing_args,
+    reached_missing,
+    shim_source,
+)
 from vigilant.replay.search import read_testcases
 
 from .engine_helpers import function, obligation
@@ -114,3 +120,20 @@ def test_nothing_runs_outside_a_sandbox(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.delenv("VIGILANT_SANDBOX", raising=False)
     runs = Program([], tmp_path, tmp_path).run(())
     assert [r.crash for r in runs] == [None] and "not in a sandbox" in runs[0].error
+
+
+def test_a_crash_at_a_missing_symbol_is_recognised() -> None:
+    names = ["f", "g"]
+    assert missing_args(names) == ["-Wl,--defsym=f=0x70000000", "-Wl,--defsym=g=0x70010000"]
+    segv = "ERROR: AddressSanitizer: SEGV on unknown address 0x{} (pc 0x{} bp 0x7f"
+    assert reached_missing(segv.format("000070010004", "000000401000"), names) == "g"   # read
+    assert reached_missing(segv.format("000070000000", "000070000000"), names) == "f"   # call
+    for address in ("000000000000", "000070020000", "602000000010"):
+        assert reached_missing(segv.format(address, "000000401000"), names) == ""
+    assert reached_missing("", names) == ""
+
+
+def test_a_crash_without_a_kind_is_still_described(tmp_path: Path) -> None:
+    wild = _asan("SEGV", f"    #0 0x5a in f {tmp_path}/a.c:3:3\n")
+    assert parse_crash(wild, tmp_path) is None and unplaced(wild) == "SEGV in f a.c:3"
+    assert unplaced("all fine\n") == ""

@@ -33,43 +33,51 @@ from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
-from vigilant.replay.crash import parse_crash
-from vigilant.replay.runner import LINK, SANITIZE, Program, sandboxed
+from vigilant.replay.crash import parse_crash, unplaced
+from vigilant.replay.runner import LINK, SANITIZE, Program, link, reached_missing, sandboxed
 from vigilant.replay.search import SearchResult, entry_units, record
 
 TARGET = "LLVMFuzzerTestOneInput"
 CC = "clang-18"
+# libFuzzer counts a new stack depth as progress. The depth depends on how the
+# randomised stack start is aligned, so equal runs took one of two courses
+# (measured 2026-12-25: 7 against 5 of 12).
+DETERMINISTIC = ["-fno-sanitize-coverage=stack-depth"]
 ROUNDS = 5
 INPUT_TIMEOUT_S = 5         # one input running longer is a hang
 _ENV = ["ASAN_OPTIONS=detect_leaks=0:allocator_may_return_null=1:color=never",
         "UBSAN_OPTIONS=print_stacktrace=1:color=never"]
-_DONE = re.compile(r"^Done \d+ runs in ", re.M)
+_DONE = re.compile(r"^Done (\d+) runs in ", re.M)
 
 
 def is_fuzz_target(fn: Function) -> bool:
     return fn.name == TARGET and fn.externally_visible and not fn.is_method
 
 
-def build(units: list[CompileUnit], work: Path, skip: set[str]) -> tuple[Path | None, str]:
-    """The fuzzing binary, or why there is none. `skip`: functions left unchecked."""
+def build(units: list[CompileUnit], work: Path,
+          skip: set[str]) -> tuple[Path | None, str, list[str]]:
+    """The fuzzing binary, or why there is none, and the symbols it lacks.
+    `skip`: functions left unchecked."""
     ignore, exe = work / "ignore.txt", work / "fuzz"
     ignore.write_text("".join(f"fun:{name}\n" for name in sorted(skip)))
     objects = []
     for i, u in enumerate(units):
         args = tool_args(u)
         if not args.ok or args.language != "c" or args.word_size != 64:
-            return None, f"cannot fuzz {u.file.name}: only 64-bit C with plain flags"
+            return None, f"cannot fuzz {u.file.name}: only 64-bit C with plain flags", []
         obj = str(work / f"fuzz-{i}.o")
         r = run_tool([CC, *([f"-std={args.std}"] if args.std else []), *SANITIZE, "-O1",
-                      "-fsanitize=fuzzer-no-link", f"-fsanitize-ignorelist={ignore}",
+                      "-fsanitize=fuzzer-no-link", *DETERMINISTIC,
+                      f"-fsanitize-ignorelist={ignore}",
                       *absolute_preprocessor(u, args.preprocessor), "-c", str(u.file), "-o", obj],
                      60, cwd=work)
         if r.returncode != 0:
-            return None, f"{CC} failed on {u.file.name}: {r.stderr.strip()[:300]}"
+            return None, f"{CC} failed on {u.file.name}: {r.stderr.strip()[:300]}", []
         objects.append(obj)
-    r = run_tool([CC, *SANITIZE, "-fsanitize=fuzzer", *objects, "-o", str(exe), *LINK], 60,
-                 cwd=work)
-    return (exe, "") if r.returncode == 0 else (None, f"fuzzer link: {r.stderr[-300:]}")
+    r, missing = link([CC, *SANITIZE, "-fsanitize=fuzzer", *objects, "-o", str(exe), *LINK],
+                      60, work)
+    return (exe, "", missing) if r.returncode == 0 else (
+        None, f"fuzzer link: {r.stderr[-300:]}", [])
 
 
 def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis, root: Path, *,
@@ -91,7 +99,7 @@ def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis,
         work = Path(tmp)
         program = Program(units, root, work)
         for n in range(1, rounds + 1):
-            exe, error = build(units, work, skip)
+            exe, error, missing = build(units, work, skip)
             if exe is None:
                 note(error)
                 break
@@ -110,23 +118,29 @@ def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis,
                          "not a checked kind); fuzzing stopped there")
                 elif list(found.glob("oom-*")):
                     note(f"{entry.unit}: an input used over 2 GB; fuzzing stopped there")
-                elif not done or f"Done {runs} runs" not in text:
-                    note(f"{entry.unit}: fuzzing cut off after {budget_s:g}s")
+                elif done is None:
+                    note(f"{entry.unit}: the fuzzer failed: {text.strip()[-200:]}")
+                elif int(done[1]) < runs:
+                    note(f"{entry.unit}: fuzzing cut off after {budget_s:g}s and "
+                         f"{done[1]} of {runs} runs")
                 else:
                     note(f"{entry.unit}: round {n}: no crash in {runs} runs")
+                break
+            if name := reached_missing(text, missing):
+                note(f"{entry.unit}: fuzzing reached {name}, which is in no unit that was linked")
                 break
             data = crashes[0].read_bytes()
             replayed = program.run_fuzz_target(data)
             record(out, replayed, candidates, root, (data.hex(),),
                    lambda cc, d=data: program.fuzz_recipe(d, cc),  # type: ignore[misc]
                    f"input from libFuzzer, seed {n}")
-            if all(x.crash is None for x in replayed):
+            if not any(x.crash or x.error or unplaced(x.output) for x in replayed):
                 after = " (damage by bugs already found is likely)" if skip else ""
                 note(f"{entry.unit}: round {n}: the crash did not replay{after}")
             crashed = {c.function for c in (*(x.crash for x in replayed), parse_crash(text, root))
                        if c is not None}
-            if not crashed - skip:
-                break       # the next round would stop at the same place
+            # Nothing new to skip: another seed may still reach the same bug in a
+            # way the sanitizers can name (a wild SEGV has no kind).
             skip |= crashed
     out.unmatched = list(dict.fromkeys(out.unmatched))
     return out
