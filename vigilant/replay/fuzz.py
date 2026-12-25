@@ -14,7 +14,13 @@ Finding nothing is no evidence of safety and changes no verdict.
 
 libFuzzer stops at its first crash, which would hide every bug behind it. So
 the target is fuzzed in rounds: the functions that crashed are built without
-sanitizers in the next round. The replay build always checks everything.
+sanitizers in the next round. The replay build always checks everything. Each
+round goes on from the inputs the earlier ones collected.
+
+Random bytes are rejected by the first header check of most formats, so valid
+sample files matter most (measured 2026-12-25: 5% of stb_vorbis reached without
+any). They are taken from where projects keep them for OSS-Fuzz, next to the
+target: `<target>_seed_corpus/` and `<target>.dict`; and from `seeds`.
 
 Seed and number of runs are fixed. The time budget is only a safety net; if it
 cuts a round short, the result depends on the machine and a note says so.
@@ -22,6 +28,7 @@ cuts a round short, the result depends on the machine and a note says so.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import tempfile
 from collections.abc import Iterable
@@ -43,7 +50,9 @@ CC = "clang-18"
 # randomised stack start is aligned, so equal runs took one of two courses
 # (measured 2026-12-25: 7 against 5 of 12).
 DETERMINISTIC = ["-fno-sanitize-coverage=stack-depth"]
-ROUNDS = 5
+ROUNDS = 10
+MAX_LEN = 32_768            # larger samples are left out
+MIN_LEN = 4_096             # inputs may grow to this, or to the largest sample
 INPUT_TIMEOUT_S = 5         # one input running longer is a hang
 _ENV = ["ASAN_OPTIONS=detect_leaks=0:allocator_may_return_null=1:color=never",
         "UBSAN_OPTIONS=print_stacktrace=1:color=never"]
@@ -80,8 +89,25 @@ def build(units: list[CompileUnit], work: Path,
         None, f"fuzzer link: {r.stderr[-300:]}", [])
 
 
+def seed_files(target: Path, extra: Iterable[Path] = ()) -> tuple[list[Path], int]:
+    """Sample inputs for a target, and how many were left out for their size."""
+    found = []
+    for d in (target.with_name(target.stem + "_seed_corpus"), *extra):
+        found += [f for f in sorted(d.rglob("*")) if f.is_file() and not f.is_symlink()]
+    fit = [f for f in found if 0 < f.stat().st_size <= MAX_LEN]
+    return fit, len(found) - len(fit)
+
+
+def collect(corpus: Path, files: Iterable[Path]) -> None:
+    """Named by content, so equal samples run once and in the same order."""
+    for f in files:
+        data = f.read_bytes()
+        (corpus / hashlib.sha256(data).hexdigest()[:32]).write_bytes(data)
+
+
 def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis, root: Path, *,
-         runs: int = 500_000, budget_s: float = 60.0, rounds: int = ROUNDS) -> SearchResult:
+         runs: int = 500_000, budget_s: float = 60.0, rounds: int = ROUNDS,
+         seeds: Iterable[Path] = ()) -> SearchResult:
     out = SearchResult()
     if not sandboxed():
         out.notes.append("not in a sandbox (VIGILANT_SANDBOX is not set)")
@@ -98,6 +124,15 @@ def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis,
     with tempfile.TemporaryDirectory(prefix="vx_fuzz_") as tmp:
         work = Path(tmp)
         program = Program(units, root, work)
+        target, corpus = root / entry.file, work / "corpus"
+        corpus.mkdir()
+        files, too_large = seed_files(target, seeds)
+        collect(corpus, files)
+        if too_large:
+            note(f"{entry.unit}: {too_large} sample files over {MAX_LEN} bytes or empty, not used")
+        longest = max([MIN_LEN, *(f.stat().st_size for f in files)])
+        words = target.with_suffix(".dict")
+        dictionary = [f"-dict={words}"] if words.is_file() else []
         for n in range(1, rounds + 1):
             exe, error, missing = build(units, work, skip)
             if exe is None:
@@ -108,16 +143,19 @@ def fuzz(entry: Function, obligations: Iterable[Obligation], analysis: Analysis,
             r = run_tool(["env", *_ENV, str(exe), f"-seed={n}", f"-runs={runs}",
                           f"-timeout={INPUT_TIMEOUT_S}", "-rss_limit_mb=2048",
                           f"-max_total_time={max(1, int(budget_s))}",
-                          f"-artifact_prefix={found}/"], budget_s + 30, cwd=found)
+                          f"-max_len={longest}", *dictionary,
+                          f"-artifact_prefix={found}/", str(corpus)], budget_s + 30, cwd=found)
             text = r.stderr + r.stdout
             crashes = sorted(found.glob("crash-*"))
             if not crashes:
                 done = _DONE.search(text)
                 if list(found.glob("timeout-*")):
                     note(f"{entry.unit}: an input ran for over {INPUT_TIMEOUT_S}s (a hang is "
-                         "not a checked kind); fuzzing stopped there")
+                         "not a checked kind); that round stopped there")
+                    continue    # with another seed
                 elif list(found.glob("oom-*")):
-                    note(f"{entry.unit}: an input used over 2 GB; fuzzing stopped there")
+                    note(f"{entry.unit}: an input used over 2 GB; that round stopped there")
+                    continue
                 elif done is None:
                     note(f"{entry.unit}: the fuzzer failed: {text.strip()[-200:]}")
                 elif int(done[1]) < runs:

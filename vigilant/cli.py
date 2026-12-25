@@ -172,6 +172,9 @@ def verify_cmd(
                                              "libFuzzer from a fuzz target per round."),
     fuzz_runs: int = typer.Option(500_000, "--fuzz-runs", help="Inputs libFuzzer tries per "
                                   "round on each LLVMFuzzerTestOneInput in the project."),
+    seeds: list[Path] = typer.Option([], "--seeds", exists=True, file_okay=False,
+                                     help="Directory of sample inputs for the fuzz targets, "
+                                          "besides <target>_seed_corpus/. Repeatable."),
 ) -> None:
     """Stages 1-4: obligations, IKOS (T0) and ESBMC (T1) per function, then replay from
     main and from the project's fuzz targets.
@@ -213,7 +216,8 @@ def verify_cmd(
 
     def replay_from(entry: Function, obls: list[Obligation]) -> SearchResult:
         if is_fuzz_target(entry):
-            return fuzz(entry, obls, analysis, root, runs=fuzz_runs, budget_s=replay_budget)
+            return fuzz(entry, obls, analysis, root, runs=fuzz_runs, budget_s=replay_budget,
+                        seeds=seeds)
         return search(entry, obls, analysis, root, t1, budget_s=replay_budget)
 
     replayer = replay_from if replay and sandboxed() else None

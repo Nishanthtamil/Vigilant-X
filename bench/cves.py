@@ -14,15 +14,25 @@ that matches an obligation) no longer crashes, on the same input, on the fix
 commit. Bugs that crash on both are other bugs and are listed apart. The parent
 may hold more than one bug that the commit fixes, so the function is shown.
 
+Disclosure. Every crashing input also runs on the newest upstream commit
+("latest"). A bug that still crashes there may be unknown to the project: it is
+left out of the published results, which only count it, and its details go to
+.tools/cve/undisclosed.json (not in git) to be reported upstream first.
+
 Entry points are the general drivers in bench/cve/<library>/target.c, written
 by us against the public API and shared by all cases of the library. They are
 not aimed at any CVE. A bug that needs an API call they do not make, or an
 input of gigabytes, is missed and counted as missed.
+
+Seeds are sample files the project had before the fix ("samples": directories in
+the parent commit) and ordinary valid files from bench/cve/make_seeds.py. Files
+added with or after a fix are never used: they often are the crashing input.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import os
@@ -46,12 +56,15 @@ _EXIF = [f"libexif/{n}.c" for n in (
     "exif-loader", "exif-log", "exif-mem", "exif-mnote-data", "exif-tag", "exif-utils",
     *(f"{v}/{n}" for v in ("canon", "fuji", "olympus", "pentax")
       for n in (f"exif-mnote-data-{v}", f"mnote-{v}-entry", f"mnote-{v}-tag")))]
+# "latest": the newest upstream commit when the case list was made (2026-12-25).
 # "cases": fix commit -> CVEs its message cites.
 LIBRARIES: dict[str, dict[str, Any]] = {
     "libexif": {
+        "latest": "42006e88aac2",
         "url": "https://github.com/libexif/libexif.git", "sources": _EXIF,
         "flags": ["-I.", "-Ilibexif", '-DGETTEXT_PACKAGE="libexif-12"', '-DLOCALEDIR="/"'],
         "generated": {"config.h": "", "libexif/_stdint.h": "#include <stdint.h>\n"},
+        "samples": ["test/testdata"],
         "cases": {
             "28d48aeb7f": "CVE-2012-2814", "51dd79380c": "CVE-2012-2840",
             "f5e7294ab5": "CVE-2012-2813", "03afda072d": "CVE-2012-2812",
@@ -62,11 +75,14 @@ LIBRARIES: dict[str, dict[str, Any]] = {
             "ec412aa458": "CVE-2020-13113", "ce03ad7ef4": "CVE-2020-0198",
             "9266d14b5c": "CVE-2020-0452"}},
     "stb_vorbis": {
+        "latest": "21866938dc82",
         "url": "https://github.com/nothings/stb.git", "sources": ["stb_vorbis.c"],
         "flags": ["-I."], "cases": {"98fdfc6df8": "CVE-2019-13217 to CVE-2019-13223"}},
     "expat": {
+        "latest": "434fc8385071",
         "url": "https://github.com/libexpat/libexpat.git", "subdir": "expat",
         "sources": ["lib/xmlparse.c", "lib/xmlrole.c", "lib/xmltok.c"],
+        "latest_only": ["lib/xcs.c"],
         "flags": ["-I.", "-Ilib", "-DHAVE_EXPAT_CONFIG_H", "-DXML_STATIC"],
         "generated": {"expat_config.h": (
             "#define BYTEORDER 1234\n#define HAVE_MEMMOVE 1\n#define STDC_HEADERS 1\n"
@@ -78,8 +94,9 @@ LIBRARIES: dict[str, dict[str, Any]] = {
             "9f93e8036e": "CVE-2022-22822 to CVE-2022-22827", "847a645152": "CVE-2022-23852",
             "ede41d1e18": "CVE-2022-23990", "98599f6dcc": "CVE-2026-66046"}},
     "cJSON": {
+        "latest": "6d9f2443ab07",
         "url": "https://github.com/DaveGamble/cJSON.git", "flags": ["-I."],
-        "sources": ["cJSON.c", "cJSON_Utils.c"],
+        "sources": ["cJSON.c", "cJSON_Utils.c"], "samples": ["fuzzing/inputs", "tests/inputs"],
         "cases": {"60ff122ef5": "CVE-2023-50471, CVE-2023-50472", "a328d65ad4": "CVE-2023-26819",
                   "74e1ff4994": "CVE-2025-57052"}},
 }
@@ -125,15 +142,40 @@ def jobs(only: str | None, runs: int, budget: float) -> list[dict[str, Any]]:
     for lib, c in LIBRARIES.items():
         if only not in (None, lib):
             continue
-        units = [{"file": f, "arguments": ["cc", *c["flags"], "-w", "-c", f]}
-                 for f in ["vx_target.c", *c["sources"]]]
+        def build(files: list[str], flags: list[str] = c["flags"]) -> list[dict[str, Any]]:
+            return [{"file": f, "arguments": ["cc", *flags, "-w", "-c", f]} for f in files]
+
+        units = build(["vx_target.c", *c["sources"]])
+        latest_units = units + build(c.get("latest_only", []))
         for sha, cves in c["cases"].items():
+            newest = checkout(lib, c["latest"])
             before, after = checkout(lib, f"{sha}^"), checkout(lib, sha)
             out.append({"id": f"{lib} {sha}", "library": lib, "fix": sha, "cves": cves,
                         "root": f"/out/{before.relative_to(WORK)}", "units": units,
                         "control": f"/out/{after.relative_to(WORK)}", "runs": runs,
+                        "latest": f"/out/{newest.relative_to(WORK)}",
+                        "latest_units": latest_units,
+                        "seeds": [f"/src/bench/cve/{lib}/seeds",
+                                  *(f"/out/{(before / d).relative_to(WORK)}"
+                                    for d in c.get("samples", []) if (before / d).is_dir())],
                         "budget": budget})
     return out
+
+
+def withhold(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Take the bugs that the newest upstream version still has out of `rows`.
+    Anything that crashed without a verdict may be one too, so only its hash stays."""
+    held = []
+    for r in rows:
+        for b in r.get("verified", []):
+            if not b["latest_clean"]:
+                held.append({"case": r["id"], **b})
+        r["verified"] = [b for b in r.get("verified", []) if b["latest_clean"]]
+        for u in r.get("unmatched", []):
+            held.append({"case": r["id"], "unmatched": u})
+        r["unmatched"] = [hashlib.sha256(u.encode()).hexdigest()[:16]
+                          for u in r.get("unmatched", [])]
+    return held
 
 
 def fixed_bugs(row: dict[str, Any]) -> list[dict[str, Any]]:
@@ -159,7 +201,8 @@ def render(result: dict[str, Any]) -> list[str]:
              f"Generated by `python -m bench.cves` on {result['date']} at `{result['commit']}`. "
              f"{result['config']}. Wall time {result['seconds']:.0f}s.", "",
              f"**Found: {s['found']} of {s['cases']} CVE fixes.** Verified bugs that the fix does "
-             f"not remove (function and kind): {s['other_bugs']}. Errors: {len(s['errors'])}.", "",
+             f"not remove (function and kind): {s['other_bugs']}. Withheld because the newest "
+             f"upstream version still has them: {s['withheld']}. Errors: {len(s['errors'])}.", "",
              "| Library | Fix | CVEs | Bugs the fix removes | Notes |",
              "| --- | --- | --- | --- | --- |"]
     for r in result["rows"]:
@@ -189,8 +232,8 @@ def publish(result: dict[str, Any]) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bench.cves")
     ap.add_argument("--only", choices=list(LIBRARIES))
-    ap.add_argument("--runs", type=int, default=300_000, help="inputs per round")
-    ap.add_argument("--budget", type=float, default=120, help="seconds per round, a safety net")
+    ap.add_argument("--runs", type=int, default=150_000, help="inputs per round")
+    ap.add_argument("--budget", type=float, default=300, help="seconds per round, a safety net")
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--no-publish", action="store_true")
     args = ap.parse_args(argv)
@@ -210,13 +253,17 @@ def main(argv: list[str] | None = None) -> int:
     done = {r["id"]: r for r in map(json.loads, p.stdout.splitlines())}
     rows = [{**{k: j[k] for k in ("id", "library", "fix", "cves")},
              **done.get(j["id"], {"error": "missing"})} for j in todo]
+    held = withhold(rows)
+    (WORK / "undisclosed.json").write_text(json.dumps(held, indent=1))
+    withheld = len({(h["case"].split()[0], h["function"], h["kind"])
+                    for h in held if "function" in h})
     result: dict[str, Any] = {
         "date": date.today().isoformat(), "commit": commit,
         "seconds": round(time.monotonic() - start, 1),
-        "config": f"libFuzzer (Clang 18), {args.runs} inputs per round, up to 5 rounds, fixed "
-                  f"seeds, no seed corpus; replay with clang-18 and gcc, ASan+UBSan; image "
-                  f"`{IMAGE}`",
-        "score": score(rows), "rows": rows}
+        "config": f"libFuzzer (Clang 18), {args.runs} inputs per round, up to 10 rounds, fixed "
+                  "random seeds, sample files from before each fix and generic ones; replay "
+                  f"with clang-18 and gcc, ASan+UBSan; image `{IMAGE}`",
+        "score": {**score(rows), "withheld": withheld}, "rows": rows}
     if args.no_publish:
         print("\n".join(render(result)))
     else:

@@ -30,17 +30,21 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
         bad = [f"{u.file}: {u.errors[:1]}" for u in analysis.facts.units if u.errors]
         return {"id": job["id"], "error": f"does not compile or has no target {bad[:2]}"}
     r = fuzz(entries[0], analysis.obligations, analysis, root, runs=job["runs"],
-             budget_s=job["budget"])
+             budget_s=job["budget"], seeds=[Path(s) for s in job.get("seeds", [])])
     by_id = {o.id: o for o in analysis.obligations}
     clean: dict[str, bool] = {}
-    if job["control"]:
-        c_root = Path(job["control"])
+    latest: dict[str, bool] = {}
+    for control, survives in ((job["control"], clean), (job.get("latest"), latest)):
+        if not control:
+            continue
+        c_root = Path(control)
         units = [CompileUnit(file=c_root / u["file"], directory=c_root,
-                             arguments=tuple(u["arguments"])) for u in job["units"]]
+                             arguments=tuple(u["arguments"]))
+                 for u in job["latest_units" if survives is latest else "units"]]
         with tempfile.TemporaryDirectory(prefix="vx_control_") as tmp:
             program = Program(units, c_root, Path(tmp))
             for (data,) in dict.fromkeys(r.inputs.values()):
-                clean[data] = not any(x.error or x.crash or unplaced(x.output)
+                survives[data] = not any(x.error or x.crash or unplaced(x.output)
                                       for x in program.run_fuzz_target(bytes.fromhex(data)))
     return {"id": job["id"], "replays": r.replays, "notes": r.notes, "unmatched": r.unmatched,
             "seconds": round(time.monotonic() - start, 1),
@@ -48,7 +52,8 @@ def run_job(job: dict[str, Any]) -> dict[str, Any]:
                 "kind": by_id[i].kind.value, "function": by_id[i].function_name,
                 "file": by_id[i].location.file, "line": by_id[i].location.line,
                 "message": v.evidence.trace[0].message, "input": r.inputs[i][0],
-                "control_clean": clean.get(r.inputs[i][0])}
+                "control_clean": clean.get(r.inputs[i][0]),
+                **({"latest_clean": latest[r.inputs[i][0]]} if job.get("latest") else {})}
                 for i, v in r.verified.items()), key=lambda b: (b["file"], b["line"]))}
 
 

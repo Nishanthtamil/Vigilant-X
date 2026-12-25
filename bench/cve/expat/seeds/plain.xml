@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE r SYSTEM "r.dtd" [
+<!ELEMENT r (a|b)*>
+<!ATTLIST a x CDATA "1" y ID #IMPLIED>
+<!ENTITY e "text">
+<!ENTITY % p "<!ELEMENT b (#PCDATA)>">
+%p;
+<!NOTATION n PUBLIC "n">
+]>
+<r xmlns:q="urn:q"><!-- c --><a y="i">&e;&#65;</a><q:b q:z="2"><![CDATA[d]]></q:b><?pi x?></r>

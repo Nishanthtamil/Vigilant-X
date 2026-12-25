@@ -14,7 +14,7 @@ import pytest
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.facts import ProjectFacts
 from vigilant.pipeline import Analysis
-from vigilant.replay.fuzz import TARGET, fuzz, is_fuzz_target
+from vigilant.replay.fuzz import MAX_LEN, TARGET, collect, fuzz, is_fuzz_target, seed_files
 from vigilant.replay.runner import Program, fuzz_driver_source
 
 from .engine_helpers import function
@@ -34,6 +34,23 @@ def test_driver_passes_the_bytes_in_a_block_of_their_size() -> None:
     src = fuzz_driver_source(b"A\x00\xff")
     assert "{65, 0, 255}" in src and "size_t size = 3;" in src and "malloc(size)" in src
     assert "size_t size = 0;" in fuzz_driver_source(b"")
+
+
+def test_samples_come_from_the_corpus_of_the_target_and_the_given_directories(
+        tmp_path: Path) -> None:
+    own, extra, corpus = tmp_path / "parse_seed_corpus", tmp_path / "more", tmp_path / "c"
+    for d in (own / "sub", extra, corpus, tmp_path / "other_seed_corpus"):
+        d.mkdir(parents=True)
+    (own / "sub" / "a").write_bytes(b"A")
+    (extra / "same").write_bytes(b"A")
+    (extra / "b").write_bytes(b"B")
+    (extra / "large").write_bytes(b"x" * (MAX_LEN + 1))
+    (extra / "link").symlink_to("/etc/passwd")
+    (tmp_path / "other_seed_corpus" / "x").write_bytes(b"X")
+    files, left_out = seed_files(tmp_path / "parse.c", [extra])
+    assert (len(files), left_out) == (3, 1)
+    collect(corpus, files)
+    assert sorted(f.read_bytes() for f in corpus.iterdir()) == [b"A", b"B"]
 
 
 def test_nothing_is_fuzzed_outside_a_sandbox(tmp_path: Path,

@@ -1,0 +1,2 @@
+{"a":[1,-2.5e3,true,null],"b":{"c":"x\u00e9\n"}}
+[{"op":"add","path":"/a/1","value":7},{"op":"remove","path":"/b/c"},{"op":"move","from":"/a/0","path":"/d"},{"op":"test","path":"/a","value":[]}]
