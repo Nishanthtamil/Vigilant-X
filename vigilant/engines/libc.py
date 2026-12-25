@@ -38,7 +38,8 @@ ESBMC_MODELLED = MODELLED | {
 # ESBMC treats these by name whatever the program defines, so stubs/libc.c
 # defines them under another one.
 RENAMED = {n: f"__vx_{n}" for n in (
-    "sscanf", "fscanf", "scanf", "swscanf", "sprintf", "snprintf", "vsprintf", "vsnprintf")}
+    "sscanf", "fscanf", "scanf", "swscanf", "sprintf", "snprintf", "vsprintf", "vsnprintf",
+    "realloc")}
 
 # Defined in stubs/libc.c, which checks every pointer argument.
 STUBBED = frozenset(RENAMED) | {

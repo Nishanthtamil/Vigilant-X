@@ -80,6 +80,37 @@ int realloc_stale(void) {
   free(q);
   return 0;
 }
+/* glibc's realloc(p, 0) frees p and returns NULL. */
+int realloc_zero_free(unsigned n) {
+  int *p = malloc(8);
+  if (!p) return 0;
+  int *q = realloc(p, n);
+  if (!q) {
+    free(p); /* BUG: double-free */
+    return 0;
+  }
+  free(q);
+  return 0;
+}
+int realloc_zero_read(unsigned n) {
+  int *p = malloc(8);
+  if (!p) return 0;
+  p[0] = 1;
+  int *q = realloc(p, n);
+  if (!q) return p[0]; /* BUG: use-after-free */
+  free(q);
+  return 0;
+}
+int realloc_not_zero(unsigned n) {
+  int *p = malloc(8);
+  if (!p || n < 8) return 0;
+  p[0] = 1;
+  int *q = realloc(p, n);
+  if (!q) return p[0]; /* SAFE: use-after-free, out-of-bounds, null-deref */
+  q[1] = 1;            /* SAFE: use-after-free, out-of-bounds, null-deref */
+  free(q);             /* SAFE: double-free */
+  return 0;
+}
 int free_twice(void) {
   int *p = malloc(4);
   free(p);

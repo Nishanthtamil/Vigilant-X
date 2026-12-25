@@ -9,8 +9,10 @@
  * Models exist only where ESBMC 8.8's own are missing or were measured to miss
  * a violation (2026-12-25): sscanf ignores bad destinations and sources, write
  * does not read its buffer, errno never changes, ctype functions accept any
- * int, sprintf misses an overflow by %g, vsnprintf checks nothing. scanf and
- * printf functions are intercepted by name, so they are renamed (-D).
+ * int, sprintf misses an overflow by %g, vsnprintf checks nothing, realloc to a
+ * size that may be 0 leaves the old block alive when it returns NULL. scanf and
+ * printf functions are intercepted by name, so they are renamed (-D); so is
+ * realloc, whose model calls ESBMC's own for every other size.
  * Every function here needs a violation in tests/data/soundness/stubs.c.
  *
  * Contiguous buffers are checked at both ends: an object has no holes. */
@@ -53,6 +55,20 @@ int *__errno_location(void) {
   static int e;
   e = __vx_nd_int();
   return &e;
+}
+
+/* ── memory ── */
+#undef realloc
+void *malloc(size_t);
+void *realloc(void *, size_t);
+void free(void *);
+/* realloc(p, 0): glibc frees p and returns NULL, others return a new empty block. */
+void *__vx_realloc(void *p, size_t n) {
+  if (p && n == 0) {
+    free(p);
+    return malloc(0);
+  }
+  return realloc(p, n);
 }
 
 /* ── input and output ── */
