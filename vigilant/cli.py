@@ -147,6 +147,8 @@ def verify_cmd(
     function: list[str] = typer.Option([], "--function", "-f",
                                        help="Only verify functions with this name (repeatable)."),
     revision: str = typer.Option("", "--revision", help="Commit being analysed (recorded)."),
+    since: str = typer.Option("", "--since", help="PR mode: only functions affected by the "
+                              "changes since this revision, which --store must hold a run of."),
     jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel workers (0 = all cores)."),
     timeout: float = typer.Option(120.0, "--timeout", help="Frontend seconds per TU."),
     t0_budget: float = typer.Option(10.0, "--t0-budget", help="IKOS seconds per function."),
@@ -175,6 +177,7 @@ def verify_cmd(
     """
     import os
 
+    from vigilant.contracts.dirty import affected, fingerprints
     from vigilant.engines.esbmc import EsbmcEngine
     from vigilant.engines.ikos import IkosEngine
     from vigilant.frontend.compile_db import CompileDBError
@@ -185,6 +188,8 @@ def verify_cmd(
     from vigilant.store.sqlite import Store
     from vigilant.verify import render_summary, run
 
+    if since and store is None:
+        raise typer.BadParameter("--since needs --store")
     try:
         analysis = analyze(compile_db, root, jobs=jobs or None, timeout_s=timeout)
     except (CompileDBError, FrontendError) as exc:
@@ -194,7 +199,6 @@ def verify_cmd(
 
     t0, t1 = IkosEngine(ikos, clang), EsbmcEngine(esbmc, unwind=unwind)
     names = set(function)
-    only = (lambda fn: fn.name in names) if names else None
     workers = jobs or os.cpu_count() or 1
     root = root.resolve()
     if replay and not sandboxed():
@@ -205,11 +209,21 @@ def verify_cmd(
         if replay and sandboxed() else None
     s = Store(store) if store else None
     try:
+        scope: set[str] | None = None
         if s is not None:
+            base = s.base_fingerprints(since) if since else None
+            if base is not None:
+                scope = affected(analysis, base)
+                typer.echo(f"changes since {since} can affect {len(scope)} of "
+                           f"{len(analysis.facts.functions)} functions")
+            elif since:
+                typer.echo(f"no run of {since} in the store: verifying everything", err=True)
             s.record_run(analysis.facts, analysis.obligations, revision,
                          {"clang": analysis.facts.clang_version, "vigilant-x": __version__,
                           t0.name: t0.version(), t1.name: t1.version()},
-                         analysis.set_hash)
+                         analysis.set_hash, fingerprints(analysis))
+        only = None if not names and scope is None else (
+            lambda fn: (not names or fn.name in names) and (scope is None or fn.usr in scope))
         rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
                   t1_budget_s=t1_budget, only=only, replay=replayer,
                   closed=closed_program, levels=caller_levels)

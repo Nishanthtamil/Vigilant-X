@@ -26,7 +26,7 @@ from pathlib import Path
 from vigilant.frontend.facts import Function, ProjectFacts
 from vigilant.obligations.model import Obligation
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -76,6 +76,13 @@ CREATE TABLE IF NOT EXISTS run_obligations (
     PRIMARY KEY (run_id, obligation_id)
 );
 
+CREATE TABLE IF NOT EXISTS run_functions (
+    run_id      INTEGER NOT NULL REFERENCES runs(id),
+    usr         TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,            -- contracts/dirty.py
+    PRIMARY KEY (run_id, usr)
+);
+
 CREATE TABLE IF NOT EXISTS verdicts (
     obligation_id  TEXT NOT NULL REFERENCES obligations(id),
     engine         TEXT NOT NULL,
@@ -121,7 +128,8 @@ class Store:
         self.close()
 
     def record_run(self, facts: ProjectFacts, obligations: Iterable[Obligation], revision: str,
-                   tool_versions: dict[str, str], set_hash: str) -> int:
+                   tool_versions: dict[str, str], set_hash: str,
+                   fingerprints: dict[str, str] | None = None) -> int:
         obls = list(obligations)
         with self.db:
             cur = self.db.execute(
@@ -149,12 +157,26 @@ class Store:
             self.db.executemany(
                 "INSERT INTO run_obligations VALUES (?, ?)", [(run_id, o.id) for o in obls],
             )
+            self.db.executemany(
+                "INSERT INTO run_functions VALUES (?, ?, ?)",
+                [(run_id, u, h) for u, h in sorted((fingerprints or {}).items())],
+            )
         return run_id
 
     def run_obligation_ids(self, run_id: int) -> set[str]:
         rows = self.db.execute(
             "SELECT obligation_id FROM run_obligations WHERE run_id = ?", (run_id,))
         return {r[0] for r in rows}
+
+    def base_fingerprints(self, revision: str) -> dict[str, str] | None:
+        """Fingerprints of the latest run recorded for `revision`, None if there is none."""
+        row = self.db.execute(
+            "SELECT MAX(run_id) FROM run_functions JOIN runs ON runs.id = run_id"
+            " WHERE revision = ?", (revision,)).fetchone()
+        if row[0] is None:
+            return None
+        return dict(self.db.execute(
+            "SELECT usr, fingerprint FROM run_functions WHERE run_id = ?", (row[0],)))
 
     def cached_verdicts(self, obligation_ids: Iterable[str], engine: str, engine_version: str,
                         config_hash: str, context_hash: str) -> dict[str, tuple[str, str, str]]:
