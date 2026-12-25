@@ -37,12 +37,15 @@ def verify_task(task: dict[str, Any], root: Path, t0: IkosEngine, t1: EsbmcEngin
             "directory": str(root), "file": task["input_file"],
             "arguments": ["clang", "-std=gnu11", width, "-w", "-c", task["input_file"]]}]))
         analysis = analyze(db, root, jobs=1)
-    rep = run(analysis, root, t0, t1, jobs=1, t0_budget_s=t0_budget, t1_budget_s=t1_budget)
+    rep = run(analysis, root, t0, t1, jobs=1, t0_budget_s=t0_budget, t1_budget_s=t1_budget,
+              closed=True)   # a task is one file with everything the program runs
     mains = [f for f in analysis.facts.functions if f.is_main]
     by_usr = {f.usr: f for f in analysis.facts.functions}
     reach = set(analysis.graph.reachable(mains[0].usr)) if len(mains) == 1 else set()
     row.update(
         analysed=not rep.units_not_analysed and len(mains) == 1,
+        # verdict before T2 -> checks T2 made safe
+        escalated=dict(Counter(v.value for v in rep.escalated.values())),
         blockers=cone_of(mains[0], analysis.graph, by_usr).blockers() if mains else [],
         disagreements=[d for _, d in rep.disagreements],
         unknown_reasons=dict(rep.unknown_reasons(50)),

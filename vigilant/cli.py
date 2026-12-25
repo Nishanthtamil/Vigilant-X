@@ -157,6 +157,11 @@ def verify_cmd(
     unwind: int = typer.Option(8, "--unwind", help="ESBMC loop unwinding bound."),
     show_candidates: bool = typer.Option(False, "--show-candidates",
                                          help="Include unreplayed engine traces."),
+    closed_program: bool = typer.Option(
+        False, "--closed-program", help="The compile database is the whole program: nothing "
+        "else calls its functions. Recorded as an assumption."),
+    caller_levels: int = typer.Option(3, "--caller-levels",
+                                      help="Caller levels to climb for undecided checks."),
     replay: bool = typer.Option(True, "--replay/--no-replay",
                                 help="Run the program from main under sanitizers to confirm "
                                      "bugs. Only in a sandbox (the Docker image)."),
@@ -206,7 +211,8 @@ def verify_cmd(
                           t0.name: t0.version(), t1.name: t1.version()},
                          analysis.set_hash)
         rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
-                  t1_budget_s=t1_budget, only=only, replay=replayer)
+                  t1_budget_s=t1_budget, only=only, replay=replayer,
+                  closed=closed_program, levels=caller_levels)
     finally:
         if s is not None:
             s.close()

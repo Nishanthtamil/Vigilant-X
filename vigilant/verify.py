@@ -44,6 +44,7 @@ class VerifyReport:
     soundness_violations: list[str] = field(default_factory=list)  # proven safe, yet crashed
     replays: int = 0
     replay_notes: list[str] = field(default_factory=list)
+    escalated: dict[str, Verdict] = field(default_factory=dict)   # made safe by T2 -> before
 
     @property
     def counts(self) -> dict[Verdict, int]:
@@ -92,6 +93,7 @@ class VerifyReport:
             "disagreements": [{"id": i, "detail": d} for i, d in sorted(self.disagreements)],
             "units_not_analysed": self.units_not_analysed,
             "soundness_violations": self.soundness_violations,
+            "escalated": {i: v.value for i, v in sorted(self.escalated.items())},
             "replay": {"runs": self.replays, "notes": self.replay_notes},
             "clean": self.clean,
             "verdicts": rows,
@@ -102,10 +104,11 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
         jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
         only: Callable[[Function], bool] | None = None,
         replay: Callable[[Function, list[Obligation]], SearchResult] | None = None,
-        ) -> VerifyReport:
+        closed: bool = False, levels: int = 3) -> VerifyReport:
     """`replay` searches for a crash from one program entry; None = stages 1-3."""
     funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
-                                  t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only)
+                                  t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only,
+                                  closed=closed, levels=levels)
     by_usr = {f.usr: f for f in analysis.facts.functions}
     scope = [o for o in analysis.obligations
              if only is None or (o.function_usr in by_usr and only(by_usr[o.function_usr]))]
@@ -133,7 +136,7 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
                 results[oid] = r
     return VerifyReport(
         soundness_violations=violations, replays=replays, replay_notes=notes,
-        obligations=scope,
+        obligations=scope, escalated=funnel.escalated,
         results={o.id: results[o.id] for o in scope},
         disagreements=funnel.disagreements,
         engines={t0.name: t0.version(), t1.name: t1.version()},
@@ -156,6 +159,8 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
                  f" ({rep.counts.get(Verdict.PROVEN_SAFE, 0)} proven,"
                  f" {rep.counts.get(Verdict.BOUNDED_SAFE, 0)} bounded),"
                  " single-threaded semantics; per-verdict assumptions in --out")
+    if rep.escalated:
+        lines.append(f"decided from calling contexts: {len(rep.escalated)}")
     for o in rep.obligations:
         r = rep.results[o.id]
         if r.verdict is Verdict.VERIFIED_BUG:

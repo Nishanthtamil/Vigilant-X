@@ -13,6 +13,11 @@ For each function with obligations:
      trace may run past the unwinding bound, or when IKOS marks CANDIDATE what
      ESBMC only found safe up to its bound.
 
+  T2 escalation (contracts/escalate.py), for what T1 left UNKNOWN or CANDIDATE:
+     ESBMC judges the function as its callers call it. This can only turn an
+     obligation safe. It is not tried where the engines disagree or where IKOS
+     itself reports a violation.
+
 The final verdict of each obligation carries the deciding engine's evidence
 and assumptions. Results are cached by obligation, engine, version, config and
 the function's call-cone hash.
@@ -27,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from vigilant.contracts.escalate import Callers, escalate
 from vigilant.engines.base import (
     PAST_BOUND,
     Engine,
@@ -48,12 +54,17 @@ class FunnelResult:
     results: dict[str, ObligationResult] = field(default_factory=dict)   # obligation ID -> final
     disagreements: list[tuple[str, str]] = field(default_factory=list)  # (obligation ID, detail)
     engine_runs: dict[str, int] = field(default_factory=dict)  # engine -> uncached runs
+    # Obligation ID -> its verdict before T2 made it safe.
+    escalated: dict[str, Verdict] = field(default_factory=dict)
 
 
 def context_hash(fn: Function, cone: Cone, by_usr: dict[str, Function]) -> str:
-    h = hashlib.sha256(b"context/1\0")
+    h = hashlib.sha256(b"context/2\0")
     parts = [f"{u}:{by_usr[u].function_hash}" if u in by_usr else u for u in cone.functions]
-    for p in (*parts, "|", *cone.external, "|", *(g.usr for g in cone.globals), "|",
+    # Const globals too: their values are part of what was proven.
+    used = sorted({f"{g.usr}={g.init_hash}" for u in cone.functions if u in by_usr
+                   for g in by_usr[u].globals})
+    for p in (*parts, "|", *cone.external, "|", *used, "|",
               str(cone.program_entry), fn.unit):
         h.update(p.encode())
         h.update(b"\0")
@@ -99,12 +110,27 @@ def _run_cached(engine: Engine, task: FunctionTask, ctx: str, budget_s: float,
 
 def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store | None = None,
            jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
-           only: Callable[[Function], bool] | None = None) -> FunnelResult:
+           only: Callable[[Function], bool] | None = None,
+           closed: bool = False, levels: int = 3) -> FunnelResult:
+    """`closed`: the analysed sources are the whole program. `levels`: how many
+    caller levels T2 climbs (0 = no escalation)."""
     by_usr = {f.usr: f for f in analysis.facts.functions}
     obligations: dict[str, list[Obligation]] = {}
     for o in analysis.obligations:
         obligations.setdefault(o.function_usr, []).append(o)
     out = FunnelResult()
+    callers = Callers(analysis, closed=closed, levels=levels)
+
+    def run_in(g: Function, fn: Function, obls: tuple[Obligation, ...]) -> list[ObligationResult]:
+        cone = cone_of(g, analysis.graph, by_usr)
+        unit = _unit_for(g, analysis, root)
+        if unit is None:
+            return [ObligationResult(o.id, Verdict.UNKNOWN, Evidence(engine="funnel"))
+                    for o in obls]
+        task = FunctionTask(function=fn, obligations=obls, unit=unit, root=root, cone=cone,
+                            caller=g)
+        ctx = context_hash(g, cone, by_usr) + ":caller:" + g.usr
+        return _run_cached(t1, task, ctx, t1_budget_s, store, out.engine_runs)
 
     def one(fn: Function) -> tuple[list[ObligationResult], list[tuple[str, str]]]:
         obls = tuple(obligations[fn.usr])
@@ -141,6 +167,17 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
                 final.append(a)
             else:
                 final.append(b)
+        if levels > 0:
+            contradicted = {i for i, _ in disagree}
+            open_ = tuple(o for o, a, r in zip(obls, r0, final, strict=True)
+                          if r.verdict in (Verdict.UNKNOWN, Verdict.CANDIDATE)
+                          and a.verdict is not Verdict.CANDIDATE
+                          and o.id not in contradicted)
+            closed_by = escalate(fn, open_, callers, run_in) if open_ else {}
+            for r in final:
+                if r.obligation_id in closed_by:
+                    out.escalated[r.obligation_id] = r.verdict
+            final = [closed_by.get(r.obligation_id, r) for r in final]
         return final, disagree
 
     fns = [f for f in analysis.facts.functions

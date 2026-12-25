@@ -70,6 +70,9 @@ class Cone:
             out.append(f"{self.unresolved_indirect} indirect calls with no known target")
         if "inline-asm" in self.features:
             out.append("inline assembly")
+        if "cleanup-attribute" in self.features:
+            # The call at scope exit is not in the call graph.
+            out.append("cleanup attribute")
         if "mutable-static-local" in self.features and not self.program_entry:
             # A harness cannot give a static local the value an earlier call left.
             out.append("mutable static local variable")

@@ -126,3 +126,16 @@ int use_dangling(void) {
   }
   return *p; /* BUG: use-after-free */
 }
+static int shared = 1;
+static int *const to_shared = &shared;
+struct holder { int *q; };
+static const struct holder holds_shared = {&shared};
+void set_shared(int v) { shared = v; }
+int via_const_pointer(void) {
+  int a[4] = {0};
+  return a[*to_shared]; /* BUG: out-of-bounds */
+}
+int via_const_struct(void) {
+  int a[4] = {0};
+  return a[*holds_shared.q]; /* BUG: out-of-bounds */
+}

@@ -90,6 +90,7 @@ def score(tasks: list[svcomp.Task], rows: dict[str, dict[str, Any]],
     c: Counter[str] = Counter()
     verdicts: Counter[str] = Counter()
     reasons: Counter[str] = Counter()
+    escalated: Counter[str] = Counter()
     by_kind: dict[str, Counter[str]] = {}
     wrong: list[str] = []
     disagreements: list[str] = []
@@ -102,6 +103,7 @@ def score(tasks: list[svcomp.Task], rows: dict[str, dict[str, Any]],
             verdicts[o[VERDICT]] += 1
             by_kind.setdefault(o[KIND], Counter())[o[VERDICT]] += 1
         reasons.update(row["unknown_reasons"])
+        escalated.update(row.get("escalated", {}))
         disagreements += [f"{t.task_id}: {d}" for d in row["disagreements"]]
         c["not_analysed"] += not row["analysed"]
         if claims_safe(row):
@@ -125,6 +127,7 @@ def score(tasks: list[svcomp.Task], rows: dict[str, dict[str, Any]],
         "obligations": {v: verdicts[v] for v in VERDICTS},
         "by_kind": {k: {v: n[v] for v in VERDICTS} for k, n in sorted(by_kind.items())},
         "unknown_reasons": dict(sorted(reasons.items(), key=lambda kv: (-kv[1], kv[0]))[:15]),
+        "escalated": dict(sorted(escalated.items())),
         "wrong": wrong, "disagreements": disagreements,
         "gate_met": not wrong and not disagreements and not c["errors"]
         and verdicts["PROVEN_SAFE"] > 0,
@@ -204,6 +207,10 @@ def render(r: dict[str, Any]) -> list[str]:
     lines.append("| **all** | " + " | ".join(
         f"{s['obligations'][v]} ({100 * s['obligations'][v] / total:.1f}%)"
         for v in VERDICTS) + " |")
+    if s.get("escalated"):
+        lines += ["", "Checks made safe by judging a function as its callers call it (T2): "
+                  + ", ".join(f"{n} that were {k}" for k, n in s["escalated"].items())
+                  + ". Each task is treated as a closed program."]
     lines += ["", "Main reasons for UNKNOWN: " + "; ".join(
         f"{k} ({n})" for k, n in list(s["unknown_reasons"].items())[:6]) + "."]
     if s["wrong"]:

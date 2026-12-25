@@ -51,7 +51,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/3";
+static const char *const kSchema = "vigilant-facts/4";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -183,6 +183,11 @@ public:
       }
     }
     addStmt(FD->getBody());
+  }
+
+  void addInitializer(const Expr *E) {
+    put("initializer");
+    addStmt(E);
   }
 
   const std::string &text() const { return Buf; }
@@ -351,6 +356,7 @@ struct SiteFact {
 
 struct GlobalFact {
   std::string Usr, Name, Type;
+  std::string InitHash;  // of the initialiser; "" = none visible here
   bool IsConst = false;
 };
 
@@ -458,6 +464,12 @@ public:
   bool TraverseFunctionDecl(FunctionDecl *) { return true; }
 
   // ── features ──
+  bool VisitVarDecl(VarDecl *VD) {
+    // Calls a function at scope exit with no CallExpr in the AST.
+    if (VD->hasAttr<CleanupAttr>()) addFeature("cleanup-attribute");
+    return true;
+  }
+
   bool VisitAsmStmt(AsmStmt *S) {
     addFeature("inline-asm");
     return true;
@@ -650,15 +662,37 @@ public:
       if (!IsConst) addFeature("mutable-static-local");
       return true;
     }
+    addGlobal(VD);
+    return true;
+  }
+
+  // Also adds what the initialiser refers to: through `int *const p = &x` a
+  // function reads x without naming it.
+  void addGlobal(const VarDecl *VD) {
     std::string U = usrOf(VD);
-    if (U.empty() || !SeenGlobals.insert(U).second) return true;
+    if (U.empty() || !SeenGlobals.insert(U).second) return;
+    const Expr *Init = VD->getAnyInitializer();
     GlobalFact G;
     G.Usr = U;
     G.Name = qualName(VD);
     G.Type = typeString(Ctx, VD->getType());
-    G.IsConst = IsConst;
+    G.IsConst = VD->getType().isConstQualified();
+    if (Init) {
+      Normalizer N(Ctx);
+      N.addInitializer(Init);
+      G.InitHash = N.digest();
+    }
     Out.Globals.push_back(std::move(G));
-    return true;
+    if (Init) addGlobalsIn(Init);
+  }
+
+  void addGlobalsIn(const Stmt *S) {
+    if (!S) return;
+    if (const auto *DR = dyn_cast<DeclRefExpr>(S)) {
+      const auto *VD = dyn_cast<VarDecl>(DR->getDecl());
+      if (VD && VD->hasGlobalStorage() && !VD->isStaticLocal()) addGlobal(VD);
+    }
+    for (const Stmt *C : S->children()) addGlobalsIn(C);
   }
 
   // ── uninitialised reads ──
@@ -734,12 +768,31 @@ public:
   bool VisitDeclRefExpr(DeclRefExpr *DR) {
     const auto *FD = dyn_cast<FunctionDecl>(DR->getDecl());
     if (!FD || DirectCallees.count(DR)) return true;
+    takeAddress(FD);
+    return true;
+  }
+
+  void takeAddress(StringRef Name) {
+    for (const NamedDecl *D : Ctx.getTranslationUnitDecl()->lookup(&Ctx.Idents.get(Name)))
+      if (const auto *FD = dyn_cast<FunctionDecl>(D)) takeAddress(FD);
+  }
+
+  void takeAddress(const FunctionDecl *FD) {
     std::string U = usrOf(FD);
     if (!U.empty() && SeenAddressTaken.insert(U).second) AddressTaken.push_back(U);
+  }
+
+  // Functions called with no CallExpr or DeclRefExpr naming them.
+  bool VisitVarDecl(VarDecl *VD) {
+    if (const auto *A = VD->getAttr<CleanupAttr>()) takeAddress(A->getFunctionDecl());
     return true;
   }
 
   bool VisitFunctionDecl(FunctionDecl *FD) {
+    bool OutsideMain = FD->hasAttr<ConstructorAttr>() || FD->hasAttr<DestructorAttr>();
+    if (OutsideMain) takeAddress(FD);
+    if (const auto *A = FD->getAttr<AliasAttr>()) takeAddress(A->getAliasee());
+    if (const auto *A = FD->getAttr<IFuncAttr>()) takeAddress(A->getResolver());
     if (!FD->doesThisDeclarationHaveABody() || FD->isDependentContext() || FD->isImplicit() ||
         FD->isInvalidDecl() || FD->isDefaulted())
       return true;
@@ -755,6 +808,7 @@ public:
     F.ExternallyVisible = FD->isExternallyVisible();
     F.IsMain = FD->isMain();
     F.IsVariadic = FD->isVariadic();
+    if (OutsideMain) F.Features.push_back("runs-outside-main");
     for (unsigned I = 0; I < FD->getNumParams(); ++I)
       F.ParamDecls.push_back(paramDecl(Ctx, FD->getParamDecl(I), I));
     if (const auto *MD = dyn_cast<CXXMethodDecl>(FD)) {
@@ -946,6 +1000,7 @@ int main(int argc, const char **argv) {
                 J.attribute("name", json::fixUTF8(G.Name));
                 J.attribute("type", json::fixUTF8(G.Type));
                 J.attribute("is_const", G.IsConst);
+                J.attribute("init_hash", G.InitHash);
               });
             }
           });

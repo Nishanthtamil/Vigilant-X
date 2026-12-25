@@ -42,7 +42,8 @@ from __future__ import annotations
 
 import re
 import tempfile
-from dataclasses import replace
+import threading
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from vigilant.engines.base import (
@@ -166,7 +167,7 @@ def mark_foreign(claims: list[Claim], task: FunctionTask) -> list[Claim]:
 
 def harness_source(task: FunctionTask) -> str | None:
     """The harness for a non-entry function, or None if none can be written."""
-    fn = task.function
+    fn = task.harnessed
     if any(p == "" for p in fn.params):
         return None
     lines = [f'#include "{task.unit.file}"', "#line 1 \"__vx_harness.c\"",
@@ -182,6 +183,19 @@ def harness_source(task: FunctionTask) -> str | None:
     return "\n".join(lines)
 
 
+@dataclass(frozen=True)
+class _Run:
+    claims: list[Claim]
+    complete: bool          # no loop was cut, or k-induction closed them
+    upgraded: bool          # by k-induction
+
+
+@dataclass
+class _Slot:
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    value: _Run | str | None = None
+
+
 class EsbmcEngine:
     name = "esbmc"
 
@@ -193,6 +207,8 @@ class EsbmcEngine:
         self.solver = solver
         self.memlimit = memlimit
         self._version: str | None = None
+        self._lock = threading.Lock()
+        self._runs: dict[tuple[object, ...], _Slot] = {}
 
     def version(self) -> str:
         if self._version is None:
@@ -226,19 +242,30 @@ class EsbmcEngine:
                 i += 1
         return out
 
-    def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
-        version = self.version()
-        if not supported(version):
-            return unknown_for(task, self.name, version, f"unsupported ESBMC version {version!r}")
+    def _analyse(self, task: FunctionTask, budget_s: float) -> _Run | str:
+        """The run of the harness for `task.harnessed`, or why there is none.
+        Computed once per harness: the run also covers every callee, and
+        caller contexts read those results."""
+        fn = task.harnessed
+        key = (str(task.unit.file), fn.usr, fn.function_hash, task.unit.arguments, budget_s)
+        with self._lock:
+            slot = self._runs.setdefault(key, _Slot())
+        with slot.lock:
+            if slot.value is None:
+                slot.value = self._analyse_uncached(task, budget_s)
+            return slot.value
+
+    def _analyse_uncached(self, task: FunctionTask, budget_s: float) -> _Run | str:
+        if not supported(self.version()):
+            return f"unsupported ESBMC version {self.version()!r}"
         blockers = task.cone.blockers()
         if blockers:
-            return unknown_for(task, self.name, version, "; ".join(blockers))
+            return "; ".join(blockers)
         args = tool_args(task.unit)
         if not args.ok:
-            return unknown_for(task, self.name, version,
-                               "unsupported compile flags: " + " ".join(args.rejected))
-        if args.language != "c" or task.function.is_method:
-            return unknown_for(task, self.name, version, "C++ is not analysed by ESBMC yet")
+            return "unsupported compile flags: " + " ".join(args.rejected)
+        if args.language != "c" or task.harnessed.is_method:
+            return "C++ is not analysed by ESBMC yet"
 
         with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
             if task.cone.program_entry:
@@ -246,8 +273,7 @@ class EsbmcEngine:
             else:
                 text = harness_source(task)
                 if text is None:
-                    return unknown_for(task, self.name, version,
-                                       "a parameter type cannot be declared in a harness")
+                    return "a parameter type cannot be declared in a harness"
                 h = Path(tmp, "harness.c")
                 h.write_text(text)
                 source, entry = str(h), ["--function", HARNESS]
@@ -257,9 +283,8 @@ class EsbmcEngine:
                           "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)
             result, claims, unwinding = parse_output(r.stdout + r.stderr)
             if r.timed_out or not result:
-                return unknown_for(task, self.name, version,
-                                   "timeout" if r.timed_out or "ERROR: Timed out" in r.stderr
-                                   + r.stdout else "ESBMC gave no verdict")
+                timeout = r.timed_out or "ERROR: Timed out" in r.stderr + r.stdout
+                return "timeout" if timeout else "ESBMC gave no verdict"
             if unwinding and any(c.status is Status.FAIL for c in claims):
                 left = max(1.0, budget_s - r.seconds)
                 c = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
@@ -269,33 +294,38 @@ class EsbmcEngine:
                 if cut_result and not c.timed_out:   # else keep every failure as it is
                     claims = mark_past_bound(claims, cut)
             claims = mark_foreign(claims, task)
-            complete = not unwinding
-            bound: int | None = None if complete else self.unwind
-            upgraded = False
+            complete, upgraded = not unwinding, False
             if unwinding and all(c.status is Status.PASS for c in claims):
                 left = max(1.0, budget_s - r.seconds)
                 k = run_tool([*base, "--k-induction", "--max-k-step", str(self.max_k),
                               "--timeout", f"{int(left)}s"], left + 15, cwd=task.unit.directory)
-                kout = k.stdout + k.stderr
-                if not k.timed_out and "VERIFICATION SUCCESSFUL" in kout:
-                    complete, bound, upgraded = True, None, True
+                if not k.timed_out and "VERIFICATION SUCCESSFUL" in k.stdout + k.stderr:
+                    complete = upgraded = True
+        return _Run(claims, complete, upgraded)
 
+    def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
+        version = self.version()
+        run = self._analyse(task, budget_s)
+        if isinstance(run, str):
+            return unknown_for(task, self.name, version, run)
+        bound = None if run.complete else self.unwind
         files = {o.id: str((task.root / o.location.file).resolve()) for o in task.obligations}
         fn_file = str((task.root / task.function.file).resolve())
-        decisions = decide(task.function, fn_file, task.obligations, claims,
-                           CHECKED, per_line=False, complete=complete, obligation_file=files,
+        decisions = decide(task.function, fn_file, task.obligations, run.claims,
+                           CHECKED, per_line=False, complete=run.complete, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
         assumptions = [SINGLE_THREADED, NO_EARLIER_UB]
         for name in task.cone.no_write_calls():
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))
         if not task.cone.program_entry:
-            assumptions.append(Assumption(kind="arbitrary-inputs",
-                                          detail="parameters and non-const globals arbitrary"))
+            of = f" of {task.caller.name}" if task.caller else ""
+            assumptions.append(Assumption(
+                kind="arbitrary-inputs", detail=f"parameters{of} and non-const globals arbitrary"))
         if bound is not None:
             assumptions.append(Assumption(kind="loop-bound",
                                           detail=f"loops and recursion unwound {bound} times"))
-        if upgraded:
+        if run.upgraded:
             assumptions.append(Assumption(kind="k-induction",
                                           detail=f"proved by k-induction, k <= {self.max_k}"))
         out = []

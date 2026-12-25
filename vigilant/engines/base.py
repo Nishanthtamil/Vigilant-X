@@ -50,7 +50,14 @@ class FunctionTask:
     obligations: tuple[Obligation, ...]
     unit: CompileUnit
     root: Path
-    cone: Cone
+    cone: Cone          # of the function the harness calls
+    # The function the harness calls, if not `function` itself: a caller, whose
+    # run is then used to judge `function` as called from it (escalate.py).
+    caller: Function | None = None
+
+    @property
+    def harnessed(self) -> Function:
+        return self.caller or self.function
 
 
 @dataclass
@@ -83,7 +90,8 @@ class Engine(Protocol):
 # revision are then not reused. 2: libc-model failures, partial IKOS checks.
 # 3: expired stack pointers, failures past the unwinding bound.
 # 4: string arguments of print calls are never proven.
-ADAPTER_REVISION = 4
+# 5: globals reached only through another global's initialiser are arbitrary.
+ADAPTER_REVISION = 5
 
 
 def config_hash(engine: Engine) -> str:
