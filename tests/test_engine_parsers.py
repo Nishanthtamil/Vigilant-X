@@ -9,17 +9,18 @@ from __future__ import annotations
 
 import copy
 import json
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
-from vigilant.engines.claims import ALL_KINDS, Status
-from vigilant.engines.esbmc import HARNESS, harness_source, kinds_of, parse_output
-from vigilant.engines.ikos import CHECK_KINDS, parse_report
+from vigilant.engines.claims import ALL_KINDS, Claim, Status
+from vigilant.engines.esbmc import HARNESS, harness_source, kinds_of, mark_foreign, parse_output
+from vigilant.engines.ikos import CHECK_KINDS, no_proof, parse_report
 from vigilant.frontend.facts import GlobalVar
 from vigilant.models import ObligationKind as K
 
-from .engine_helpers import DATA, cone, function, task
+from .engine_helpers import DATA, cone, function, obligation, task
 
 
 def _esbmc(name: str) -> str:
@@ -65,6 +66,42 @@ def test_esbmc_memory_messages_map_to_kinds() -> None:
     # Generic dereference failures stand for every memory kind.
     assert by_msg["dereference failure: invalid pointer"] >= {
         K.NULL_DEREF, K.OUT_OF_BOUNDS, K.USE_AFTER_FREE}
+
+
+def test_esbmc_padded_line_numbers_are_read() -> None:
+    # ESBMC right-aligns line numbers when their widths differ.
+    out = ("** Results:\n/w/t.c, function f\n"
+           "  PASSED       [f.assertion.1]                line  17  dereference failure: x\n"
+           "/esbmc-vfs/libc/library/stdlib.c, function calloc\n"
+           "  PASSED       [calloc.division-by-zero.1]    line 112  division by zero\n\n"
+           "** 0 of 2 properties failed, 2 passed\n\nVERIFICATION SUCCESSFUL\n")
+    result, claims, _ = parse_output(out)
+    assert result == "successful"
+    assert [(c.function, c.line) for c in claims] == [("f", 17), ("calloc", 112)]
+
+
+def test_esbmc_left_shift_overflow_is_a_shift_obligation() -> None:
+    assert kinds_of("arithmetic overflow on shl") == {K.INVALID_SHIFT}
+    assert kinds_of("arithmetic overflow on add") == {K.SIGNED_OVERFLOW}
+
+
+def test_esbmc_claims_outside_the_cone_are_foreign() -> None:
+    fn = function("f")
+    t = task(fn, (), the_cone=cone(fn.usr, "c:a.c@F@helper", external=("memcpy",)))
+    claims = [Claim(function=n, file="", line=1, status=Status.FAIL, kinds=ALL_KINDS)
+              for n in ("f", "helper", "memcpy", HARNESS)]
+    assert [c.foreign for c in mark_foreign(claims, t)] == [False, False, True, True]
+
+
+@pytest.mark.parametrize(("kind", "detail", "want"), [
+    (K.OUT_OF_BOUNDS, "call:strcpy", True), (K.OUT_OF_BOUNDS, "call:strlen", True),
+    (K.OUT_OF_BOUNDS, "call:memcpy", False), (K.OUT_OF_BOUNDS, "subscript", False),
+    (K.NULL_DEREF, "call:strcpy", False), (K.INVALID_SHIFT, "<<", True),
+    (K.INVALID_SHIFT, ">>", False),
+])
+def test_ikos_obligations_it_only_partly_checks(kind: K, detail: str, want: bool) -> None:
+    o = replace(obligation("o", kind, 1), detail=detail)
+    assert no_proof(o) is want
 
 
 def test_esbmc_unknown_message_stands_for_every_kind() -> None:

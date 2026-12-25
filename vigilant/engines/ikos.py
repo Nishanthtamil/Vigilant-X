@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from vigilant.engines.base import (
+    NO_EARLIER_UB,
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
@@ -42,6 +43,7 @@ from vigilant.engines.cone import writes_nothing
 from vigilant.engines.flags import tool_args
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.models import ObligationKind as K
+from vigilant.obligations.model import Obligation
 
 SUPPORTED_VERSION = "ikos 3.5"
 
@@ -84,12 +86,30 @@ _MAP: dict[str, tuple[frozenset[K], K | None]] = {
 # deallocation are left to ESBMC until IKOS's handling of them is measured.
 CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.DIV_BY_ZERO, K.INVALID_SHIFT,
                      K.SIGNED_OVERFLOW, K.UNINIT_READ})
+# Calls whose memory accesses IKOS checks over their full size. For string
+# functions it checks the first byte only and assumes the string is well formed
+# (buffer_overflow.cpp, check_string_access).
+_SIZED_CALLS = frozenset({"call:memcpy", "call:memmove", "call:memset"})
+# After malloc/realloc of a constant size IKOS 3.5 treats the result as never
+# null: allocate_memory() writes "undefined" through the pointer, which refines
+# it to non-null. Everything after that call would rest on an allocation that
+# cannot fail. calloc and alloca are not affected.
+_NEVER_NULL = frozenset({"malloc", "realloc"})
 _SOUNDNESS = {"unexpected-operand", "ignored-store", "ignored-memory-copy",
               "ignored-memory-move", "ignored-memory-set", "ignored-free",
               "ignored-call-side-effect-pointer-param", "ignored-call-side-effect",
               "recursive-function-call", "function-call-inline-asm",
               "unknown-function-call-pointer", "function-call"}
 _SIDE_EFFECT = {"ignored-call-side-effect-pointer-param", "ignored-call-side-effect"}
+
+
+def no_proof(o: Obligation) -> bool:
+    """Obligations a passing IKOS check does not establish."""
+    if o.kind is K.OUT_OF_BOUNDS and o.detail.startswith("call:"):
+        return o.detail not in _SIZED_CALLS
+    # IKOS checks the shift count, not whether a signed left operand is
+    # negative or its value overflows.
+    return o.kind is K.INVALID_SHIFT and o.detail == "<<"
 
 
 class IkosEngine:
@@ -118,6 +138,10 @@ class IkosEngine:
         blockers = task.cone.blockers()
         if blockers:
             return unknown_for(task, self.name, version, "; ".join(blockers))
+        never_null = sorted(_NEVER_NULL.intersection(task.cone.external))
+        if never_null:
+            return unknown_for(task, self.name, version, "IKOS 3.5 assumes "
+                               + "/".join(never_null) + " never fails")
         args = tool_args(task.unit)
         if not args.ok:
             return unknown_for(task, self.name, version,
@@ -157,8 +181,9 @@ class IkosEngine:
         fn_file = os.path.realpath(task.root / task.function.file)
         files = {o.id: os.path.realpath(task.root / o.location.file) for o in task.obligations}
         decisions = decide(task.function, fn_file, task.obligations, claims, CHECKED,
-                           per_line=True, complete=True, obligation_file=files)
-        assumptions = [SINGLE_THREADED,
+                           per_line=True, complete=True, obligation_file=files,
+                           no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
+        assumptions = [SINGLE_THREADED, NO_EARLIER_UB,
                        Assumption(kind="ikos-domain", detail="interval domain, --opt=none")]
         for name in sorted(no_write):
             assumptions.append(Assumption(kind="havoc-call",

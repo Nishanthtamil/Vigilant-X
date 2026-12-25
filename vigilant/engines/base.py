@@ -29,6 +29,11 @@ from vigilant.obligations.model import Obligation
 SINGLE_THREADED = Assumption(kind="single-threaded",
                              detail="verified under single-threaded semantics")
 
+# Engines stop following an execution at its first undefined behaviour, so a
+# safe verdict says nothing about what happens after an earlier violation.
+NO_EARLIER_UB = Assumption(kind="no-earlier-ub",
+                           detail="no undefined behaviour earlier in the same execution")
+
 
 @dataclass(frozen=True)
 class FunctionTask:
@@ -67,8 +72,15 @@ class Engine(Protocol):
         ...
 
 
+# Revision of the code that turns engine output into verdicts (this package).
+# Bump it when a change there can change a verdict: cached verdicts of an older
+# revision are then not reused. 2: libc-model failures, partial IKOS checks.
+ADAPTER_REVISION = 2
+
+
 def config_hash(engine: Engine) -> str:
-    blob = json.dumps({"engine": engine.name, "config": engine.config()}, sort_keys=True)
+    blob = json.dumps({"engine": engine.name, "adapter": ADAPTER_REVISION,
+                       "config": engine.config()}, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 

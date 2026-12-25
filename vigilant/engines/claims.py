@@ -24,6 +24,11 @@ Rules, all erring towards *not* deciding:
   is), and no check of a compatible kind on that line failed or was
   inconclusive. A non-passing claim that matches no obligation cannot be
   attributed and voids its kinds in the whole function.
+* A non-passing claim outside the program's own functions (`foreign`: inside
+  the engine's libc model, e.g. an overflow in its `memcpy` body) cannot be
+  attributed to a call site. It voids its kinds in the function.
+* An obligation in `no_proof` is one the engine does not fully check, so its
+  passing checks establish nothing. It can still become CANDIDATE.
 * An obligation outside the function's own file (expanded from a header) is
   decided safe only when no claim in the function failed.
 """
@@ -57,6 +62,7 @@ class Claim:
     kinds: frozenset[K]     # obligation kinds this check can stand for
     message: str = ""
     proves: K | None = None  # per_line: the kind a passing check establishes
+    foreign: bool = False   # not in a function of the program (engine's libc model)
 
 
 @dataclass(frozen=True)
@@ -67,7 +73,8 @@ class Decision:
 
 def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
            claims: list[Claim], checked: frozenset[K], *, per_line: bool,
-           complete: bool, obligation_file: dict[str, str]) -> list[Decision]:
+           complete: bool, obligation_file: dict[str, str],
+           no_proof: frozenset[str] = frozenset()) -> list[Decision]:
     """One decision per obligation, in order. `fn_file` and `obligation_file`
     (obligation ID -> absolute path) are absolute, to compare with claims."""
     own = [c for c in claims if c.function == fn.name]
@@ -79,6 +86,9 @@ def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
                 and (not c.file or c.file == obligation_file[o.id]))
 
     voided: set[K] = set()
+    for c in claims:
+        if c.foreign and c.status is not Status.PASS:
+            voided |= c.kinds
     for c in bad:
         if not per_line or not any(at(c, o) for o in obligations):
             voided |= c.kinds
@@ -93,7 +103,7 @@ def decide(fn: Function, fn_file: str, obligations: tuple[Obligation, ...],
         if fails:
             out.append(Decision(Verdict.CANDIDATE, fails[0].message))
             continue
-        if o.kind in voided or any(c.status is not Status.PASS for c in here):
+        if o.id in no_proof or o.kind in voided or any(c.status is not Status.PASS for c in here):
             out.append(Decision(None))
             continue
         if obligation_file[o.id] != fn_file and bad:

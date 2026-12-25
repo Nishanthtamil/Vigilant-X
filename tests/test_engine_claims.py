@@ -95,6 +95,23 @@ def test_esbmc_unrecognised_message_voids_every_kind() -> None:
     assert _verdicts(_decide(obls, claims, per_line=False)) == [None, None]
 
 
+def test_esbmc_failure_in_the_libc_model_voids_its_kinds() -> None:
+    # An overflow in memcpy(a, b, n) is reported inside ESBMC's own memcpy.
+    oob, null = obligation("a", K.OUT_OF_BOUNDS, 6), obligation("b", K.NULL_DEREF, 6)
+    claims = [Claim(function="memcpy", file="", line=343, status=Status.FAIL,
+                    kinds=frozenset({K.OUT_OF_BOUNDS}), foreign=True)]
+    assert _verdicts(_decide([oob, null], claims, per_line=False)) == [None, Verdict.PROVEN_SAFE]
+
+
+def test_no_proof_obligation_is_never_safe_but_can_be_a_candidate() -> None:
+    o = obligation("o", K.OUT_OF_BOUNDS, 4)
+    for status, want in ((Status.PASS, None), (Status.FAIL, Verdict.CANDIDATE)):
+        claim = _claim(4, status, {K.OUT_OF_BOUNDS}, proves=K.OUT_OF_BOUNDS)
+        d = decide(FN, FILE, (o,), [claim], CHECKED, per_line=True, complete=True,
+                   obligation_file={"o": FILE}, no_proof=frozenset({"o"}))
+        assert _verdicts(d) == [want]
+
+
 # IKOS mode: per line, and a pass must prove the exact kind ---------------------------
 
 def test_ikos_pass_proving_the_kind_is_safe() -> None:

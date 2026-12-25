@@ -37,9 +37,11 @@ from __future__ import annotations
 
 import re
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 from vigilant.engines.base import (
+    NO_EARLIER_UB,
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
@@ -62,7 +64,7 @@ CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_F
                      K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
 HARNESS = "__vx_harness"
 
-_CLAIM = re.compile(r"^\s+(?P<status>[A-Z][A-Z ]*?)\s+\[(?P<id>[^\]]+)\]\s+line (?P<line>\d+)"
+_CLAIM = re.compile(r"^\s+(?P<status>[A-Z][A-Z ]*?)\s+\[(?P<id>[^\]]+)\]\s+line +(?P<line>\d+)"
                     r"\s+(?P<msg>.*)$", re.M)
 _COUNT = re.compile(r"^\*\* (\d+) of (\d+) properties failed", re.M)
 _STATUS = {"PASSED": Status.PASS, "FAILED": Status.FAIL}
@@ -80,6 +82,8 @@ def kinds_of(message: str) -> frozenset[K]:
         return frozenset({K.USE_AFTER_FREE, K.DOUBLE_FREE, K.MISMATCHED_DEALLOC})
     if "division by zero" in m:
         return frozenset({K.DIV_BY_ZERO})
+    if "overflow on shl" in m:   # signed E1 << E2 not representable: a shift obligation
+        return frozenset({K.INVALID_SHIFT})
     if "overflow" in m:
         return frozenset({K.SIGNED_OVERFLOW})
     if "shift" in m:
@@ -119,6 +123,14 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
     return result, claims, unwinding
 
 
+def mark_foreign(claims: list[Claim], task: FunctionTask) -> list[Claim]:
+    """Flag claims outside the cone's own functions. ESBMC links its libc
+    model as source, so an overflow in `memcpy(a, b, n)` is reported inside
+    `memcpy`, not at the call."""
+    own = {usr.rsplit("@F@", 1)[-1] for usr in task.cone.functions} - set(task.cone.external)
+    return [replace(c, foreign=c.function not in own) for c in claims]
+
+
 def harness_source(task: FunctionTask) -> str | None:
     """The harness for a non-entry function, or None if none can be written."""
     fn = task.function
@@ -141,11 +153,12 @@ class EsbmcEngine:
     name = "esbmc"
 
     def __init__(self, esbmc: str = "esbmc", unwind: int = 8, max_k: int = 16,
-                 solver: str = "bitwuzla") -> None:
+                 solver: str = "bitwuzla", memlimit: str = "4g") -> None:
         self.esbmc = esbmc
         self.unwind = unwind
         self.max_k = max_k
         self.solver = solver
+        self.memlimit = memlimit
         self._version: str | None = None
 
     def version(self) -> str:
@@ -156,13 +169,14 @@ class EsbmcEngine:
 
     def config(self) -> dict[str, object]:
         return {"unwind": self.unwind, "max_k": self.max_k, "solver": self.solver,
+                "memlimit": self.memlimit,
                 "checks": ["default", "--overflow-check", "--ub-shift-check",
                            "--no-assertions"], "malloc": "may fail",
                 "checked": sorted(CHECKED)}
 
     def _common(self, args: ToolArgs) -> list[str]:
         out = [f"--{self.solver}", f"--{args.word_size}", "--no-assertions",
-               "--overflow-check", "--ub-shift-check", "--memlimit", "4g"]
+               "--overflow-check", "--ub-shift-check", "--memlimit", self.memlimit]
         i = 0
         pre = args.preprocessor
         while i < len(pre):
@@ -212,6 +226,7 @@ class EsbmcEngine:
             if r.timed_out or not result:
                 return unknown_for(task, self.name, version,
                                    "timeout" if r.timed_out else "ESBMC gave no verdict")
+            claims = mark_foreign(claims, task)
             complete = not unwinding
             bound: int | None = None if complete else self.unwind
             upgraded = False
@@ -227,7 +242,7 @@ class EsbmcEngine:
         fn_file = str((task.root / task.function.file).resolve())
         decisions = decide(task.function, fn_file, task.obligations, claims,
                            CHECKED, per_line=False, complete=complete, obligation_file=files)
-        assumptions = [SINGLE_THREADED]
+        assumptions = [SINGLE_THREADED, NO_EARLIER_UB]
         for name in task.cone.no_write_calls():
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))
