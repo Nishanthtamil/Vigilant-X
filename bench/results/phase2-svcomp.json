@@ -1,0 +1,4411 @@
+{
+ "date": "2026-12-25",
+ "commit": "8b66de3",
+ "seconds": 992.1,
+ "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
+ "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
+ "score": {
+  "tasks": 342,
+  "expected_safe": 202,
+  "counts": {
+   "claimed_safe_correct": 3,
+   "claimed_safe_leak_only": 1,
+   "not_analysed": 1,
+   "safe_tasks_with_candidate_in_main": 7,
+   "site_bounded": 1,
+   "site_leak": 18,
+   "site_no-site": 5,
+   "site_not-safe": 60
+  },
+  "obligations": {
+   "PROVEN_SAFE": 1478,
+   "BOUNDED_SAFE": 2744,
+   "CANDIDATE": 6561,
+   "UNKNOWN": 11371
+  },
+  "by_kind": {
+   "contract": {
+    "PROVEN_SAFE": 0,
+    "BOUNDED_SAFE": 0,
+    "CANDIDATE": 0,
+    "UNKNOWN": 128
+   },
+   "div-by-zero": {
+    "PROVEN_SAFE": 14,
+    "BOUNDED_SAFE": 27,
+    "CANDIDATE": 2,
+    "UNKNOWN": 13
+   },
+   "double-free": {
+    "PROVEN_SAFE": 5,
+    "BOUNDED_SAFE": 84,
+    "CANDIDATE": 204,
+    "UNKNOWN": 308
+   },
+   "invalid-shift": {
+    "PROVEN_SAFE": 40,
+    "BOUNDED_SAFE": 22,
+    "CANDIDATE": 0,
+    "UNKNOWN": 26
+   },
+   "mismatched-dealloc": {
+    "PROVEN_SAFE": 0,
+    "BOUNDED_SAFE": 0,
+    "CANDIDATE": 0,
+    "UNKNOWN": 601
+   },
+   "null-deref": {
+    "PROVEN_SAFE": 435,
+    "BOUNDED_SAFE": 545,
+    "CANDIDATE": 2211,
+    "UNKNOWN": 2924
+   },
+   "out-of-bounds": {
+    "PROVEN_SAFE": 393,
+    "BOUNDED_SAFE": 685,
+    "CANDIDATE": 2092,
+    "UNKNOWN": 3144
+   },
+   "signed-overflow": {
+    "PROVEN_SAFE": 187,
+    "BOUNDED_SAFE": 458,
+    "CANDIDATE": 208,
+    "UNKNOWN": 482
+   },
+   "uninit-read": {
+    "PROVEN_SAFE": 74,
+    "BOUNDED_SAFE": 0,
+    "CANDIDATE": 12,
+    "UNKNOWN": 1126
+   },
+   "use-after-free": {
+    "PROVEN_SAFE": 330,
+    "BOUNDED_SAFE": 923,
+    "CANDIDATE": 1832,
+    "UNKNOWN": 2619
+   }
+  },
+  "unknown_reasons": {
+   "timeout": 5093,
+   "ESBMC found a possible violation of this kind in the function": 2336,
+   "unmodelled external calls: strcspn": 2136,
+   "unmodelled external calls: fread": 238,
+   "unmodelled external calls: fgetc": 224,
+   "unmodelled external calls: strncat, strncpy": 149,
+   "unmodelled external calls: sscanf, strchr, strcmp, strcspn, strtoul, strtoull": 137,
+   "ESBMC gave no verdict": 115,
+   "mutable static local variable": 90,
+   "unmodelled external calls: memchr": 68,
+   "unmodelled external calls: strncpy, strstr": 66,
+   "unmodelled external calls: snprintf": 64,
+   "unmodelled external calls: atoi": 63,
+   "unmodelled external calls: fclose, fopen, fread, fseek": 54,
+   "unmodelled external calls: strcat": 54
+  },
+  "wrong": [],
+  "disagreements": [],
+  "gate_met": true
+ },
+ "sites": {
+  "c/array-memsafety/add_last_unsafe.yml": {
+   "function": "main",
+   "line": 522,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/bubblesort_unsafe.yml": {
+   "function": "bubbleSort",
+   "line": 9,
+   "message": "dereference failure: Incorrect alignment when accessing data object",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/count_down_unsafe.yml": {
+   "function": "main",
+   "line": 524,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrcat_unsafe.yml": {
+   "function": "cstrcat",
+   "line": 5,
+   "message": "dereference failure: invalid pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrchr_unsafe.yml": {
+   "function": "main",
+   "line": 537,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrlen_unsafe.yml": {
+   "function": "cstrlen",
+   "line": 532,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrncat_unsafe.yml": {
+   "function": "cstrncat",
+   "line": 7,
+   "message": "dereference failure: invalid pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrncpy_unsafe.yml": {
+   "function": "cstrncpy",
+   "line": 12,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/cstrpbrk_unsafe.yml": {
+   "function": "main",
+   "line": 548,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/diff_usafe.yml": {
+   "function": "diff",
+   "line": 15,
+   "message": "dereference failure: invalid pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/knapsack_alloca_unsafe.yml": {
+   "function": "main",
+   "line": 542,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/lis_unsafe.yml": {
+   "function": "lis",
+   "line": 518,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/mult_array_unsafe.yml": {
+   "function": "main",
+   "line": 522,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/reverse_array_alloca_unsafe.yml": {
+   "function": "main",
+   "line": 529,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/reverse_array_unsafe.yml": {
+   "function": "main",
+   "line": 522,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/selectionsort_unsafe.yml": {
+   "function": "SelectionSort",
+   "line": 12,
+   "message": "dereference failure: Incorrect alignment when accessing data object",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety/stroeder1_unsafe.yml": {
+   "function": "sumOfThirdBytes",
+   "line": 11,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety-realloc/array-realloc-1.yml": {
+   "function": "expandArray",
+   "line": 520,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/array-memsafety-realloc/array-realloc-3.yml": {
+   "function": "expandArray",
+   "line": 520,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/memsafety/20020406-1.yml": {
+   "function": "main",
+   "line": 972,
+   "message": "dereference failure: forgotten memory: dynamic_25_value",
+   "judged": "leak"
+  },
+  "c/memsafety/20051113-1.yml": {
+   "function": "main",
+   "line": 590,
+   "message": "dereference failure: forgotten memory: dynamic_9_array",
+   "judged": "leak"
+  },
+  "c/memsafety/cmp-freed-ptr.yml": {
+   "function": "main",
+   "line": 554,
+   "message": "dereference failure: invalidated dynamic object freed",
+   "judged": "not-safe"
+  },
+  "c/memsafety/global-atexit-2.yml": {
+   "function": "exit",
+   "line": 77,
+   "message": "dereference failure: forgotten memory: dynamic_10_value",
+   "judged": "leak"
+  },
+  "c/memsafety/global-atexit-5.yml": {
+   "function": "free_g2",
+   "line": 563,
+   "message": "dereference failure: invalidated dynamic object",
+   "judged": "not-safe"
+  },
+  "c/memsafety/lockfree-3.2.yml": {
+   "function": "main",
+   "line": 611,
+   "message": "dereference failure: forgotten memory: dynamic_3_value",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0019-2.yml": {
+   "function": "main",
+   "line": 548,
+   "message": "dereference failure: forgotten memory: dynamic_1_array",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0102-2.yml": {
+   "function": "main",
+   "line": 605,
+   "message": "dereference failure: forgotten memory: dynamic_10_value",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0137.yml": {
+   "function": "val_from_node",
+   "line": 590,
+   "message": "dereference failure: Access to object out of bounds",
+   "judged": "not-safe"
+  },
+  "c/memsafety/test-0158-2.yml": {
+   "function": "main",
+   "line": 537,
+   "message": "dereference failure: forgotten memory: dynamic_1_array",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0158-3.yml": {
+   "function": "main",
+   "line": 655,
+   "message": "dereference failure: invalidated dynamic object freed",
+   "judged": "not-safe"
+  },
+  "c/memsafety/test-0220.yml": {
+   "function": "main",
+   "line": 698,
+   "message": "dereference failure: forgotten memory: dynamic_9_array",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0232-1.yml": {
+   "function": "main",
+   "line": 554,
+   "message": "dereference failure: forgotten memory: dynamic_2_value",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0232-3.yml": {
+   "function": "main",
+   "line": 552,
+   "message": "dereference failure: invalidated dynamic object freed",
+   "judged": "not-safe"
+  },
+  "c/memsafety/test-0234-2.yml": {
+   "function": "main",
+   "line": 771,
+   "message": "dereference failure: forgotten memory: dynamic_6_array",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0235-1.yml": {
+   "function": "main",
+   "line": 787,
+   "message": "dereference failure: forgotten memory: dynamic_6_array",
+   "judged": "leak"
+  },
+  "c/memsafety/test-0235-3.yml": {
+   "function": "l2_destroy",
+   "line": 744,
+   "message": "dereference failure: invalidated dynamic object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext2/complex_data_creation_test02-2.yml": {
+   "function": "main",
+   "line": 610,
+   "message": "dereference failure: forgotten memory: dynamic_20_value",
+   "judged": "leak"
+  },
+  "c/memsafety-ext2/length_test03-2.yml": {
+   "function": "main",
+   "line": 602,
+   "message": "dereference failure: forgotten memory: dynamic_118_value",
+   "judged": "leak"
+  },
+  "c/memsafety-ext3/derefAfterFree1.yml": {
+   "function": "main",
+   "line": 14,
+   "message": "dereference failure: invalidated dynamic object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/derefAfterFree2.yml": {
+   "function": "main",
+   "line": 9,
+   "message": "dereference failure: invalidated dynamic object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/derefInLoop1.yml": {
+   "function": "main",
+   "line": 8,
+   "message": "dereference failure: accessed expired variable pointer `a'",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/naturalNumbers1.yml": {
+   "function": "areNatural",
+   "line": 4,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/scopes1.yml": {
+   "function": "main",
+   "line": 16,
+   "message": "dereference failure: accessed expired variable pointer `myNumberA'",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/scopes2.yml": {
+   "function": "main",
+   "line": 18,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/scopes4-2.yml": {
+   "function": "main",
+   "line": 18,
+   "message": "dereference failure: accessed expired variable pointer `arr'",
+   "judged": "not-safe"
+  },
+  "c/memsafety-ext3/scopes5.yml": {
+   "function": "main",
+   "line": 7,
+   "message": "dereference failure: accessed expired variable pointer `a'",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/MojoJson.yml": {
+   "function": "SkipString",
+   "line": 445,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/NTSC-CRT.yml": {
+   "function": "main",
+   "line": 384,
+   "message": "dereference failure: Incorrect alignment when accessing data object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/cups.yml": {
+   "function": "main",
+   "line": 451,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/dlt-daemon.yml": {
+   "function": "dlt_file_message",
+   "line": 540,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/gpac_1.yml": {
+   "function": "strcpy",
+   "line": 37,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "no-site"
+  },
+  "c/memsafety-cve/gpac_10.yml": {
+   "function": "main",
+   "line": 483,
+   "message": "array bounds violated: array upper bound",
+   "judged": "bounded"
+  },
+  "c/memsafety-cve/gpac_13.yml": {
+   "function": "hevc_parse_vps_extension",
+   "line": 399,
+   "message": "array bounds violated: array upper bound",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/gpac_14.yml": {
+   "function": "gf_hevc_read_vps_bs_internal",
+   "line": 399,
+   "message": "array bounds violated: array `layer_id_included_flag'[] upper bound",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/gpac_16.yml": {
+   "function": "gf_m2ts_process_sdt",
+   "line": 494,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/gpac_17.yml": {
+   "function": "strcpy",
+   "line": 37,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "no-site"
+  },
+  "c/memsafety-cve/gpac_5.yml": {
+   "function": "main",
+   "line": 447,
+   "message": "array bounds violated: array `dim_bit_offset' upper bound",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/gpac_8.yml": {
+   "function": "main",
+   "line": 496,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/json-parser.yml": {
+   "function": "main",
+   "line": 497,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/krb5.yml": {
+   "function": "krb5_free_ticket",
+   "line": 516,
+   "message": "dereference failure: invalidated dynamic object freed",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/liblouis.yml": {
+   "function": "main",
+   "line": 485,
+   "message": "dereference failure: forgotten memory: dynamic_52_value",
+   "judged": "leak"
+  },
+  "c/memsafety-cve/libredwg_1.yml": {
+   "function": "bit_utf8_to_TU",
+   "line": 496,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/minizip-ng.yml": {
+   "function": "mz_path_resolve",
+   "line": 467,
+   "message": "dereference failure: array bounds violated",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/minizip-ng_1.yml": {
+   "function": "mz_path_has_slash",
+   "line": 474,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/mongoose.yml": {
+   "function": "decode_variable_length",
+   "line": 474,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/nanopb.yml": {
+   "function": "pb_dec_string",
+   "line": 511,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/openrazerFound.yml": {
+   "function": "__memcpy_impl",
+   "line": 332,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "no-site"
+  },
+  "c/memsafety-cve/picotcp.yml": {
+   "function": "pico_fragments_reassemble",
+   "line": 489,
+   "message": "dereference failure: invalidated dynamic object freed",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/radare2_1.yml": {
+   "function": "r_read_le32",
+   "line": 477,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/sofia-sip.yml": {
+   "function": "main",
+   "line": 449,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/sofia-sip_1.yml": {
+   "function": "__memcpy_impl",
+   "line": 332,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "no-site"
+  },
+  "c/memsafety-cve/sofia-sip_2.yml": {
+   "function": "__memcpy_impl",
+   "line": 332,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "no-site"
+  },
+  "c/memsafety-cve/wasm-micro-runtime.yml": {
+   "function": "main",
+   "line": 479,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/zchunk.yml": {
+   "function": "main",
+   "line": 479,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/memsafety-cve/zstd.yml": {
+   "function": "mallocAndJoin2Dir",
+   "line": 467,
+   "message": "dereference failure: array bounds violated: heap object",
+   "judged": "not-safe"
+  },
+  "c/heap-manipulation/dancing.yml": {
+   "function": "main",
+   "line": 624,
+   "message": "dereference failure: forgotten memory: dynamic_3_value",
+   "judged": "leak"
+  },
+  "c/heap-manipulation/tree-1.yml": {
+   "function": "create_tree",
+   "line": 601,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/heap-manipulation/tree-2.yml": {
+   "function": "inspect",
+   "line": 579,
+   "message": "dereference failure: Incorrect alignment when accessing data object",
+   "judged": "not-safe"
+  },
+  "c/forester-heap/dll-rb-cnstr_1-2.yml": {
+   "function": "reach_error",
+   "line": 991,
+   "message": "assertion 0",
+   "judged": "not-safe"
+  },
+  "c/forester-heap/dll-rb-sentinel-1.yml": {
+   "function": "main",
+   "line": 1074,
+   "message": "dereference failure: forgotten memory: dynamic_9_value",
+   "judged": "leak"
+  },
+  "c/forester-heap/dll-simple-white-blue-2.yml": {
+   "function": "main",
+   "line": 1076,
+   "message": "dereference failure: forgotten memory: dynamic_13_value",
+   "judged": "leak"
+  },
+  "c/forester-heap/sll-01-2.yml": {
+   "function": "main",
+   "line": 1040,
+   "message": "dereference failure: NULL pointer",
+   "judged": "not-safe"
+  },
+  "c/forester-heap/sll-rb-cnstr_1-2.yml": {
+   "function": "reach_error",
+   "line": 993,
+   "message": "assertion 0",
+   "judged": "not-safe"
+  },
+  "c/forester-heap/sll-simple-white-blue-1.yml": {
+   "function": "main",
+   "line": 1067,
+   "message": "dereference failure: forgotten memory: dynamic_13_value",
+   "judged": "leak"
+  }
+ },
+ "tasks": {
+  "c/array-memsafety/add_last_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 5,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 1
+   }
+  },
+  "c/array-memsafety/array01-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 7,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 5
+   }
+  },
+  "c/array-memsafety/array02-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 26
+   }
+  },
+  "c/array-memsafety/bubblesort-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 18
+   }
+  },
+  "c/array-memsafety/bubblesort_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 21,
+    "UNKNOWN": 14
+   }
+  },
+  "c/array-memsafety/count_down-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "PROVEN_SAFE": 10
+   }
+  },
+  "c/array-memsafety/count_down_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 10
+   }
+  },
+  "c/array-memsafety/cstrcat-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/cstrcat_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 11
+   }
+  },
+  "c/array-memsafety/cstrchr-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/cstrchr_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 12,
+    "UNKNOWN": 1
+   }
+  },
+  "c/array-memsafety/cstrcmp-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 4
+   }
+  },
+  "c/array-memsafety/cstrcpy-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/cstrcspn-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 9
+   }
+  },
+  "c/array-memsafety/cstrlen-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/cstrlen_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 5,
+    "UNKNOWN": 1
+   }
+  },
+  "c/array-memsafety/cstrncat-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 17,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/cstrncat_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 18
+   }
+  },
+  "c/array-memsafety/cstrncpy-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/cstrncpy_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 11
+   }
+  },
+  "c/array-memsafety/cstrpbrk-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 8
+   }
+  },
+  "c/array-memsafety/cstrpbrk_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 18,
+    "UNKNOWN": 10
+   }
+  },
+  "c/array-memsafety/cstrspn-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 9
+   }
+  },
+  "c/array-memsafety/diff-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/array-memsafety/diff_usafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 3,
+    "CANDIDATE": 15,
+    "UNKNOWN": 2
+   }
+  },
+  "c/array-memsafety/insertionsort-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 10
+   }
+  },
+  "c/array-memsafety/java_BubbleSort-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 18,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 13
+   }
+  },
+  "c/array-memsafety/knapsack_alloca_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 58
+   }
+  },
+  "c/array-memsafety/lis-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 63
+   }
+  },
+  "c/array-memsafety/lis_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 73
+   }
+  },
+  "c/array-memsafety/mult_array-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "PROVEN_SAFE": 9
+   }
+  },
+  "c/array-memsafety/mult_array_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 9
+   }
+  },
+  "c/array-memsafety/openbsd_cbzero-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 3
+   }
+  },
+  "c/array-memsafety/openbsd_cmemchr-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 3,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 1
+   }
+  },
+  "c/array-memsafety/openbsd_cmemrchr-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 3,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 1
+   }
+  },
+  "c/array-memsafety/openbsd_cmemset-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 3
+   }
+  },
+  "c/array-memsafety/openbsd_cstpcpy-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstpncpy-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrcat-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/openbsd_cstrcmp-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 5
+   }
+  },
+  "c/array-memsafety/openbsd_cstrcpy-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrcspn-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 3
+   }
+  },
+  "c/array-memsafety/openbsd_cstrlcpy-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/openbsd_cstrlen-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrncat-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/openbsd_cstrncmp-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 5
+   }
+  },
+  "c/array-memsafety/openbsd_cstrncpy-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrnlen-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrpbrk-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 2
+   }
+  },
+  "c/array-memsafety/openbsd_cstrspn-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 16
+   }
+  },
+  "c/array-memsafety/openbsd_cstrstr-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {}
+  },
+  "c/array-memsafety/rec_strlen-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 4
+   }
+  },
+  "c/array-memsafety/reverse_array_alloca_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 4,
+    "PROVEN_SAFE": 18,
+    "UNKNOWN": 6
+   }
+  },
+  "c/array-memsafety/reverse_array_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 10,
+    "PROVEN_SAFE": 18
+   }
+  },
+  "c/array-memsafety/selectionsort-alloca-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 14
+   }
+  },
+  "c/array-memsafety/selectionsort_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 21,
+    "UNKNOWN": 14
+   }
+  },
+  "c/array-memsafety/stroeder1_unsafe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 4,
+    "UNKNOWN": 6
+   }
+  },
+  "c/array-memsafety/strreplace-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/array-memsafety/subseq-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety/substring-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/array-memsafety-realloc/array-realloc-1.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 4,
+    "UNKNOWN": 5
+   }
+  },
+  "c/array-memsafety-realloc/array-realloc-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 3,
+    "CANDIDATE": 8,
+    "UNKNOWN": 4
+   }
+  },
+  "c/array-memsafety-realloc/array-realloc-3.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 3,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety/20020406-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 23,
+    "CANDIDATE": 17,
+    "UNKNOWN": 112
+   }
+  },
+  "c/memsafety/20051113-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 24,
+    "UNKNOWN": 7
+   }
+  },
+  "c/memsafety/960521-1-1.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 1,
+    "UNKNOWN": 21
+   }
+  },
+  "c/memsafety/960521-1-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 1,
+    "UNKNOWN": 21
+   }
+  },
+  "c/memsafety/960521-1-3.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 1,
+    "UNKNOWN": 21
+   }
+  },
+  "c/memsafety/cmp-freed-ptr.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 1,
+    "UNKNOWN": 5
+   }
+  },
+  "c/memsafety/global-atexit-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atexit"
+   ],
+   "verdicts": {
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety/global-atexit-5.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atexit"
+   ],
+   "verdicts": {
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety/lockfree-3.0.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety/lockfree-3.1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety/lockfree-3.2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety/lockfree-3.3.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety/test-0019-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 8,
+    "UNKNOWN": 4
+   }
+  },
+  "c/memsafety/test-0019-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 20,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety/test-0102-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety/test-0102-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety/test-0134.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 55,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 9
+   }
+  },
+  "c/memsafety/test-0137.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 61,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 10
+   }
+  },
+  "c/memsafety/test-0158-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": true,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety/test-0158-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": true,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety/test-0158-3.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 2,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety/test-0214.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 71,
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety/test-0217.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 87,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety/test-0218.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 87,
+    "UNKNOWN": 33
+   }
+  },
+  "c/memsafety/test-0219.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 17,
+    "UNKNOWN": 27
+   }
+  },
+  "c/memsafety/test-0220.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 17,
+    "UNKNOWN": 27
+   }
+  },
+  "c/memsafety/test-0232-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 17,
+    "UNKNOWN": 7
+   }
+  },
+  "c/memsafety/test-0232-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 17,
+    "UNKNOWN": 20
+   }
+  },
+  "c/memsafety/test-0232-3.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 17,
+    "UNKNOWN": 25
+   }
+  },
+  "c/memsafety/test-0234-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety/test-0234-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 36,
+    "UNKNOWN": 51
+   }
+  },
+  "c/memsafety/test-0235-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety/test-0235-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety/test-0235-3.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety/test-0236.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 80
+   }
+  },
+  "c/memsafety/test-0237.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 33,
+    "UNKNOWN": 77
+   }
+  },
+  "c/memsafety/test-0504.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 56
+   }
+  },
+  "c/memsafety/test-0513.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 113
+   }
+  },
+  "c/memsafety/test-0521.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 116
+   }
+  },
+  "c/memsafety/test-memleak_nexttime.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": true,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety-ext/dll_extends_pointer.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 35
+   }
+  },
+  "c/memsafety-ext/skiplist_2lvl.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 67,
+    "PROVEN_SAFE": 22,
+    "UNKNOWN": 18
+   }
+  },
+  "c/memsafety-ext/skiplist_3lvl.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 89,
+    "PROVEN_SAFE": 30,
+    "UNKNOWN": 26
+   }
+  },
+  "c/memsafety-ext/tree_cnstr.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 105
+   }
+  },
+  "c/memsafety-ext/tree_dsw.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 142
+   }
+  },
+  "c/memsafety-ext/tree_of_cslls.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 182
+   }
+  },
+  "c/memsafety-ext/tree_parent_ptr.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 139
+   }
+  },
+  "c/memsafety-ext/tree_stack.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 120
+   }
+  },
+  "c/memsafety-ext2/complex_data_creation_test01-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 21,
+    "CANDIDATE": 36,
+    "UNKNOWN": 57
+   }
+  },
+  "c/memsafety-ext2/complex_data_creation_test02-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 53,
+    "UNKNOWN": 61
+   }
+  },
+  "c/memsafety-ext2/length_test03-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 31,
+    "UNKNOWN": 49
+   }
+  },
+  "c/memsafety-ext2/length_test03-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 31,
+    "UNKNOWN": 49
+   }
+  },
+  "c/memsafety-ext2/optional_data_creation_test04-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 23,
+    "UNKNOWN": 13
+   }
+  },
+  "c/memsafety-ext2/optional_data_creation_test04-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 23,
+    "UNKNOWN": 13
+   }
+  },
+  "c/memsafety-ext2/split_list_test05-1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 91,
+    "UNKNOWN": 116
+   }
+  },
+  "c/memsafety-ext2/split_list_test05-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 91,
+    "UNKNOWN": 116
+   }
+  },
+  "c/memsafety-ext3/derefAfterFree1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-ext3/derefAfterFree2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-ext3/derefInLoop1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 1,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-ext3/freeAlloca.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 5,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-ext3/getNumbers1-1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "PROVEN_SAFE": 4
+   }
+  },
+  "c/memsafety-ext3/getNumbers1-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-ext3/getNumbers2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-ext3/getNumbers3.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": true,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 5
+   }
+  },
+  "c/memsafety-ext3/getNumbers4-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety-ext3/getNumbers4-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 3,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety-ext3/naturalNumbers1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 1,
+    "CANDIDATE": 3
+   }
+  },
+  "c/memsafety-ext3/realloc1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 1,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety-ext3/scopes1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 2,
+    "PROVEN_SAFE": 5
+   }
+  },
+  "c/memsafety-ext3/scopes2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 4,
+    "PROVEN_SAFE": 3
+   }
+  },
+  "c/memsafety-ext3/scopes3.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-ext3/scopes4-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-ext3/scopes4-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 2,
+    "PROVEN_SAFE": 2
+   }
+  },
+  "c/memsafety-ext3/scopes5.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 1,
+    "PROVEN_SAFE": 3
+   }
+  },
+  "c/memsafety-cve/MojoJson.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 21,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/NTSC-CRT.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fopen, fread, fseek"
+   ],
+   "verdicts": {
+    "UNKNOWN": 54
+   }
+  },
+  "c/memsafety-cve/NanoNNG.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 21,
+    "CANDIDATE": 77,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 42
+   }
+  },
+  "c/memsafety-cve/NanoNNGFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 21,
+    "CANDIDATE": 86,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/admesh.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 22,
+    "PROVEN_SAFE": 38,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety-cve/admeshFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 23,
+    "PROVEN_SAFE": 38,
+    "UNKNOWN": 4
+   }
+  },
+  "c/memsafety-cve/asterisk.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcmp"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 41,
+    "CANDIDATE": 3,
+    "UNKNOWN": 65
+   }
+  },
+  "c/memsafety-cve/bzip3.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 48,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 109
+   }
+  },
+  "c/memsafety-cve/bzip3Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 48,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 109
+   }
+  },
+  "c/memsafety-cve/cups.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 42,
+    "CANDIDATE": 17,
+    "UNKNOWN": 34
+   }
+  },
+  "c/memsafety-cve/dlt-daemon.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, feof, fgetc, fopen, fseek, ftell"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 143
+   }
+  },
+  "c/memsafety-cve/editorconfig-core-c.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcat"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 57
+   }
+  },
+  "c/memsafety-cve/editorconfig-core-cFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcat"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety-cve/flatcc.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9
+   }
+  },
+  "c/memsafety-cve/frr.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 19,
+    "CANDIDATE": 3,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/frrFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 19,
+    "CANDIDATE": 3,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/gpac_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 19,
+    "CANDIDATE": 53,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/gpac_10.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 3,
+    "UNKNOWN": 31
+   }
+  },
+  "c/memsafety-cve/gpac_11.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgetc, fopen"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 83
+   }
+  },
+  "c/memsafety-cve/gpac_12.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgetc, fopen"
+   ],
+   "verdicts": {
+    "UNKNOWN": 61
+   }
+  },
+  "c/memsafety-cve/gpac_13.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgetc, fopen"
+   ],
+   "verdicts": {
+    "UNKNOWN": 55
+   }
+  },
+  "c/memsafety-cve/gpac_14.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgetc, fopen"
+   ],
+   "verdicts": {
+    "UNKNOWN": 58
+   }
+  },
+  "c/memsafety-cve/gpac_16.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 111
+   }
+  },
+  "c/memsafety-cve/gpac_16Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 128
+   }
+  },
+  "c/memsafety-cve/gpac_16Found.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 112
+   }
+  },
+  "c/memsafety-cve/gpac_17.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 53,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/gpac_18.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 27,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/gpac_19.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strncmp"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 33,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 81
+   }
+  },
+  "c/memsafety-cve/gpac_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 19,
+    "CANDIDATE": 53,
+    "UNKNOWN": 38
+   }
+  },
+  "c/memsafety-cve/gpac_3.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 36,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/gpac_5.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 4,
+    "UNKNOWN": 31
+   }
+  },
+  "c/memsafety-cve/gpac_5Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 4,
+    "UNKNOWN": 31
+   }
+  },
+  "c/memsafety-cve/gpac_6.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 89,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/gpac_7.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgetc, fopen, fread"
+   ],
+   "verdicts": {
+    "UNKNOWN": 19
+   }
+  },
+  "c/memsafety-cve/gpac_8.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atoi"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 80
+   }
+  },
+  "c/memsafety-cve/gpac_9.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atoi"
+   ],
+   "verdicts": {
+    "UNKNOWN": 14
+   }
+  },
+  "c/memsafety-cve/hyperkit_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 23,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 31
+   }
+  },
+  "c/memsafety-cve/hyperkit_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 23,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 31
+   }
+  },
+  "c/memsafety-cve/jhead.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 52
+   }
+  },
+  "c/memsafety-cve/jhead_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 17,
+    "CANDIDATE": 9,
+    "UNKNOWN": 44
+   }
+  },
+  "c/memsafety-cve/jq.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 12,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety-cve/json-c.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fopen, fread"
+   ],
+   "verdicts": {
+    "UNKNOWN": 70
+   }
+  },
+  "c/memsafety-cve/json-parser.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 15,
+    "UNKNOWN": 64
+   }
+  },
+  "c/memsafety-cve/json-parserFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 15,
+    "UNKNOWN": 65
+   }
+  },
+  "c/memsafety-cve/krb5.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 82,
+    "UNKNOWN": 60
+   }
+  },
+  "c/memsafety-cve/krb5Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 84,
+    "PROVEN_SAFE": 1,
+    "UNKNOWN": 60
+   }
+  },
+  "c/memsafety-cve/libeconf.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcspn, strncpy"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 35
+   }
+  },
+  "c/memsafety-cve/liblouis.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: __builtin_va_end, __builtin_va_start, fclose, fflush, fopen, fprintf, vfprintf"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 40
+   }
+  },
+  "c/memsafety-cve/libming_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: sprintf"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety-cve/libpe.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 23,
+    "UNKNOWN": 34
+   }
+  },
+  "c/memsafety-cve/libredwg.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 33
+   }
+  },
+  "c/memsafety-cve/libredwg_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 37,
+    "UNKNOWN": 51
+   }
+  },
+  "c/memsafety-cve/libredwg_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 36,
+    "UNKNOWN": 52
+   }
+  },
+  "c/memsafety-cve/memcached.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: memchr, strcmp"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 86,
+    "UNKNOWN": 124
+   }
+  },
+  "c/memsafety-cve/minizip-ng.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 46,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/minizip-ngFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 88
+   }
+  },
+  "c/memsafety-cve/minizip-ng_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strncat"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 18,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/minizip-ng_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strncat"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 18,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/mongoose.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 35
+   }
+  },
+  "c/memsafety-cve/mongooseFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 36
+   }
+  },
+  "c/memsafety-cve/mongoose_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fgets, fopen, sscanf, strcmp"
+   ],
+   "verdicts": {
+    "UNKNOWN": 14
+   }
+  },
+  "c/memsafety-cve/moonlight-common-c.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atoi, strchr"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 60
+   }
+  },
+  "c/memsafety-cve/nanopb.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 42,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety-cve/netatalk.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 67,
+    "UNKNOWN": 34
+   }
+  },
+  "c/memsafety-cve/netatalkFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 67,
+    "UNKNOWN": 34
+   }
+  },
+  "c/memsafety-cve/netconsd.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: sscanf, strchr, strcmp, strcspn, strtoul, strtoull"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 21,
+    "UNKNOWN": 172
+   }
+  },
+  "c/memsafety-cve/openNDS_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strncat, strncpy"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 105
+   }
+  },
+  "c/memsafety-cve/openNDS_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strncat, strncpy"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 106
+   }
+  },
+  "c/memsafety-cve/openSC.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 57,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety-cve/openSCFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 57,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 59
+   }
+  },
+  "c/memsafety-cve/openrazer.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 48
+   }
+  },
+  "c/memsafety-cve/openrazerFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 49
+   }
+  },
+  "c/memsafety-cve/openrazerFound.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 21,
+    "CANDIDATE": 6,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 42
+   }
+  },
+  "c/memsafety-cve/pacparser.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcat, strncpy, strstr"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 83
+   }
+  },
+  "c/memsafety-cve/pacparserFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strcat, strncpy, strstr"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 83
+   }
+  },
+  "c/memsafety-cve/picotcp.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety-cve/picotcpFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 37,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 34
+   }
+  },
+  "c/memsafety-cve/ppp.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "PROVEN_SAFE": 31,
+    "UNKNOWN": 139
+   }
+  },
+  "c/memsafety-cve/radare2Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: snprintf"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 49,
+    "PROVEN_SAFE": 39,
+    "UNKNOWN": 107
+   }
+  },
+  "c/memsafety-cve/radare2_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 42
+   }
+  },
+  "c/memsafety-cve/radare2_1Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 9,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 43
+   }
+  },
+  "c/memsafety-cve/radare2_2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 41,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/radare2_2Fixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 41,
+    "UNKNOWN": 45
+   }
+  },
+  "c/memsafety-cve/rizin.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: __ctype_b_loc, sscanf, strchr"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 57
+   }
+  },
+  "c/memsafety-cve/smartdns.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 84,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 87
+   }
+  },
+  "c/memsafety-cve/sniproxy.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strchr, strncpy"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 46
+   }
+  },
+  "c/memsafety-cve/sniproxyFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: strchr, strncpy"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 49
+   }
+  },
+  "c/memsafety-cve/sofia-sip.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 18,
+    "CANDIDATE": 6,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/sofia-sipFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 20,
+    "CANDIDATE": 3,
+    "UNKNOWN": 37
+   }
+  },
+  "c/memsafety-cve/sofia-sip_1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 15,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 40
+   }
+  },
+  "c/memsafety-cve/sofia-sip_2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 26,
+    "CANDIDATE": 55,
+    "UNKNOWN": 36
+   }
+  },
+  "c/memsafety-cve/stb.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 46,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 83
+   }
+  },
+  "c/memsafety-cve/stb_1.yml": {
+   "expected": false,
+   "subproperty": "valid-free",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: atoi, strcspn"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 61
+   }
+  },
+  "c/memsafety-cve/tinytiff.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: fclose, fopen, fread"
+   ],
+   "verdicts": {
+    "UNKNOWN": 230
+   }
+  },
+  "c/memsafety-cve/wasm-micro-runtime.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 4,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/wasm-micro-runtimeFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 3,
+    "UNKNOWN": 32
+   }
+  },
+  "c/memsafety-cve/zchunk.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 36,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 43
+   }
+  },
+  "c/memsafety-cve/zchunkFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 45,
+    "PROVEN_SAFE": 3,
+    "UNKNOWN": 43
+   }
+  },
+  "c/memsafety-cve/zephyr.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [
+    "unmodelled external calls: sprintf"
+   ],
+   "verdicts": {
+    "BOUNDED_SAFE": 11,
+    "CANDIDATE": 3,
+    "UNKNOWN": 35
+   }
+  },
+  "c/memsafety-cve/zstd.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 7,
+    "UNKNOWN": 65
+   }
+  },
+  "c/memsafety-cve/zstdFixed.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 6,
+    "UNKNOWN": 65
+   }
+  },
+  "c/memory-alloca/c.03-alloca-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 18,
+    "PROVEN_SAFE": 30
+   }
+  },
+  "c/list-simple/dll2c_append_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 17,
+    "UNKNOWN": 12
+   }
+  },
+  "c/list-simple/dll2c_append_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 24,
+    "UNKNOWN": 12
+   }
+  },
+  "c/list-simple/dll2c_insert_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 50,
+    "PROVEN_SAFE": 19,
+    "UNKNOWN": 15
+   }
+  },
+  "c/list-simple/dll2c_insert_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 50,
+    "PROVEN_SAFE": 33,
+    "UNKNOWN": 15
+   }
+  },
+  "c/list-simple/dll2c_prepend_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 32,
+    "PROVEN_SAFE": 17,
+    "UNKNOWN": 15
+   }
+  },
+  "c/list-simple/dll2c_prepend_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 32,
+    "PROVEN_SAFE": 23,
+    "UNKNOWN": 15
+   }
+  },
+  "c/list-simple/dll2c_remove_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/dll2c_remove_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 32,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 4
+   }
+  },
+  "c/list-simple/dll2c_update_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 13,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/dll2c_update_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 17,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/dll2n_append_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 17,
+    "UNKNOWN": 5
+   }
+  },
+  "c/list-simple/dll2n_append_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 27,
+    "UNKNOWN": 5
+   }
+  },
+  "c/list-simple/dll2n_insert_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 34,
+    "PROVEN_SAFE": 19,
+    "UNKNOWN": 8
+   }
+  },
+  "c/list-simple/dll2n_insert_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 34,
+    "PROVEN_SAFE": 33,
+    "UNKNOWN": 8
+   }
+  },
+  "c/list-simple/dll2n_prepend_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 17,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/dll2n_prepend_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 23,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/dll2n_remove_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/dll2n_remove_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 26,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 4
+   }
+  },
+  "c/list-simple/dll2n_update_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 13,
+    "UNKNOWN": 8
+   }
+  },
+  "c/list-simple/dll2n_update_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 15,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 15,
+    "UNKNOWN": 8
+   }
+  },
+  "c/list-simple/sll2c_append_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 6
+   }
+  },
+  "c/list-simple/sll2c_append_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 24,
+    "UNKNOWN": 6
+   }
+  },
+  "c/list-simple/sll2c_insert_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 16,
+    "UNKNOWN": 9
+   }
+  },
+  "c/list-simple/sll2c_insert_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 35,
+    "PROVEN_SAFE": 30,
+    "UNKNOWN": 9
+   }
+  },
+  "c/list-simple/sll2c_prepend_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 6
+   }
+  },
+  "c/list-simple/sll2c_prepend_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 20,
+    "UNKNOWN": 6
+   }
+  },
+  "c/list-simple/sll2c_remove_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/sll2c_remove_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 4
+   }
+  },
+  "c/list-simple/sll2c_update_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/sll2c_update_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 9,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/sll2n_append_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/sll2n_append_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 24,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/sll2n_insert_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 5,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 16,
+    "UNKNOWN": 5
+   }
+  },
+  "c/list-simple/sll2n_insert_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 5,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 30,
+    "UNKNOWN": 5
+   }
+  },
+  "c/list-simple/sll2n_prepend_equal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 13,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/sll2n_prepend_unequal.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 13,
+    "PROVEN_SAFE": 20,
+    "UNKNOWN": 2
+   }
+  },
+  "c/list-simple/sll2n_remove_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 13,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 3
+   }
+  },
+  "c/list-simple/sll2n_remove_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 26,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 4
+   }
+  },
+  "c/list-simple/sll2n_update_all.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 8
+   }
+  },
+  "c/list-simple/sll2n_update_all_reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 12,
+    "UNKNOWN": 8
+   }
+  },
+  "c/heap-manipulation/bubble_sort_linux-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 82,
+    "PROVEN_SAFE": 9,
+    "UNKNOWN": 7
+   }
+  },
+  "c/heap-manipulation/dancing.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 48,
+    "UNKNOWN": 10
+   }
+  },
+  "c/heap-manipulation/dll_of_dll-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 77,
+    "PROVEN_SAFE": 15,
+    "UNKNOWN": 45
+   }
+  },
+  "c/heap-manipulation/merge_sort-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 94,
+    "UNKNOWN": 30
+   }
+  },
+  "c/heap-manipulation/sll_to_dll_rev-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 51,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 26
+   }
+  },
+  "c/heap-manipulation/tree-1.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 39,
+    "UNKNOWN": 49
+   }
+  },
+  "c/heap-manipulation/tree-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 39,
+    "UNKNOWN": 46
+   }
+  },
+  "c/forester-heap/dll-01-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 104
+   }
+  },
+  "c/forester-heap/dll-circular-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 68
+   }
+  },
+  "c/forester-heap/dll-optional-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 101
+   }
+  },
+  "c/forester-heap/dll-queue-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 59,
+    "CANDIDATE": 11,
+    "UNKNOWN": 20
+   }
+  },
+  "c/forester-heap/dll-rb-cnstr_1-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 88
+   }
+  },
+  "c/forester-heap/dll-rb-cnstr_1-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 85
+   }
+  },
+  "c/forester-heap/dll-rb-sentinel-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 97
+   }
+  },
+  "c/forester-heap/dll-rb-sentinel-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 99
+   }
+  },
+  "c/forester-heap/dll-reverse.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 96
+   }
+  },
+  "c/forester-heap/dll-simple-white-blue-2.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 84
+   }
+  },
+  "c/forester-heap/dll-sorted-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 108
+   }
+  },
+  "c/forester-heap/dll-token-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 79
+   }
+  },
+  "c/forester-heap/sll-01-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 92
+   }
+  },
+  "c/forester-heap/sll-01-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 95
+   }
+  },
+  "c/forester-heap/sll-buckets-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 95
+   }
+  },
+  "c/forester-heap/sll-circular-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 59
+   }
+  },
+  "c/forester-heap/sll-optional-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 92
+   }
+  },
+  "c/forester-heap/sll-queue-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 53,
+    "CANDIDATE": 8,
+    "UNKNOWN": 20
+   }
+  },
+  "c/forester-heap/sll-rb-cnstr_1-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 67
+   }
+  },
+  "c/forester-heap/sll-rb-cnstr_1-2.yml": {
+   "expected": false,
+   "subproperty": "valid-deref",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 70
+   }
+  },
+  "c/forester-heap/sll-rb-sentinel-1.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 75
+   }
+  },
+  "c/forester-heap/sll-reverse_simple.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 78
+   }
+  },
+  "c/forester-heap/sll-simple-white-blue-1.yml": {
+   "expected": false,
+   "subproperty": "valid-memtrack",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 63
+   }
+  },
+  "c/forester-heap/sll-sorted-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 93
+   }
+  },
+  "c/forester-heap/sll-token-2.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "UNKNOWN": 64
+   }
+  },
+  "c/memsafety-broom/dll-backwards.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/dll-fst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/dll-fst-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 27,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/dll-lst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 20,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/dll-lst-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 27,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/dll-middle-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 20,
+    "CANDIDATE": 27,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/dll-middle-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 24,
+    "CANDIDATE": 41,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety-broom/dll.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 13,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/linux-hlist-fst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 58,
+    "UNKNOWN": 10
+   }
+  },
+  "c/memsafety-broom/linux-hlist-lst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 58,
+    "UNKNOWN": 10
+   }
+  },
+  "c/memsafety-broom/linux-hlist-middle-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 62,
+    "UNKNOWN": 11
+   }
+  },
+  "c/memsafety-broom/linux-list-fst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 56,
+    "UNKNOWN": 11
+   }
+  },
+  "c/memsafety-broom/linux-list-lst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 6,
+    "CANDIDATE": 56,
+    "UNKNOWN": 11
+   }
+  },
+  "c/memsafety-broom/linux-list-middle-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 60,
+    "UNKNOWN": 12
+   }
+  },
+  "c/memsafety-broom/sll-fst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/sll-fst-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 24,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-lst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/sll-lst-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 12,
+    "CANDIDATE": 24,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-middle-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 22,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 1
+   }
+  },
+  "c/memsafety-broom/sll-middle-shared.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 20,
+    "CANDIDATE": 38,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 3
+   }
+  },
+  "c/memsafety-broom/sll-nested-linux-list.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 63,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 20
+   }
+  },
+  "c/memsafety-broom/sll-nested-sll-inline.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "CANDIDATE": 23,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 29
+   }
+  },
+  "c/memsafety-broom/sll-nested-sll-lst-data.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 10,
+    "CANDIDATE": 31,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety-broom/sll-nested-sll-twice.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 32,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 26
+   }
+  },
+  "c/memsafety-broom/sll-nested-sll.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 25,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 17
+   }
+  },
+  "c/memsafety-broom/sll-shared-after.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 7,
+    "CANDIDATE": 17,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-shared-before.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 13,
+    "CANDIDATE": 14,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-shared-sll-after.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 21,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-shared-sll-before.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 18,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll-shared-sll.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 24,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 2
+   }
+  },
+  "c/memsafety-broom/sll.yml": {
+   "expected": true,
+   "subproperty": "",
+   "claimed_safe": false,
+   "blockers": [],
+   "verdicts": {
+    "BOUNDED_SAFE": 4,
+    "CANDIDATE": 10,
+    "PROVEN_SAFE": 2,
+    "UNKNOWN": 1
+   }
+  }
+ }
+}
