@@ -8,8 +8,7 @@ written list of its assumptions. Everything else is reported as `UNKNOWN`.
 
 ## Status
 
-**Phase 4: composition and incremental mode (next).** The gates of Phases 0-3 are
-met; results and coverage are in [BENCHMARKS.md](BENCHMARKS.md). `vigilant-x obligations` reads a
+**Phase 5: ship and publish (next).** The gates of Phases 0-4 are met; results and coverage are in [BENCHMARKS.md](BENCHMARKS.md). `vigilant-x obligations` reads a
 `compile_commands.json`, extracts AST facts with a Clang LibTooling helper,
 builds the call graph and lists every proof obligation with a stable ID.
 `vigilant-x verify` then runs IKOS (T0) and ESBMC (T1) per function and gives
@@ -18,7 +17,10 @@ each obligation a verdict with its assumptions. It then searches from
 `VERIFIED_BUG` only if the crash matches an obligation's kind and location.
 Other engine traces stay `CANDIDATE` and are hidden by default. Replay needs a
 `main` and 64-bit C, and runs the program, so it only works in the Docker image
-(use `docker run --network none`). `vigilant-x review` is not wired to the
+(use `docker run --network none`). Undecided checks are judged again in
+their calling contexts (`--closed-program` if the sources are the whole program),
+and `--since REV --store DB` limits a run to what a change can affect.
+`vigilant-x review` is not wired to the
 engines yet and still reports 0% coverage. IKOS ships only in the Docker image
 (`docker/`), so run `verify` there.
 

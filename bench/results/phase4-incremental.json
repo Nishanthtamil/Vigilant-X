@@ -1,0 +1,4938 @@
+{
+ "date": "2026-12-25",
+ "commit": "4874d26",
+ "seconds": 886.2,
+ "config": "NIST Juliet C 1.3, 20 cases for each of 11 CWEs; IKOS 3.5 10s and ESBMC 8.8.0 30s per function, unwind 8, 5 workers on 16 hardware threads; image `vigilant-x:dev`",
+ "score": {
+  "programs": 220,
+  "counts": {
+   "CANDIDATE": 2421,
+   "PROVEN_SAFE": 1133,
+   "UNKNOWN": 11270,
+   "VERIFIED_BUG": 139,
+   "BOUNDED_SAFE": 568
+  },
+  "ruled_out": 75,
+  "unknown_closed": 67,
+  "unknown_reasons": {
+   "unmodelled external calls: __ctype_b_loc, sscanf": 5500,
+   "unmodelled external calls: iswxdigit, swscanf": 2200,
+   "ESBMC found a possible violation of this kind in the function": 1443,
+   "unmodelled external calls: wprintf": 440,
+   "unmodelled external calls: wmemset, wprintf": 294,
+   "unmodelled external calls: wcslen, wmemset, wprintf": 243,
+   "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 175,
+   "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 156,
+   "unmodelled external calls: fscanf": 116,
+   "unmodelled external calls: wcscpy, wmemset, wprintf": 101
+  },
+  "projects": {
+   "cJSON": {
+    "prs": 10,
+    "p50": 0.9,
+    "max": 20.5,
+    "base_seconds": 51.6,
+    "functions": 150,
+    "affected_p50": 3.5,
+    "obligations": 2865,
+    "differ": [],
+    "counts": {
+     "CANDIDATE": 624,
+     "PROVEN_SAFE": 16,
+     "BOUNDED_SAFE": 1,
+     "UNKNOWN": 2224
+    },
+    "unknown_reasons": {
+     "unmodelled external calls: strncmp, strtod": 415,
+     "unmodelled external calls: __builtin_isinf_sign, __builtin_isnan, fabs, sprintf, sscanf": 321,
+     "5 indirect calls with no known target": 196,
+     "unmodelled external calls: strcmp, tolower": 196,
+     "2 indirect calls with no known target": 186,
+     "unmodelled external calls: fabs, strcmp, tolower": 185,
+     "unmodelled external calls: fabs, sprintf, strcmp, tolower": 106,
+     "3 indirect calls with no known target": 102,
+     "unmodelled external calls: sprintf": 97,
+     "1 indirect calls with no known target": 96
+    }
+   },
+   "zlib": {
+    "prs": 10,
+    "p50": 3.0,
+    "max": 54.2,
+    "base_seconds": 124.6,
+    "functions": 152,
+    "affected_p50": 0.0,
+    "obligations": 15135,
+    "differ": [],
+    "counts": {
+     "CANDIDATE": 1732,
+     "PROVEN_SAFE": 155,
+     "BOUNDED_SAFE": 316,
+     "UNKNOWN": 12932
+    },
+    "unknown_reasons": {
+     "timeout": 5797,
+     "globals of another translation unit: _dist_code, _length_code, z_errmsg": 1407,
+     "globals of another translation unit: _dist_code, _length_code": 1290,
+     "ESBMC found a possible violation of this kind in the function": 1048,
+     "19 indirect calls with no known target": 950,
+     "unmodelled external calls: __errno_location, read, snprintf, strerror": 713,
+     "unmodelled external calls: __errno_location, snprintf, strerror, write": 479,
+     "globals of another translation unit: z_errmsg": 245,
+     "unmodelled external calls: lseek, open, snprintf": 205,
+     "unmodelled external calls: snprintf": 195
+    }
+   }
+  },
+  "prs": 20,
+  "pr_p50": 2.5,
+  "prs_affecting": 13,
+  "pr_p50_affecting": 3.7,
+  "soundness_violations": [],
+  "disagreements": [],
+  "errors": [],
+  "gate_met": true
+ },
+ "rows": {
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE129_connect_socket_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 28.8
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE129_rand_12": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 53
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.6
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE193_char_alloca_loop_02": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 11,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.2
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE193_char_declare_loop_68": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 11,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.8
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE193_wchar_t_alloca_memcpy_66": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wprintf": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE193_wchar_t_declare_memmove_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wprintf": 14,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_char_alloca_ncpy_53": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncpy": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_char_declare_ncpy_51": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncpy": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_int64_t_declare_memcpy_44": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 14,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.4
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_int_declare_memcpy_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_struct_declare_memcpy_31": {
+   "counts": {
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 11,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.1
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_wchar_t_alloca_ncpy_16": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcsncpy, wmemset, wprintf": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.3
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE805_wchar_t_declare_ncpy_14": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcsncpy, wmemset, wprintf": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.1
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE806_char_alloca_ncat_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncat": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.4
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE806_char_declare_ncat_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncat": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE806_wchar_t_alloca_memmove_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wmemset, wprintf": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wmemset": 8,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__CWE806_wchar_t_declare_memcpy_54": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wmemset, wprintf": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wcslen, wprintf": 8,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__dest_char_alloca_cat_07": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strcat": 14,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.4
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__dest_wchar_t_declare_cat_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscat, wmemset, wprintf": 14,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE121/CWE121_Stack_Based_Buffer_Overflow__src_char_declare_cpy_42": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 10,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 6,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.8
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__CWE131_loop_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 6,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__CWE135_12": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 81
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcscpy, wcslen, wmemset, wprintf": 40,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 27.2
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_fscanf_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: fscanf": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.1
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE129_rand_64": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 21,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 3,
+   "unknown_closed": 10,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.2
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE193_char_memmove_07": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 8,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.1
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE193_wchar_t_loop_21": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 58
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wprintf": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE193_wchar_t_ncpy_53": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 53
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wcsncpy, wprintf": 12,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.0
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_char_ncat_03": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncat": 19,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.2
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_int64_t_loop_14": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 6,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_int_loop_42": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 49
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 12,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.1
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_struct_loop_67": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 13,
+    "UNKNOWN": 51
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 14,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.7
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_wchar_t_memcpy_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 65
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 24,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE805_wchar_t_ncpy_31": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcsncpy, wmemset, wprintf": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.4
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE806_char_memcpy_61": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 17,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 6,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 9.3
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE806_char_snprintf_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: snprintf": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.1
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE806_wchar_t_memmove_17": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 68
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 27,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.4
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_CWE806_wchar_t_snprintf_51": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: swprintf, wcslen, wmemset, wprintf": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: swprintf, wcslen, wprintf": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.0
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_dest_wchar_t_cpy_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscpy, wmemset, wprintf": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.8
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__c_src_wchar_t_cat_12": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 70
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcscat, wmemset, wprintf": 29,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.8
+  },
+  "CWE122/CWE122_Heap_Based_Buffer_Overflow__sizeof_double_42": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 12,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE124/CWE124_Buffer_Underwrite__CWE839_connect_socket_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.6
+  },
+  "CWE124/CWE124_Buffer_Underwrite__CWE839_fgets_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 1,
+    "UNKNOWN": 49
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: atoi, fgets": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.6
+  },
+  "CWE124/CWE124_Buffer_Underwrite__CWE839_listen_socket_15": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 68
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 27,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 46.4
+  },
+  "CWE124/CWE124_Buffer_Underwrite__CWE839_rand_04": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.9
+  },
+  "CWE124/CWE124_Buffer_Underwrite__char_alloca_cpy_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 14,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 2,
+   "unknown_closed": 4,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.6
+  },
+  "CWE124/CWE124_Buffer_Underwrite__char_alloca_memcpy_53": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 14,
+    "PROVEN_SAFE": 9,
+    "UNKNOWN": 54
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.7
+  },
+  "CWE124/CWE124_Buffer_Underwrite__char_alloca_ncpy_44": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncpy": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE124/CWE124_Buffer_Underwrite__char_declare_loop_31": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 13,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE124/CWE124_Buffer_Underwrite__char_declare_memmove_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 9,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_char_cpy_12": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 20,
+    "UNKNOWN": 49
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 12,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.0
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_char_memcpy_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_char_memmove_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 3,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC gave no verdict": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.4
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_wchar_t_cpy_15": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscpy, wmemset, wprintf": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.4
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_wchar_t_memcpy_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 65
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 24,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.7
+  },
+  "CWE124/CWE124_Buffer_Underwrite__malloc_wchar_t_memmove_53": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE124/CWE124_Buffer_Underwrite__wchar_t_alloca_cpy_31": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscpy, wmemset, wprintf": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.3
+  },
+  "CWE124/CWE124_Buffer_Underwrite__wchar_t_alloca_memcpy_15": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.4
+  },
+  "CWE124/CWE124_Buffer_Underwrite__wchar_t_alloca_ncpy_11": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 66
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcsncpy, wmemset, wprintf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.0
+  },
+  "CWE124/CWE124_Buffer_Underwrite__wchar_t_declare_loop_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 66
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE124/CWE124_Buffer_Underwrite__wchar_t_declare_memmove_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE129_connect_socket_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 19,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 27.3
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE129_fgets_11": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 7,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 29.3
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE129_fscanf_32": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 54
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: fscanf": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE129_large_61": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE129_rand_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 9,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE170_char_loop_16": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE126/CWE126_Buffer_Overread__CWE170_wchar_t_loop_10": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 51
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wmemset, wprintf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE126/CWE126_Buffer_Overread__char_alloca_loop_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 30,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.8
+  },
+  "CWE126/CWE126_Buffer_Overread__char_alloca_memcpy_31": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 29,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.0
+  },
+  "CWE126/CWE126_Buffer_Overread__char_alloca_memmove_68": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 29,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 9.1
+  },
+  "CWE126/CWE126_Buffer_Overread__char_declare_memcpy_15": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 25,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE126/CWE126_Buffer_Overread__char_declare_memmove_63": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 28,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 3,
+   "unknown_closed": 11,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.4
+  },
+  "CWE126/CWE126_Buffer_Overread__malloc_char_memcpy_06": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 23,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.2
+  },
+  "CWE126/CWE126_Buffer_Overread__malloc_char_memmove_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 23,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.9
+  },
+  "CWE126/CWE126_Buffer_Overread__malloc_wchar_t_loop_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 74
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 33,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 17.8
+  },
+  "CWE126/CWE126_Buffer_Overread__malloc_wchar_t_memcpy_68": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 70
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 29,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 19.7
+  },
+  "CWE126/CWE126_Buffer_Overread__wchar_t_alloca_loop_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 76
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 35,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.2
+  },
+  "CWE126/CWE126_Buffer_Overread__wchar_t_alloca_memcpy_51": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 72
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 31,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 23.6
+  },
+  "CWE126/CWE126_Buffer_Overread__wchar_t_declare_loop_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 72
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 31,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.6
+  },
+  "CWE126/CWE126_Buffer_Overread__wchar_t_declare_memcpy_32": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 76
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: wcslen, wmemset, wprintf": 35,
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE127/CWE127_Buffer_Underread__CWE839_connect_socket_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.6
+  },
+  "CWE127/CWE127_Buffer_Underread__CWE839_fgets_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.2
+  },
+  "CWE127/CWE127_Buffer_Underread__CWE839_listen_socket_15": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 45.3
+  },
+  "CWE127/CWE127_Buffer_Underread__CWE839_rand_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 9,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE127/CWE127_Buffer_Underread__char_alloca_cpy_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 17,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 2,
+   "unknown_closed": 4,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.9
+  },
+  "CWE127/CWE127_Buffer_Underread__char_alloca_memcpy_53": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 5,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.5
+  },
+  "CWE127/CWE127_Buffer_Underread__char_alloca_ncpy_44": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: strncpy": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.1
+  },
+  "CWE127/CWE127_Buffer_Underread__char_declare_loop_31": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 11,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE127/CWE127_Buffer_Underread__char_declare_memmove_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 5,
+    "UNKNOWN": 53
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_char_cpy_12": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 23,
+    "UNKNOWN": 49
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 12,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 26.1
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_char_memcpy_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 6,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_char_memmove_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 6,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 3,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC gave no verdict": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_wchar_t_cpy_15": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 63
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscpy, wmemset, wprintf": 22,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_wchar_t_memcpy_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE127/CWE127_Buffer_Underread__malloc_wchar_t_memmove_53": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 8.0
+  },
+  "CWE127/CWE127_Buffer_Underread__wchar_t_alloca_cpy_31": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcscpy, wmemset, wprintf": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE127/CWE127_Buffer_Underread__wchar_t_alloca_memcpy_15": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 19,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.5
+  },
+  "CWE127/CWE127_Buffer_Underread__wchar_t_alloca_ncpy_11": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wcslen, wcsncpy, wmemset, wprintf": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 23.7
+  },
+  "CWE127/CWE127_Buffer_Underread__wchar_t_declare_loop_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE127/CWE127_Buffer_Underread__wchar_t_declare_memmove_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 58
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE190/CWE190_Integer_Overflow__char_fscanf_add_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: fscanf": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.7
+  },
+  "CWE190/CWE190_Integer_Overflow__char_fscanf_square_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE190/CWE190_Integer_Overflow__char_max_square_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE190/CWE190_Integer_Overflow__char_rand_preinc_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE190/CWE190_Integer_Overflow__int64_t_fscanf_preinc_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.9
+  },
+  "CWE190/CWE190_Integer_Overflow__int64_t_max_postinc_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE190/CWE190_Integer_Overflow__int64_t_rand_postinc_01": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 12,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE190/CWE190_Integer_Overflow__int_connect_socket_multiply_22": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 35.5
+  },
+  "CWE190/CWE190_Integer_Overflow__int_fgets_multiply_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 6,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.1
+  },
+  "CWE190/CWE190_Integer_Overflow__int_fscanf_add_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE190/CWE190_Integer_Overflow__int_listen_socket_add_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 34.5
+  },
+  "CWE190/CWE190_Integer_Overflow__int_listen_socket_square_22": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 61
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 20,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 58.6
+  },
+  "CWE190/CWE190_Integer_Overflow__int_max_square_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.0
+  },
+  "CWE190/CWE190_Integer_Overflow__int_rand_preinc_22": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.3
+  },
+  "CWE190/CWE190_Integer_Overflow__short_fscanf_preinc_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.9
+  },
+  "CWE190/CWE190_Integer_Overflow__short_max_postinc_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE190/CWE190_Integer_Overflow__short_rand_postinc_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.9
+  },
+  "CWE190/CWE190_Integer_Overflow__unsigned_int_fscanf_multiply_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.7
+  },
+  "CWE190/CWE190_Integer_Overflow__unsigned_int_max_multiply_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.9
+  },
+  "CWE190/CWE190_Integer_Overflow__unsigned_int_rand_add_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE191/CWE191_Integer_Underflow__char_fscanf_multiply_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: fscanf": 6,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.5
+  },
+  "CWE191/CWE191_Integer_Underflow__char_fscanf_sub_18": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: fscanf": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.6
+  },
+  "CWE191/CWE191_Integer_Underflow__char_min_predec_65": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE191/CWE191_Integer_Underflow__char_rand_predec_14": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE191/CWE191_Integer_Underflow__int64_t_fscanf_postdec_54": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.0
+  },
+  "CWE191/CWE191_Integer_Underflow__int64_t_min_postdec_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE191/CWE191_Integer_Underflow__int64_t_rand_multiply_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 12,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE191/CWE191_Integer_Underflow__int_connect_socket_multiply_06": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 59
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 18,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 32.9
+  },
+  "CWE191/CWE191_Integer_Underflow__int_connect_socket_sub_34": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 58
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 34.3
+  },
+  "CWE191/CWE191_Integer_Underflow__int_fgets_sub_02": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 24.9
+  },
+  "CWE191/CWE191_Integer_Underflow__int_fscanf_predec_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE191/CWE191_Integer_Underflow__int_listen_socket_postdec_67": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 35.6
+  },
+  "CWE191/CWE191_Integer_Underflow__int_min_postdec_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 44
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 7,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE191/CWE191_Integer_Underflow__int_rand_multiply_63": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 3,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.2
+  },
+  "CWE191/CWE191_Integer_Underflow__short_fscanf_multiply_12": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 56
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: fscanf": 15,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.9
+  },
+  "CWE191/CWE191_Integer_Underflow__short_fscanf_sub_52": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE191/CWE191_Integer_Underflow__short_min_sub_08": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 7,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE191/CWE191_Integer_Underflow__short_rand_predec_42": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 43
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 6,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.6
+  },
+  "CWE191/CWE191_Integer_Underflow__unsigned_int_fscanf_sub_04": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 3.7
+  },
+  "CWE191/CWE191_Integer_Underflow__unsigned_int_min_sub_31": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_connect_socket_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 58
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atof, close, connect, htons, inet_addr, recv, socket": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 43.0
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_connect_socket_65": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 58
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atof, close, connect, htons, inet_addr, recv, socket": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 43.1
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_fgets_54": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: atof, fgets": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 43.2
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_fscanf_45": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: fscanf": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.7
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_listenSocket_34": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atof, bind, close, htons, listen, recv, socket": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 43.2
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_rand_22": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.7
+  },
+  "CWE369/CWE369_Divide_by_Zero__float_zero_16": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.5
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_connect_socket_divide_12": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.7
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_connect_socket_modulo_08": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 60
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: atoi, close, connect, htons, inet_addr, recv, socket": 19,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.3
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_fgets_divide_04": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 7,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.5
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_fgets_modulo_01": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 7,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.5
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_fgets_modulo_65": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: atoi, fgets": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.8
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_fscanf_divide_54": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: fscanf": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.2
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_fscanf_modulo_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: fscanf": 5,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_listen_socket_divide_34": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 64
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 23,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 45.0
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_listen_socket_modulo_22": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 62
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: accept, atoi, bind, close, htons, listen, recv, socket": 21,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 25.5
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_rand_divide_16": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_rand_modulo_12": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 11,
+    "UNKNOWN": 45
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_zero_divide_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE369/CWE369_Divide_by_Zero__int_zero_modulo_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_char_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_char_12": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_char_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_char_65": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int64_t_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int64_t_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.1
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int64_t_54": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.9
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_int_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2,
+    "ESBMC gave no verdict": 1
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_long_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_long_12": {
+   "counts": {
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.7
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_long_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.5
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_long_65": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.1
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_struct_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_struct_22": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.0
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_struct_54": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 9,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.6
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_wchar_t_04": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_wchar_t_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 5,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE415/CWE415_Double_Free__malloc_free_wchar_t_45": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 46
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 8,
+    "unmodelled external calls: wprintf": 2,
+    "ESBMC gave no verdict": 1
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_char_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 10,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_char_07": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 10,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_char_14": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 10,
+    "PROVEN_SAFE": 14,
+    "UNKNOWN": 47
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 10,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int64_t_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int64_t_08": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int64_t_15": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int_02": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.2
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int_09": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 55
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "globals of another translation unit: GLOBAL_CONST_TRUE": 14,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_int_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.2
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_long_03": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_long_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_long_16": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 7,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_struct_03": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 13,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_struct_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 13,
+    "UNKNOWN": 50
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 13,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_struct_17": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 15,
+    "UNKNOWN": 52
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 15,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.4
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_wchar_t_04": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_wchar_t_11": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE416/CWE416_Use_After_Free__malloc_free_wchar_t_18": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "UNKNOWN": 57
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: wmemset, wprintf": 16,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.2
+  },
+  "CWE416/CWE416_Use_After_Free__return_freed_ptr_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 16,
+    "PROVEN_SAFE": 17,
+    "BOUNDED_SAFE": 2,
+    "UNKNOWN": 54
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 6,
+   "unknown_closed": 7,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 17,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 6.3
+  },
+  "CWE416/CWE416_Use_After_Free__return_freed_ptr_12": {
+   "counts": {
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 4,
+    "BOUNDED_SAFE": 27,
+    "UNKNOWN": 48
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 12,
+   "unknown_closed": 13,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "ESBMC found a possible violation of this kind in the function": 11,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 7.1
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__binary_if_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__binary_if_14": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__char_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__char_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__deref_after_check_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__deref_after_check_14": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__int64_t_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__int64_t_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__int_01": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__int_14": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__int_52": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 2,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 5.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__long_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.3
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__long_21": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 2,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.8
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__long_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 4,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__null_check_after_deref_10": {
+   "counts": {
+    "CANDIDATE": 14,
+    "PROVEN_SAFE": 12,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.1
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__struct_05": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.4
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__struct_21": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 2,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.7
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__struct_64": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 12,
+    "PROVEN_SAFE": 8,
+    "UNKNOWN": 41
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 4,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 4,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.9
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__wchar_t_10": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "CWE476/CWE476_NULL_Pointer_Dereference__wchar_t_34": {
+   "counts": {
+    "VERIFIED_BUG": 1,
+    "CANDIDATE": 11,
+    "PROVEN_SAFE": 6,
+    "UNKNOWN": 42
+   },
+   "soundness_violations": [],
+   "disagreements": [],
+   "ruled_out": 0,
+   "unknown_closed": 0,
+   "unknown_reasons": {
+    "unmodelled external calls: __ctype_b_loc, sscanf": 25,
+    "unmodelled external calls: iswxdigit, swscanf": 10,
+    "ESBMC found a possible violation of this kind in the function": 5,
+    "unmodelled external calls: wprintf": 2
+   },
+   "type": "program",
+   "seconds": 4.0
+  },
+  "cJSON": {
+   "steps": [
+    {
+     "commit": "b45f48e600671feade0b6bd65d1c69de7899f2be",
+     "seconds": 51.6,
+     "functions": 150,
+     "affected": 150,
+     "engine_runs": {
+      "ikos": 98,
+      "esbmc": 4552
+     },
+     "counts": {
+      "CANDIDATE": 618,
+      "PROVEN_SAFE": 16,
+      "BOUNDED_SAFE": 1,
+      "UNKNOWN": 2200
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "766dd9d590bfbda32e6f77bff096c15eebffa3f0",
+     "seconds": 1.0,
+     "functions": 150,
+     "affected": 11,
+     "engine_runs": {
+      "ikos": 2,
+      "esbmc": 20
+     },
+     "counts": {
+      "CANDIDATE": 6,
+      "UNKNOWN": 163
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "cb8693b058ba302f4829ec6d03f609ac6f848546",
+     "seconds": 0.8,
+     "functions": 150,
+     "affected": 1,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "UNKNOWN": 3
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "60ff122ef5862d04b39b150541459e7f5e35add8",
+     "seconds": 5.0,
+     "functions": 150,
+     "affected": 7,
+     "engine_runs": {
+      "ikos": 2,
+      "esbmc": 2
+     },
+     "counts": {
+      "CANDIDATE": 66,
+      "UNKNOWN": 46
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "f66cbab4bfb3926ffd4c5e13f9fb6d506ee0241d",
+     "seconds": 2.2,
+     "functions": 150,
+     "affected": 4,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "CANDIDATE": 66
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "87d8f0961a01bf09bef98ff89bae9fdec42181ee",
+     "seconds": 0.3,
+     "functions": 150,
+     "affected": 1,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "UNKNOWN": 3
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "7e4d5dabe7a9b754c601f214e65b544e67ba9f59",
+     "seconds": 0.3,
+     "functions": 150,
+     "affected": 3,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "UNKNOWN": 46
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "19396a49a60a1937bc8cbf30ab5579f089ee2f0f",
+     "seconds": 0.3,
+     "functions": 150,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "3ef4e4e730e5efd381be612df41e1ff3f5bb3c32",
+     "seconds": 8.1,
+     "functions": 150,
+     "affected": 16,
+     "engine_runs": {
+      "esbmc": 1311,
+      "ikos": 5
+     },
+     "counts": {
+      "CANDIDATE": 90,
+      "PROVEN_SAFE": 6,
+      "UNKNOWN": 654
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "542fb0eadd3db62630c1eb958e685f1d8e30694e",
+     "seconds": 20.5,
+     "functions": 150,
+     "affected": 117,
+     "engine_runs": {
+      "ikos": 28,
+      "esbmc": 2967
+     },
+     "counts": {
+      "CANDIDATE": 384,
+      "PROVEN_SAFE": 10,
+      "BOUNDED_SAFE": 1,
+      "UNKNOWN": 2099
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "76be8fcf15677ca7f6db7c770f5ae6bf8b41d78f",
+     "seconds": 0.8,
+     "functions": 150,
+     "affected": 1,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "UNKNOWN": 3
+     },
+     "not_analysed": [],
+     "disagreements": []
+    }
+   ],
+   "final_obligations": 2865,
+   "differ": [],
+   "final_counts": {
+    "CANDIDATE": 624,
+    "PROVEN_SAFE": 16,
+    "BOUNDED_SAFE": 1,
+    "UNKNOWN": 2224
+   },
+   "unknown_reasons": {
+    "unmodelled external calls: strncmp, strtod": 415,
+    "unmodelled external calls: __builtin_isinf_sign, __builtin_isnan, fabs, sprintf, sscanf": 321,
+    "5 indirect calls with no known target": 196,
+    "unmodelled external calls: strcmp, tolower": 196,
+    "2 indirect calls with no known target": 186,
+    "unmodelled external calls: fabs, strcmp, tolower": 185,
+    "unmodelled external calls: fabs, sprintf, strcmp, tolower": 106,
+    "3 indirect calls with no known target": 102,
+    "unmodelled external calls: sprintf": 97,
+    "1 indirect calls with no known target": 96
+   },
+   "type": "history",
+   "seconds": 129.7
+  },
+  "zlib": {
+   "steps": [
+    {
+     "commit": "643e17b7498d12ab8d15565662880579692f769d",
+     "seconds": 124.6,
+     "functions": 151,
+     "affected": 151,
+     "engine_runs": {
+      "ikos": 133,
+      "esbmc": 5732
+     },
+     "counts": {
+      "CANDIDATE": 1734,
+      "PROVEN_SAFE": 152,
+      "BOUNDED_SAFE": 316,
+      "UNKNOWN": 12917
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "431a9b65eacab7efabf2230ba97ff426c0e07f9d",
+     "seconds": 11.7,
+     "functions": 151,
+     "affected": 70,
+     "engine_runs": {
+      "ikos": 20,
+      "esbmc": 989
+     },
+     "counts": {
+      "CANDIDATE": 871,
+      "PROVEN_SAFE": 69,
+      "BOUNDED_SAFE": 171,
+      "UNKNOWN": 7295
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "4bd9a71f3539b5ce47f0c67ab5e01f3196dc8ef9",
+     "seconds": 2.7,
+     "functions": 151,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "ee474ff2d11715485a87b123edbdd615ba218b88",
+     "seconds": 2.5,
+     "functions": 151,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "60c31985ecdc2b40873564867e1ad2aef0b88697",
+     "seconds": 3.7,
+     "functions": 151,
+     "affected": 5,
+     "engine_runs": {
+      "ikos": 1,
+      "esbmc": 1
+     },
+     "counts": {
+      "CANDIDATE": 103,
+      "PROVEN_SAFE": 2,
+      "BOUNDED_SAFE": 4,
+      "UNKNOWN": 246
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "36e369e1a54b35a978dc584496af69a07ec2d71a",
+     "seconds": 1.0,
+     "functions": 151,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "01155ccc3f822a31291a64e4ecd5f1dbb8a8ee63",
+     "seconds": 1.0,
+     "functions": 151,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "01253ecd7e0a01d311670f2d03c61b82fc12d338",
+     "seconds": 10.5,
+     "functions": 152,
+     "affected": 93,
+     "engine_runs": {
+      "ikos": 22,
+      "esbmc": 701
+     },
+     "counts": {
+      "CANDIDATE": 1150,
+      "PROVEN_SAFE": 80,
+      "BOUNDED_SAFE": 296,
+      "UNKNOWN": 10863
+     },
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "3f635df97edbb85f55f8e991e5f00d94f4132a14",
+     "seconds": 3.2,
+     "functions": 152,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "7af6320ad78b390de42f414fabdc64dc6d67a5ea",
+     "seconds": 2.5,
+     "functions": 152,
+     "affected": 0,
+     "engine_runs": {},
+     "counts": {},
+     "not_analysed": [],
+     "disagreements": []
+    },
+    {
+     "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf",
+     "seconds": 54.2,
+     "functions": 152,
+     "affected": 108,
+     "engine_runs": {
+      "ikos": 50,
+      "esbmc": 2478
+     },
+     "counts": {
+      "CANDIDATE": 1371,
+      "PROVEN_SAFE": 97,
+      "BOUNDED_SAFE": 302,
+      "UNKNOWN": 12185
+     },
+     "not_analysed": [],
+     "disagreements": []
+    }
+   ],
+   "final_obligations": 15135,
+   "differ": [],
+   "final_counts": {
+    "CANDIDATE": 1732,
+    "PROVEN_SAFE": 155,
+    "BOUNDED_SAFE": 316,
+    "UNKNOWN": 12932
+   },
+   "unknown_reasons": {
+    "timeout": 5797,
+    "globals of another translation unit: _dist_code, _length_code, z_errmsg": 1407,
+    "globals of another translation unit: _dist_code, _length_code": 1290,
+    "ESBMC found a possible violation of this kind in the function": 1048,
+    "19 indirect calls with no known target": 950,
+    "unmodelled external calls: __errno_location, read, snprintf, strerror": 713,
+    "unmodelled external calls: __errno_location, snprintf, strerror, write": 479,
+    "globals of another translation unit: z_errmsg": 245,
+    "unmodelled external calls: lseek, open, snprintf": 205,
+    "unmodelled external calls: snprintf": 195
+   },
+   "type": "history",
+   "seconds": 332.2
+  }
+ }
+}

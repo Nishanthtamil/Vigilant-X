@@ -83,7 +83,7 @@ Existing modules to keep and move: `models.py`, `communication/sarif_writer.py`,
 
 ## Roadmap and current phase
 
-**Current phase: 4** (update this line when a gate is met, with the date and a
+**Current phase: 5** (update this line when a gate is met, with the date and a
 link to the evidence). Phase 0 gate met 2026-12-06: all five baselines on
 Juliet and the SV-COMP MemSafety subset are in [BENCHMARKS.md](BENCHMARKS.md),
 commit `b50ca1a`. Phase 1 gate met 2026-12-10: identical
@@ -92,7 +92,10 @@ met 2026-12-25: no wrong verdict on the SV-COMP MemSafety subset, commit
 `8b66de3`; most obligations there are still `UNKNOWN` (see BENCHMARKS.md).
 Phase 3 gate met 2026-12-25: CVE-2019-11834 and CVE-2019-11835 verified in
 cJSON 1.7.10, and no false replay report on the Juliet C sample, commit
-`dce3f22`.
+`dce3f22`. Phase 4 gate met 2026-12-25: candidate-to-verified ratio and median
+PR time are in BENCHMARKS.md, commit `4874d26`. Two Phase 4 work items are
+still open and not covered by that gate: precondition inference and IKOS
+invariants as ESBMC assumes.
 
 | Phase | Work | Exit gate (must be met, with evidence, before moving on) |
 | --- | --- | --- |

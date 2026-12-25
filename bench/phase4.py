@@ -114,14 +114,17 @@ def score(rows: dict[str, dict[str, Any]]) -> dict[str, Any]:
                   "counts": r["final_counts"], "unknown_reasons": r["unknown_reasons"]}
         disagreements += [f"{k} {s['commit'][:7]}: {d}" for s in r["steps"]
                           for d in s["disagreements"]]
-    all_times = [s["seconds"] for r in histories.values() if "error" not in r
-                 for s in r["steps"][1:]]
+    steps = [s for r in histories.values() if "error" not in r for s in r["steps"][1:]]
+    all_times = [s["seconds"] for s in steps]
+    real = [s["seconds"] for s in steps if s["affected"]]
     errors = [f"{k}: {r['error']}" for k, r in sorted(rows.items()) if "error" in r]
     return {
         "programs": len(programs), "counts": dict(counts), "ruled_out": c["ruled_out"],
         "unknown_closed": c["unknown_closed"], "unknown_reasons": dict(reasons.most_common(10)),
         "projects": prs, "prs": len(all_times),
         "pr_p50": round(statistics.median(all_times), 1) if all_times else None,
+        "prs_affecting": len(real),
+        "pr_p50_affecting": round(statistics.median(real), 1) if real else None,
         "soundness_violations": unsound, "disagreements": disagreements, "errors": errors,
         "gate_met": bool(all_times) and counts["VERIFIED_BUG"] > 0 and not unsound
         and not errors and not disagreements,
@@ -141,7 +144,10 @@ def render(r: dict[str, Any]) -> list[str]:
         f"verified) on {s['programs']} bad-only Juliet builds. Judging functions in their "
         f"calling contexts (T2) ruled out {s['ruled_out']} candidates and closed "
         f"{s['unknown_closed']} checks that were UNKNOWN.", "",
-        f"**PR time, median: {s['pr_p50']}s** over {s['prs']} PRs, with a warm evidence store.", "",
+        f"**PR time, median: {s['pr_p50']}s** over {s['prs']} PRs, with a warm evidence store. "
+        f"{s['prs'] - s['prs_affecting']} of them affect no function (comments, for example); "
+        f"the median of the other {s['prs_affecting']} is {s['pr_p50_affecting']}s. Functions "
+        "that end UNKNOWN because of an unmodelled call cost almost no time.", "",
         "| Project | PRs | Median | Slowest | Full run (cold) | Functions | Affected (median) |",
         "| --- |" + " ---: |" * 6]
     for k, p in s["projects"].items():

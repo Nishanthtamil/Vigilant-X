@@ -28,6 +28,13 @@ def test_ratio_and_median_leave_out_the_base_run() -> None:
     assert "Hidden candidates per verified bug: 1.50** (6 candidates, 4 verified)" in text
 
 
+def test_prs_that_affect_nothing_are_reported_apart() -> None:
+    h = _history(1, 1, 7)
+    h["steps"][1]["affected"] = h["steps"][2]["affected"] = 0
+    s = score({"a": _program(), "p": h})
+    assert (s["pr_p50"], s["pr_p50_affecting"], s["prs_affecting"]) == (1, 7, 1)
+
+
 def test_unsound_or_incomplete_runs_do_not_meet_the_gate() -> None:
     good = {"p": _history(1), "a": _program()}
     assert score(good)["gate_met"]
