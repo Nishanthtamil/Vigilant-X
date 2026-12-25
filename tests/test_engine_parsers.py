@@ -10,13 +10,14 @@ from __future__ import annotations
 import copy
 import json
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from vigilant.engines.claims import ALL_KINDS, Claim, Status
 from vigilant.engines.esbmc import HARNESS, harness_source, kinds_of, mark_foreign, parse_output
-from vigilant.engines.ikos import CHECK_KINDS, no_proof, parse_report
+from vigilant.engines.ikos import CHECK_KINDS, has_line_directives, no_proof, parse_report
 from vigilant.frontend.facts import GlobalVar
 from vigilant.models import ObligationKind as K
 
@@ -102,6 +103,16 @@ def test_esbmc_claims_outside_the_cone_are_foreign() -> None:
 def test_ikos_obligations_it_only_partly_checks(kind: K, detail: str, want: bool) -> None:
     o = replace(obligation("o", kind, 1), detail=detail)
     assert no_proof(o) is want
+
+
+@pytest.mark.parametrize(("text", "want"), [
+    ("int x;\n#line 5\nint y;\n", True), ('# 1 "a.c"\nint x;\n', True),
+    ("#include <a.h>\n#define N 3\nint x;\n", False),
+])
+def test_ikos_line_directives_are_noticed(tmp_path: Path, text: str, want: bool) -> None:
+    f = tmp_path / "a.c"
+    f.write_text(text)
+    assert has_line_directives({str(f)}) is want
 
 
 def test_esbmc_unknown_message_stands_for_every_kind() -> None:

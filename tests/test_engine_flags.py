@@ -27,7 +27,7 @@ def test_preprocessor_flags_are_kept_in_order_both_spellings() -> None:
 
 
 def test_semantics_free_flags_are_dropped() -> None:
-    t = tool_args(_args("-O2", "-g3", "-Wall", "-Werror", "-fPIC", "-pipe", "-MD", "-MF",
+    t = tool_args(_args("-O2", "-g3", "-Wall", "-w", "-Werror", "-fPIC", "-pipe", "-MD", "-MF",
                         "dep.d", "-o", "a.o", "-ofoo.o", "-fsanitize=address", "-march=native",
                         "-fdiagnostics-color=always", "-c", "src/a.c"))
     assert t.ok, t.rejected

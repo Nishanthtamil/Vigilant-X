@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -103,6 +104,15 @@ _SOUNDNESS = {"unexpected-operand", "ignored-store", "ignored-memory-copy",
 _SIDE_EFFECT = {"ignored-call-side-effect-pointer-param", "ignored-call-side-effect"}
 
 
+_LINE_DIRECTIVE = re.compile(rb"^[ \t]*#[ \t]*(?:line[ \t]+)?[0-9]", re.M)
+
+
+def has_line_directives(files: set[str]) -> bool:
+    """IKOS reports lines as renumbered by `#line`, the frontend physical ones.
+    With directives a passing check could be matched to another obligation."""
+    return any(_LINE_DIRECTIVE.search(Path(f).read_bytes()) for f in sorted(files))
+
+
 def no_proof(o: Obligation) -> bool:
     """Obligations a passing IKOS check does not establish."""
     if o.kind is K.OUT_OF_BOUNDS and o.detail.startswith("call:"):
@@ -149,6 +159,15 @@ class IkosEngine:
         if args.language != "c":
             return unknown_for(task, self.name, version, "C++ is not analysed by IKOS yet")
 
+        fn_file = os.path.realpath(task.root / task.function.file)
+        files = {o.id: os.path.realpath(task.root / o.location.file) for o in task.obligations}
+        try:
+            renumbered = has_line_directives({fn_file, *files.values()})
+        except OSError as exc:
+            return unknown_for(task, self.name, version, f"cannot read the source: {exc.strerror}")
+        if renumbered:
+            return unknown_for(task, self.name, version, "#line directives in the source")
+
         with tempfile.TemporaryDirectory(prefix="vx_ikos_") as tmp:
             bc = Path(tmp, "unit.bc")
             cmd = [self.clang, f"-m{args.word_size}", *([f"-std={args.std}"] if args.std else []),
@@ -178,8 +197,6 @@ class IkosEngine:
 
         if poison:
             return unknown_for(task, self.name, version, "IKOS soundness warning: " + poison)
-        fn_file = os.path.realpath(task.root / task.function.file)
-        files = {o.id: os.path.realpath(task.root / o.location.file) for o in task.obligations}
         decisions = decide(task.function, fn_file, task.obligations, claims, CHECKED,
                            per_line=True, complete=True, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))

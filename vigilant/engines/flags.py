@@ -19,7 +19,7 @@ from vigilant.frontend.compile_db import CompileUnit
 
 _PREPROCESSOR_WITH_VALUE = {"-D", "-U", "-I", "-isystem", "-iquote", "-idirafter", "-include"}
 _DROP_WITH_VALUE = {"-o", "-MF", "-MT", "-MQ", "-Xclang-dependency-file"}
-_DROP_EXACT = {"-c", "-MD", "-MMD", "-MP", "-M", "-MM", "-pipe", "-v", "-fPIC", "-fpic",
+_DROP_EXACT = {"-c", "-w", "-MD", "-MMD", "-MP", "-M", "-MM", "-pipe", "-v", "-fPIC", "-fpic",
                "-fPIE", "-fpie", "-fno-PIC", "-fno-pic", "-fno-PIE", "-fno-pie", "-pthread",
                "-ffunction-sections", "-fdata-sections", "-fno-common", "-fcommon",
                "-fexceptions", "-fno-exceptions", "-fasynchronous-unwind-tables",

@@ -14,7 +14,8 @@ import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
-C_CXX_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".c++", ".cp", ".C"}
+C_CXX_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".c++", ".cp", ".C",
+                  ".i", ".ii"}   # .i/.ii: already preprocessed
 
 
 class CompileDBError(Exception):
