@@ -8,8 +8,8 @@ written list of its assumptions. Everything else is reported as `UNKNOWN`.
 
 ## Status
 
-**Phase 3: witness replay (in progress).** Phase 2's gate is met; its results and
-coverage are in [BENCHMARKS.md](BENCHMARKS.md). `vigilant-x obligations` reads a
+**Phase 4: composition and incremental mode (next).** The gates of Phases 0-3 are
+met; results and coverage are in [BENCHMARKS.md](BENCHMARKS.md). `vigilant-x obligations` reads a
 `compile_commands.json`, extracts AST facts with a Clang LibTooling helper,
 builds the call graph and lists every proof obligation with a stable ID.
 `vigilant-x verify` then runs IKOS (T0) and ESBMC (T1) per function and gives
