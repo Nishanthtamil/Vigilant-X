@@ -88,6 +88,11 @@ callee contract changed. Everything else comes from the cache.
 test that calls the entry point. Compile it with Clang `-O0` + ASan/UBSan and
 with GCC, run it in the Docker sandbox, and require that the crash matches the
 obligation's kind and location. Match → `VERIFIED_BUG`; otherwise `CANDIDATE`.
+The entry point is `main`, or a fuzz target the project ships
+(`LLVMFuzzerTestOneInput`). For fuzz targets libFuzzer proposes the inputs, with
+a fixed seed and number of runs; the same replay and match decide. Finding no
+crash is never evidence of safety. A symbol that no linked unit defines gets an
+unmapped address, so reaching it is a replay error and not a bug.
 
 **5. Report.** SARIF 2.1.0 with `codeFlows` from the trace; an inline PR comment
 with the crashing test attached; a coverage line, e.g. "412 checks: 398 proven
@@ -118,10 +123,12 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    Candidates escalate one caller level at a time (default k = 3) until they
    reach an entry point (bug) or are ruled out. Recursion: fixpoint over the
    strongly connected component, falling back to a havoc contract.
-2. **Libraries have no `main`.** Public-API misuse gets its own verdict,
-   `API_PRECONDITION`, off by default. Users can write contracts once (attribute
-   or YAML, the successor of `code_law/`), which then act as an assumption for
-   the callee and an obligation at every call site.
+2. **Libraries have no `main`.** Their own fuzz targets are entry points: a
+   crash from one is a bug by the authors' own standard. Beyond those,
+   public-API misuse gets its own verdict, `API_PRECONDITION`, off by default.
+   Users can write contracts once (attribute or YAML, the successor of
+   `code_law/`), which then act as an assumption for the callee and an
+   obligation at every call site.
 3. **Loops.** IKOS invariants are injected into ESBMC as `assume`s to
    strengthen k-induction. Loops that still won't close stay `BOUNDED_SAFE`.
 4. **STL, libc, third-party code.** ESBMC's C++ operational models, plus our

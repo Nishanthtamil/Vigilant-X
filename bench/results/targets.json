@@ -1,0 +1,309 @@
+{
+ "date": "2026-12-25",
+ "commit": "aa1dc90",
+ "seconds": 121.6,
+ "config": "libFuzzer (Clang 18), 300000 inputs per round, up to 5 rounds, fixed seeds, no seed corpus; replay with clang-18 and gcc, ASan+UBSan; image `vigilant-x:dev`",
+ "score": {
+  "bugs": 6,
+  "bugs_in_newest": [],
+  "control_failures": [],
+  "errors": []
+ },
+ "rows": [
+  {
+   "id": "cJSON v1.5.0 cjson_read_fuzzer",
+   "library": "cJSON",
+   "release": "v1.5.0",
+   "target": "fuzzing/cjson_read_fuzzer.c",
+   "target_from": "v1.7.18",
+   "control": "/out/src/cJSON-v1.7.18",
+   "replays": 6,
+   "notes": [
+    "fuzzing/cjson_read_fuzzer.c: round 4: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 11.7,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "parse_string",
+     "file": "cJSON.c",
+     "line": 660,
+     "message": "heap-buffer-overflow",
+     "input": "313031300a228686865a3031301d32303200",
+     "control_clean": true
+    },
+    {
+     "kind": "out-of-bounds",
+     "function": "cJSON_Minify",
+     "file": "cJSON.c",
+     "line": 2342,
+     "message": "heap-buffer-overflow",
+     "input": "313030302031223130302300",
+     "control_clean": true
+    }
+   ]
+  },
+  {
+   "id": "cJSON v1.7.10 cjson_read_fuzzer",
+   "library": "cJSON",
+   "release": "v1.7.10",
+   "target": "fuzzing/cjson_read_fuzzer.c",
+   "target_from": "v1.7.18",
+   "control": "/out/src/cJSON-v1.7.18",
+   "replays": 2,
+   "notes": [
+    "fuzzing/cjson_read_fuzzer.c: round 2: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 6.4,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "cJSON_Minify",
+     "file": "cJSON.c",
+     "line": 2642,
+     "message": "heap-buffer-overflow",
+     "input": "31303030303030d3d3d3f6d3ffff30ffff22ff303030d3d3d3f6d3ffff30ffff20ffffffffff3000",
+     "control_clean": true
+    }
+   ]
+  },
+  {
+   "id": "cJSON v1.7.18 cjson_read_fuzzer",
+   "library": "cJSON",
+   "release": "v1.7.18",
+   "target": "fuzzing/cjson_read_fuzzer.c",
+   "target_from": "v1.7.18",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "fuzzing/cjson_read_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 3.1,
+   "verified": []
+  },
+  {
+   "id": "md4c release-0.4.5 fuzz-mdhtml",
+   "library": "md4c",
+   "release": "release-0.4.5",
+   "target": "test/fuzzers/fuzz-mdhtml.c",
+   "target_from": "v0.6.0",
+   "control": "/out/src/md4c-v0.6.0",
+   "replays": 10,
+   "notes": [],
+   "unmatched": [
+    "SEGV in md_enter_child_containers md4c.c:5503 (gcc)"
+   ],
+   "seconds": 40.4,
+   "verified": []
+  },
+  {
+   "id": "md4c release-0.4.7 fuzz-mdhtml",
+   "library": "md4c",
+   "release": "release-0.4.7",
+   "target": "test/fuzzers/fuzz-mdhtml.c",
+   "target_from": "v0.6.0",
+   "control": "/out/src/md4c-v0.6.0",
+   "replays": 10,
+   "notes": [],
+   "unmatched": [],
+   "seconds": 55.0,
+   "verified": [
+    {
+     "kind": "out-of-bounds",
+     "function": "md_is_inline_link_spec",
+     "file": "src/md4c.c",
+     "line": 2278,
+     "message": "heap-buffer-overflow",
+     "input": "ffffffffcbffffcb5b0a5d28",
+     "control_clean": true
+    },
+    {
+     "kind": "out-of-bounds",
+     "function": "md_is_container_mark",
+     "file": "src/md4c.c",
+     "line": 5659,
+     "message": "heap-buffer-overflow",
+     "input": "000110ff3d00000031",
+     "control_clean": true
+    },
+    {
+     "kind": "out-of-bounds",
+     "function": "md_analyze_line",
+     "file": "src/md4c.c",
+     "line": 5985,
+     "message": "heap-buffer-overflow",
+     "input": "f6eef5e5035b035bf60a2a",
+     "control_clean": true
+    }
+   ]
+  },
+  {
+   "id": "md4c v0.6.0 fuzz-mdhtml",
+   "library": "md4c",
+   "release": "v0.6.0",
+   "target": "test/fuzzers/fuzz-mdhtml.c",
+   "target_from": "v0.6.0",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "test/fuzzers/fuzz-mdhtml.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 17.3,
+   "verified": []
+  },
+  {
+   "id": "lz4 v1.9.3 decompress_fuzzer",
+   "library": "lz4",
+   "release": "v1.9.3",
+   "target": "ossfuzz/decompress_fuzzer.c",
+   "target_from": "v1.9.3",
+   "control": "/out/src/lz4-v1.12.0",
+   "replays": 0,
+   "notes": [
+    "ossfuzz/decompress_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 11.6,
+   "verified": []
+  },
+  {
+   "id": "lz4 v1.9.3 decompress_frame_fuzzer",
+   "library": "lz4",
+   "release": "v1.9.3",
+   "target": "ossfuzz/decompress_frame_fuzzer.c",
+   "target_from": "v1.9.3",
+   "control": "/out/src/lz4-v1.12.0",
+   "replays": 0,
+   "notes": [
+    "ossfuzz/decompress_frame_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 36.9,
+   "verified": []
+  },
+  {
+   "id": "lz4 v1.12.0 decompress_fuzzer",
+   "library": "lz4",
+   "release": "v1.12.0",
+   "target": "ossfuzz/decompress_fuzzer.c",
+   "target_from": "v1.12.0",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "ossfuzz/decompress_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 21.1,
+   "verified": []
+  },
+  {
+   "id": "lz4 v1.12.0 decompress_frame_fuzzer",
+   "library": "lz4",
+   "release": "v1.12.0",
+   "target": "ossfuzz/decompress_frame_fuzzer.c",
+   "target_from": "v1.12.0",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "ossfuzz/decompress_frame_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 94.4,
+   "verified": []
+  },
+  {
+   "id": "miniz 2.2.0 uncompress_fuzzer",
+   "library": "miniz",
+   "release": "2.2.0",
+   "target": "tests/uncompress_fuzzer.c",
+   "target_from": "2.2.0",
+   "control": "/out/src/miniz-3.1.2",
+   "replays": 0,
+   "notes": [
+    "tests/uncompress_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 11.9,
+   "verified": []
+  },
+  {
+   "id": "miniz 2.2.0 small_fuzzer",
+   "library": "miniz",
+   "release": "2.2.0",
+   "target": "tests/small_fuzzer.c",
+   "target_from": "2.2.0",
+   "control": "/out/src/miniz-3.1.2",
+   "replays": 0,
+   "notes": [
+    "tests/small_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 81.7,
+   "verified": []
+  },
+  {
+   "id": "miniz 2.2.0 zip_fuzzer",
+   "library": "miniz",
+   "release": "2.2.0",
+   "target": "tests/zip_fuzzer.c",
+   "target_from": "2.2.0",
+   "control": "/out/src/miniz-3.1.2",
+   "replays": 0,
+   "notes": [
+    "tests/zip_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 7.0,
+   "verified": []
+  },
+  {
+   "id": "miniz 3.1.2 uncompress_fuzzer",
+   "library": "miniz",
+   "release": "3.1.2",
+   "target": "tests/uncompress_fuzzer.c",
+   "target_from": "3.1.2",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "tests/uncompress_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 9.0,
+   "verified": []
+  },
+  {
+   "id": "miniz 3.1.2 small_fuzzer",
+   "library": "miniz",
+   "release": "3.1.2",
+   "target": "tests/small_fuzzer.c",
+   "target_from": "3.1.2",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "tests/small_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 80.8,
+   "verified": []
+  },
+  {
+   "id": "miniz 3.1.2 zip_fuzzer",
+   "library": "miniz",
+   "release": "3.1.2",
+   "target": "tests/zip_fuzzer.c",
+   "target_from": "3.1.2",
+   "control": null,
+   "replays": 0,
+   "notes": [
+    "tests/zip_fuzzer.c: round 1: no crash in 300000 runs"
+   ],
+   "unmatched": [],
+   "seconds": 8.3,
+   "verified": []
+  }
+ ]
+}

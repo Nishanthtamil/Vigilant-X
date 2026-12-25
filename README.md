@@ -13,10 +13,11 @@ written list of its assumptions. Everything else is reported as `UNKNOWN`.
 builds the call graph and lists every proof obligation with a stable ID.
 `vigilant-x verify` then runs IKOS (T0) and ESBMC (T1) per function and gives
 each obligation a verdict with its assumptions. It then searches from
-`main` for a crash, replays it under ASan/UBSan (Clang and GCC) and reports a
+`main` (with ESBMC) and from the project's own `LLVMFuzzerTestOneInput` fuzz
+targets (with libFuzzer) for a crash, replays it under ASan/UBSan (Clang and GCC) and reports a
 `VERIFIED_BUG` only if the crash matches an obligation's kind and location.
 Other engine traces stay `CANDIDATE` and are hidden by default. Replay needs a
-`main` and 64-bit C, and runs the program, so it only works in the Docker image
+`main` or a fuzz target, and 64-bit C, and runs the program, so it only works in the Docker image
 (use `docker run --network none`). Undecided checks are judged again in
 their calling contexts (`--closed-program` if the sources are the whole program),
 and `--since REV --store DB` limits a run to what a change can affect.
