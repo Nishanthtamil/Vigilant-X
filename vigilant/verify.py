@@ -141,7 +141,7 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
     funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
                                   t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only,
                                   closed=closed, levels=levels, callbacks=callbacks,
-                                  preconditions=preconditions)
+                                  try_preconditions=preconditions)
     by_usr = {f.usr: f for f in analysis.facts.functions}
     scope = [o for o in analysis.obligations
              if only is None or (o.function_usr in by_usr and only(by_usr[o.function_usr]))]
@@ -207,7 +207,7 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
         proven = sum(r.verdict is Verdict.PROVEN_SAFE for r in rep.if_precondition.values())
         lines.append(f"not counted as safe: {len(rep.if_precondition)} checks in public functions "
                      f"would be ({proven} proven, {len(rep.if_precondition) - proven} bounded) if "
-                     "every pointer argument is valid (inferred, not checked)")
+                     "the pointer arguments are as assumed (inferred, not checked)")
     lines += rep.contracts
     if rep.escalated:
         lines.append(f"decided from calling contexts: {len(rep.escalated)}")

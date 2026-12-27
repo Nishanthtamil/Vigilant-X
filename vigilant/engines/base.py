@@ -30,6 +30,7 @@ from vigilant.obligations.model import Obligation
 
 if TYPE_CHECKING:
     from vigilant.contracts.callbacks import Callbacks
+    from vigilant.contracts.preconditions import Pointer
 
 # Every verdict carries this until concurrency is in scope (ARCHITECTURE §5.6).
 SINGLE_THREADED = Assumption(kind="single-threaded",
@@ -68,8 +69,8 @@ class FunctionTask:
     # of them has no compile command.
     linked: tuple[CompileUnit, ...] = ()
     callbacks: Callbacks | None = None      # needed if cone.contracts is not empty
-    # Parameters assumed to point to one valid object (contracts/preconditions.py).
-    valid_pointers: tuple[int, ...] = ()
+    # What the pointer parameters are assumed to point to (contracts/preconditions.py).
+    pointers: tuple[Pointer, ...] = ()
 
     @property
     def harnessed(self) -> Function:

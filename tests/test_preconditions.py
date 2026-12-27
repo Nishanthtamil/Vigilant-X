@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from vigilant.contracts.preconditions import pointer_params
+from vigilant.contracts.preconditions import Pointer, harness_lines, preconditions
 from vigilant.models import Verdict as V
 from vigilant.verify import render_summary, run
 
@@ -28,7 +28,7 @@ class Asked(Scripted):
     """Says "safe" only when the pointers are assumed valid."""
 
     def run(self, task, budget_s):  # type: ignore[no-untyped-def]
-        self.default = V.PROVEN_SAFE if task.valid_pointers else V.CANDIDATE
+        self.default = V.PROVEN_SAFE if task.pointers else V.CANDIDATE
         return super().run(task, budget_s)
 
 
@@ -47,7 +47,20 @@ PUBLIC = dataclasses.replace(function("f"), externally_visible=True,
 def test_pointer_params(signature: str, n: int, variadic: bool, expected: tuple[int, ...]) -> None:
     fn = dataclasses.replace(PUBLIC, signature=signature, is_variadic=variadic,
                              params=tuple(f"T __vx_p{i}" for i in range(n)))
-    assert pointer_params(fn) == expected
+    tried = preconditions(fn)
+    assert tuple(p.index for p in tried[0]) == expected if expected else not tried
+
+
+def test_an_integer_right_after_a_pointer_is_tried_as_its_length() -> None:
+    fn = dataclasses.replace(PUBLIC, signature="int (int *, unsigned long, char *, char, void *)",
+                             params=tuple(f"T __vx_p{i}" for i in range(5)))
+    assert preconditions(fn) == [(Pointer(0), Pointer(2), Pointer(4)),
+                                 (Pointer(0, 1), Pointer(2), Pointer(4))]
+    assert len(harness_lines(preconditions(fn)[1])) == 4
+    # deflatePrime(strm, bits, value): bits is not how many streams there are
+    fn = dataclasses.replace(PUBLIC, signature="int (struct s *, int, int)",
+                             params=tuple(f"T __vx_p{i}" for i in range(3)))
+    assert preconditions(fn) == [(Pointer(0),)]
 
 
 def test_a_conditional_result_changes_no_verdict_count_or_exit(tmp_path: Path) -> None:
@@ -69,10 +82,10 @@ def test_not_asked_when_callers_are_known_or_it_cannot_help(tmp_path: Path) -> N
         t1 = Asked("esbmc", {})
         rep = run(_analysis(tmp_path, [fn], OBLS), tmp_path, Scripted("ikos", {}), t1,
                   **kw)  # type: ignore[arg-type]
-        assert not rep.if_precondition and not any(t.valid_pointers for t in t1.tasks)
+        assert not rep.if_precondition and not any(t.pointers for t in t1.tasks)
     t1 = Scripted("esbmc", {})      # UNKNOWN, such as after a timeout
     run(_analysis(tmp_path, [PUBLIC], OBLS), tmp_path, Scripted("ikos", {}), t1)
-    assert not any(t.valid_pointers for t in t1.tasks)
+    assert not any(t.pointers for t in t1.tasks)
     # IKOS reports a violation: no second opinion.
     rep = run(_analysis(tmp_path, [PUBLIC], OBLS), tmp_path, Scripted("ikos", {}, V.CANDIDATE),
               Asked("esbmc", {}))

@@ -51,7 +51,7 @@ import threading
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from vigilant.contracts.preconditions import describe
+from vigilant.contracts.preconditions import describe, harness_lines
 from vigilant.engines.base import (
     NO_EARLIER_UB,
     PAST_BOUND,
@@ -220,8 +220,8 @@ def harness_source(task: FunctionTask) -> str | None:
                      f"*(__typeof__(__vx_nd) *)&{n} = __vx_nd; }}")
     for p in fn.params:
         lines.append(f"  {p};")
-    for i in task.valid_pointers:   # contents are arbitrary, as of any new block
-        lines.append(f"  __vx_p{i} = __builtin_malloc(sizeof *__vx_p{i}); if (!__vx_p{i}) return;")
+    # Contents are arbitrary, as of any new block.
+    lines += [f"  {line}" for line in harness_lines(task.pointers)]
     args = ", ".join(f"__vx_p{i}" for i in range(len(fn.params)))
     lines += [f"  (void){fn.name}({args});", "}", ""]
     return "\n".join(lines)
@@ -291,7 +291,7 @@ class EsbmcEngine:
         Computed once per harness: the run also covers every callee, and
         caller contexts read those results."""
         fn = task.harnessed
-        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s, task.valid_pointers,
+        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s, task.pointers,
                task.callbacks.digest if task.callbacks else "")
         with self._lock:
             slot = self._runs.setdefault(key, _Slot())
@@ -421,8 +421,8 @@ class EsbmcEngine:
             of = f" of {task.caller.name}" if task.caller else ""
             assumptions.append(Assumption(
                 kind="arbitrary-inputs", detail=f"parameters{of} and non-const globals arbitrary"))
-        if task.valid_pointers:
-            assumptions.append(Assumption(kind=INFERRED, detail=describe(task.valid_pointers)))
+        if task.pointers:
+            assumptions.append(Assumption(kind=INFERRED, detail=describe(task.pointers)))
         for p in task.cone.contracts:
             if task.callbacks and p in task.callbacks.applied:
                 a = task.callbacks.applied[p]

@@ -135,7 +135,8 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    project must be proven to keep it. A verdict that depends on a callback
    nobody could check is counted apart from the others.
    Inferred so far (`contracts/preconditions.py`): every pointer argument of a
-   public function points to one valid object of its own. The user of a library
+   public function points to one valid object of its own, or to `len` of them in
+   `(buf, len)`. The user of a library
    cannot be checked, so this changes no verdict: the check stays `CANDIDATE` or
    `UNKNOWN`, and "safe if the precondition holds" is listed and counted apart.
 3. **Loops.** IKOS invariants are injected into ESBMC as `assume`s to

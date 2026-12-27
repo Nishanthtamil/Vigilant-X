@@ -38,7 +38,7 @@ from pathlib import Path
 
 from vigilant.contracts.callbacks import Callbacks
 from vigilant.contracts.escalate import Callers, escalate
-from vigilant.contracts.preconditions import may_help, pointer_params
+from vigilant.contracts.preconditions import may_help, preconditions
 from vigilant.engines.base import (
     PAST_BOUND,
     Engine,
@@ -132,7 +132,7 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
            jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
            only: Callable[[Function], bool] | None = None,
            closed: bool = False, levels: int = 3,
-           callbacks: Callbacks | None = None, preconditions: bool = True) -> FunnelResult:
+           callbacks: Callbacks | None = None, try_preconditions: bool = True) -> FunnelResult:
     """`closed`: the analysed sources are the whole program. `levels`: how many
     caller levels T2 climbs (0 = no escalation)."""
     by_usr = {f.usr: f for f in analysis.facts.functions}
@@ -218,18 +218,22 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
         ask = tuple(o for o, a, b, r in zip(obls, r0, r1, final, strict=True)
                     if r.verdict in (Verdict.UNKNOWN, Verdict.CANDIDATE) and may_help(b)
                     and a.verdict is not Verdict.CANDIDATE and o.id not in contradicted)
-        pointers = pointer_params(fn)
-        if (preconditions and ask and pointers and fn.externally_visible
+        if (try_preconditions and fn.externally_visible
                 and not fn.is_main and not callers.closed
                 and fn.usr not in callers.ambiguous and callers.of(fn) is None):
-            asked = replace(task, obligations=ask, valid_pointers=pointers)
-            where = f"{context_hash(fn, task.cone)}:{statements_hash(fn, ask)}"
-            if task.cone.contracts:
-                where += ":" + analysis.contracts
-            for r in _run_cached(t1, asked, f"{where}:valid-pointers:{pointers}", t1_budget_s,
-                                 store, out.engine_runs):
-                if r.verdict in (Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE):
-                    out.if_precondition[r.obligation_id] = r
+            for pointers in preconditions(fn):
+                if not ask:
+                    break
+                where = f"{context_hash(fn, task.cone)}:{statements_hash(fn, ask)}"
+                if task.cone.contracts:
+                    where += ":" + analysis.contracts
+                asked = replace(task, obligations=ask, pointers=pointers)
+                got = _run_cached(t1, asked, f"{where}:pointers:{pointers}", t1_budget_s, store,
+                                  out.engine_runs)
+                out.if_precondition |= {r.obligation_id: r for r in got if r.verdict in (
+                    Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE)}
+                ask = tuple(o for o, r in zip(ask, got, strict=True)
+                            if o.id not in out.if_precondition and may_help(r))
         return final, disagree
 
     fns = [f for f in analysis.facts.functions
