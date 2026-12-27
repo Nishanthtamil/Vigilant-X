@@ -129,6 +129,11 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    Users can write contracts once (attribute or YAML, the successor of
    `code_law/`), which then act as an assumption for the callee and an
    obligation at every call site.
+   Done for callbacks the user of a library supplies through a struct field,
+   such as an allocator (`verify --contracts FILE`, `contracts/callbacks.py`):
+   the contract is a promise about the callback, and every implementation in the
+   project must be proven to keep it. A verdict that depends on a callback
+   nobody could check is counted apart from the others.
 3. **Loops.** IKOS invariants are injected into ESBMC as `assume`s to
    strengthen k-induction. Loops that still won't close stay `BOUNDED_SAFE`.
 4. **STL, libc, third-party code.** ESBMC's C++ operational models, plus our
