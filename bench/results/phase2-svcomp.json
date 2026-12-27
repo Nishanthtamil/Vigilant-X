@@ -1,7 +1,7 @@
 {
  "date": "2026-12-27",
- "commit": "0214df1-dirty",
- "seconds": 1332.9,
+ "commit": "3bd1036",
+ "seconds": 1330.4,
  "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
  "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
  "score": {
@@ -12,16 +12,16 @@
    "claimed_safe_leak_only": 2,
    "not_analysed": 1,
    "safe_tasks_with_candidate_in_main": 8,
-   "site_bounded": 3,
+   "site_bounded": 1,
    "site_leak": 18,
    "site_no-site": 5,
-   "site_not-safe": 58
+   "site_not-safe": 60
   },
   "obligations": {
-   "PROVEN_SAFE": 2757,
-   "BOUNDED_SAFE": 5787,
-   "CANDIDATE": 6502,
-   "UNKNOWN": 8039
+   "PROVEN_SAFE": 2862,
+   "BOUNDED_SAFE": 5344,
+   "CANDIDATE": 6531,
+   "UNKNOWN": 8348
   },
   "by_kind": {
    "contract": {
@@ -32,20 +32,20 @@
    },
    "div-by-zero": {
     "PROVEN_SAFE": 14,
-    "BOUNDED_SAFE": 31,
+    "BOUNDED_SAFE": 30,
     "CANDIDATE": 0,
-    "UNKNOWN": 11
+    "UNKNOWN": 12
    },
    "double-free": {
     "PROVEN_SAFE": 74,
-    "BOUNDED_SAFE": 160,
+    "BOUNDED_SAFE": 144,
     "CANDIDATE": 100,
-    "UNKNOWN": 267
+    "UNKNOWN": 283
    },
    "invalid-shift": {
-    "PROVEN_SAFE": 40,
-    "BOUNDED_SAFE": 33,
-    "CANDIDATE": 0,
+    "PROVEN_SAFE": 42,
+    "BOUNDED_SAFE": 28,
+    "CANDIDATE": 3,
     "UNKNOWN": 15
    },
    "mismatched-dealloc": {
@@ -55,22 +55,22 @@
     "UNKNOWN": 601
    },
    "null-deref": {
-    "PROVEN_SAFE": 804,
-    "BOUNDED_SAFE": 1346,
-    "CANDIDATE": 2247,
-    "UNKNOWN": 1844
+    "PROVEN_SAFE": 837,
+    "BOUNDED_SAFE": 1218,
+    "CANDIDATE": 2253,
+    "UNKNOWN": 1933
    },
    "out-of-bounds": {
-    "PROVEN_SAFE": 806,
-    "BOUNDED_SAFE": 1572,
-    "CANDIDATE": 2158,
-    "UNKNOWN": 1975
+    "PROVEN_SAFE": 836,
+    "BOUNDED_SAFE": 1434,
+    "CANDIDATE": 2169,
+    "UNKNOWN": 2072
    },
    "signed-overflow": {
-    "PROVEN_SAFE": 200,
-    "BOUNDED_SAFE": 768,
-    "CANDIDATE": 194,
-    "UNKNOWN": 173
+    "PROVEN_SAFE": 207,
+    "BOUNDED_SAFE": 741,
+    "CANDIDATE": 197,
+    "UNKNOWN": 190
    },
    "uninit-read": {
     "PROVEN_SAFE": 74,
@@ -79,17 +79,17 @@
     "UNKNOWN": 1126
    },
    "use-after-free": {
-    "PROVEN_SAFE": 745,
-    "BOUNDED_SAFE": 1877,
-    "CANDIDATE": 1791,
-    "UNKNOWN": 1899
+    "PROVEN_SAFE": 778,
+    "BOUNDED_SAFE": 1749,
+    "CANDIDATE": 1797,
+    "UNKNOWN": 1988
    }
   },
   "unknown_reasons": {
-   "timeout": 5633,
-   "ESBMC found a possible violation of this kind in the function": 1885,
+   "timeout": 5932,
+   "ESBMC found a possible violation of this kind in the function": 1880,
    "unmodelled external calls: strtoul, strtoull": 154,
-   "ESBMC gave no verdict": 112,
+   "ESBMC gave no verdict": 127,
    "unmodelled external calls: fseek": 88,
    "unmodelled external calls: ftell": 56,
    "mutable static local variable": 53,
@@ -101,8 +101,8 @@
    "ikos CANDIDATE, esbmc BOUNDED_SAFE (bound reached)": 1
   },
   "escalated": {
-   "CANDIDATE": 2803,
-   "UNKNOWN": 564
+   "CANDIDATE": 2774,
+   "UNKNOWN": 295
   },
   "wrong": [],
   "disagreements": [],
@@ -425,13 +425,13 @@
    "function": "hevc_parse_vps_extension",
    "line": 399,
    "message": "array bounds violated: array upper bound",
-   "judged": "bounded"
+   "judged": "not-safe"
   },
   "c/memsafety-cve/gpac_14.yml": {
    "function": "gf_hevc_read_vps_bs_internal",
    "line": 399,
    "message": "array bounds violated: array `layer_id_included_flag'[] upper bound",
-   "judged": "bounded"
+   "judged": "not-safe"
   },
   "c/memsafety-cve/gpac_16.yml": {
    "function": "gf_m2ts_process_sdt",
@@ -2293,8 +2293,9 @@
     "unmodelled external calls: fclose, fgetc, fopen"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 59,
-    "PROVEN_SAFE": 1,
+    "BOUNDED_SAFE": 2,
+    "CANDIDATE": 5,
+    "PROVEN_SAFE": 53,
     "UNKNOWN": 1
    }
   },
@@ -2306,9 +2307,9 @@
     "unmodelled external calls: fclose, fgetc, fopen"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 62,
-    "PROVEN_SAFE": 1,
-    "UNKNOWN": 1
+    "BOUNDED_SAFE": 1,
+    "PROVEN_SAFE": 54,
+    "UNKNOWN": 9
    }
   },
   "c/memsafety-cve/gpac_16.yml": {
@@ -2445,7 +2446,8 @@
     "unmodelled external calls: fclose, fgetc, fopen, fread"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 20,
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 6,
     "PROVEN_SAFE": 2,
     "UNKNOWN": 6
    }
@@ -2540,8 +2542,7 @@
     "unmodelled external calls: fclose, fopen, fread"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 72,
-    "UNKNOWN": 8
+    "UNKNOWN": 80
    }
   },
   "c/memsafety-cve/json-parser.yml": {
@@ -2766,8 +2767,7 @@
     "unmodelled external calls: fclose, fgets, fopen, sscanf, strcmp"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 23,
-    "UNKNOWN": 4
+    "UNKNOWN": 27
    }
   },
   "c/memsafety-cve/moonlight-common-c.yml": {
@@ -3167,8 +3167,8 @@
     "unmodelled external calls: fclose, fopen, fread"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 224,
-    "UNKNOWN": 16
+    "CANDIDATE": 18,
+    "UNKNOWN": 222
    }
   },
   "c/memsafety-cve/wasm-micro-runtime.yml": {
