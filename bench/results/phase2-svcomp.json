@@ -1,7 +1,7 @@
 {
  "date": "2026-12-27",
- "commit": "3bd1036",
- "seconds": 1330.4,
+ "commit": "b183959",
+ "seconds": 1324.6,
  "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
  "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
  "score": {
@@ -19,9 +19,9 @@
   },
   "obligations": {
    "PROVEN_SAFE": 2862,
-   "BOUNDED_SAFE": 5344,
+   "BOUNDED_SAFE": 5320,
    "CANDIDATE": 6531,
-   "UNKNOWN": 8348
+   "UNKNOWN": 8372
   },
   "by_kind": {
    "contract": {
@@ -32,9 +32,9 @@
    },
    "div-by-zero": {
     "PROVEN_SAFE": 14,
-    "BOUNDED_SAFE": 30,
+    "BOUNDED_SAFE": 29,
     "CANDIDATE": 0,
-    "UNKNOWN": 12
+    "UNKNOWN": 13
    },
    "double-free": {
     "PROVEN_SAFE": 74,
@@ -56,21 +56,21 @@
    },
    "null-deref": {
     "PROVEN_SAFE": 837,
-    "BOUNDED_SAFE": 1218,
+    "BOUNDED_SAFE": 1215,
     "CANDIDATE": 2253,
-    "UNKNOWN": 1933
+    "UNKNOWN": 1936
    },
    "out-of-bounds": {
     "PROVEN_SAFE": 836,
-    "BOUNDED_SAFE": 1434,
+    "BOUNDED_SAFE": 1424,
     "CANDIDATE": 2169,
-    "UNKNOWN": 2072
+    "UNKNOWN": 2082
    },
    "signed-overflow": {
     "PROVEN_SAFE": 207,
-    "BOUNDED_SAFE": 741,
+    "BOUNDED_SAFE": 737,
     "CANDIDATE": 197,
-    "UNKNOWN": 190
+    "UNKNOWN": 194
    },
    "uninit-read": {
     "PROVEN_SAFE": 74,
@@ -80,14 +80,14 @@
    },
    "use-after-free": {
     "PROVEN_SAFE": 778,
-    "BOUNDED_SAFE": 1749,
+    "BOUNDED_SAFE": 1743,
     "CANDIDATE": 1797,
-    "UNKNOWN": 1988
+    "UNKNOWN": 1994
    }
   },
   "unknown_reasons": {
-   "timeout": 5932,
-   "ESBMC found a possible violation of this kind in the function": 1880,
+   "timeout": 5962,
+   "ESBMC found a possible violation of this kind in the function": 1874,
    "unmodelled external calls: strtoul, strtoull": 154,
    "ESBMC gave no verdict": 127,
    "unmodelled external calls: fseek": 88,
@@ -676,8 +676,8 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 10,
-    "PROVEN_SAFE": 10
+    "PROVEN_SAFE": 10,
+    "UNKNOWN": 10
    }
   },
   "c/array-memsafety/count_down_unsafe.yml": {
@@ -2446,10 +2446,9 @@
     "unmodelled external calls: fclose, fgetc, fopen, fread"
    ],
    "verdicts": {
-    "BOUNDED_SAFE": 14,
     "CANDIDATE": 6,
     "PROVEN_SAFE": 2,
-    "UNKNOWN": 6
+    "UNKNOWN": 20
    }
   },
   "c/memsafety-cve/gpac_8.yml": {
