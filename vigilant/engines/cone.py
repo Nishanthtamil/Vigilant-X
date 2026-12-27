@@ -27,6 +27,7 @@ from vigilant.engines.libc import (
     IKOS_ALLOWED,
     STUBBED,
     STUBBED_VALUES,
+    VA_LIST_MODELS,
     needs_stubs,
     writes_nothing,
 )
@@ -66,11 +67,22 @@ class Cone:
             # Measured on 8.8.0: a call through an arbitrary pointer is dropped,
             # with everything the callee would have done, and nothing fails.
             out.append("calls through function pointers in an arbitrary state")
+        if self.reads_va_args and not self.program_entry:
+            # Measured on 8.8.0: with no variable arguments passed, or from an
+            # arbitrary va_list, va_arg gives one value instead of any, so
+            # `int *p = va_arg(ap, int *); return p[4];` verifies.
+            out.append("variable arguments in an arbitrary state")
         if "comma-callee" in self.features:
             out.append("call through a comma expression")    # dropped the same way
         if self.redefined and needs_stubs(self.external):
             out.append("library functions redefined: " + ", ".join(self.redefined))
         return out
+
+    @property
+    def reads_va_args(self) -> bool:
+        """Reads variable arguments it does not pass itself: `va_arg`, also in
+        the models of functions that take a va_list."""
+        return "va-arg" in self.features or not VA_LIST_MODELS.isdisjoint(self.external)
 
     def blockers(self, *, linked: bool = False,
                  modelled: frozenset[str] = IKOS_ALLOWED) -> list[str]:

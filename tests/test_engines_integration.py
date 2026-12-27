@@ -99,7 +99,8 @@ def test_safe_lines_are_proven_by_some_engine(rows: list[dict[str, object]]) -> 
 
 
 PROBES = REPO / "tests" / "data" / "libc" / "probes.c"
-_PROBE = re.compile(r"/\* (BUG|SAFE) \*/$")
+PROBES32 = PROBES.with_name("probes32.c")
+_PROBE = re.compile(r"/\* (BUG|SAFE|OOB|UAF) \*/$")
 
 
 def test_every_library_model_has_a_probe() -> None:
@@ -113,15 +114,17 @@ def test_every_library_model_has_a_probe() -> None:
 
 
 @pytest.mark.integration
-def test_library_probes(tmp_path: Path) -> None:
-    """The whole funnel on ~190 library calls, with good and bad arguments."""
+@pytest.mark.parametrize("probes, width", [(PROBES, "-m64"), (PROBES32, "-m32")])
+def test_library_probes(tmp_path: Path, probes: Path, width: str) -> None:
+    """The whole funnel on ~190 library calls, with good and bad arguments.
+    Regression for -m32: the models did not parse there, so nothing was decided."""
     if not shutil.which("docker") or subprocess.run(
             ["docker", "image", "inspect", IMAGE], capture_output=True).returncode:
         pytest.skip(f"needs the {IMAGE} Docker image")
-    shutil.copy(PROBES, tmp_path)
+    shutil.copy(probes, tmp_path)
     (tmp_path / "compile_commands.json").write_text(json.dumps([
-        {"directory": "/w", "file": PROBES.name,
-         "arguments": ["cc", "-std=gnu11", "-w", "-c", PROBES.name]}]))
+        {"directory": "/w", "file": probes.name,
+         "arguments": ["cc", "-std=gnu11", width, "-w", "-c", probes.name]}]))
     p = subprocess.run(
         ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
          "-e", "HOME=/tmp", "-e", "PYTHONPATH=/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
@@ -130,14 +133,15 @@ def test_library_probes(tmp_path: Path) -> None:
          "-r", "/w", "-j", "8", "--no-replay", "--show-candidates", "--out", "/w/o.json"],
         capture_output=True, text=True, timeout=600)
     assert p.returncode == 3, p.stderr[-2000:]
-    verdicts: dict[int, set[str]] = {}
+    verdicts: dict[tuple[int, str], set[str]] = {}
     for r in json.loads((tmp_path / "o.json").read_text())["verdicts"]:
-        if r["kind"] in ("out-of-bounds", "null-deref"):
-            verdicts.setdefault(r["line"], set()).add(r["verdict"])
+        verdicts.setdefault((r["line"], r["kind"]), set()).add(r["verdict"])
+    either = ("out-of-bounds", "null-deref")
+    kinds = {"BUG": either, "SAFE": either, "OOB": either[:1], "UAF": ("use-after-free",)}
     wrong = []
-    for n, line in enumerate(PROBES.read_text().splitlines(), 1):
+    for n, line in enumerate(probes.read_text().splitlines(), 1):
         if m := _PROBE.search(line):
-            got = verdicts.get(n, set())
+            got = set().union(*(verdicts.get((n, k), set()) for k in kinds[m[1]]))
             ok = got == {"PROVEN_SAFE"} if m[1] == "SAFE" else not got <= SAFE
             if not ok:
                 wrong.append((line, sorted(got)))

@@ -101,6 +101,9 @@ _COUNT = re.compile(r"^\*\* (\d+) of (\d+) properties failed", re.M)
 _STATUS = {"PASSED": Status.PASS, "FAILED": Status.FAIL}
 
 
+GIVE_UP = "vx_give_up"      # in stubs/libc.c: the model cannot judge this call
+
+
 def kinds_of(message: str) -> frozenset[K]:
     """Obligation kinds an ESBMC property message can stand for. Unknown
     messages stand for every kind."""
@@ -141,8 +144,11 @@ def parse_output(out: str) -> tuple[str, list[Claim], bool]:
         if "unwinding assertion" in msg:
             unwinding |= status is not Status.PASS
             continue
-        claims.append(Claim(function=m["id"].rsplit(".", 2)[0], file="", line=int(m["line"]),
-                            status=status, kinds=kinds_of(msg), message=msg,
+        function = m["id"].rsplit(".", 2)[0]
+        # It fails as a null dereference, but says nothing of any check.
+        kinds = ALL_KINDS if function == GIVE_UP else kinds_of(msg)
+        claims.append(Claim(function=function, file="", line=int(m["line"]),
+                            status=status, kinds=kinds, message=msg,
                             violates=violates(msg)))
     count = _COUNT.search(out)
     if count:
@@ -302,6 +308,9 @@ class EsbmcEngine:
             if shared is None:
                 return "callees in units with other compile flags"
             args = shared
+        if args.word_size == 32 and task.cone.reads_va_args:
+            # Measured on 8.8.0: va_arg on a va_list from another function reads 0.
+            return "variable arguments on a 32-bit target"
         if args.language != "c" or task.harnessed.is_method:
             return "C++ is not analysed by ESBMC yet"
         if task.cone.contracts:

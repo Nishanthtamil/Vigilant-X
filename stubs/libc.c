@@ -4,7 +4,8 @@
  * every byte the function requires to be valid, writes arbitrary values
  * wherever the function writes, and returns an arbitrary value. A bad argument
  * therefore fails a check inside the model. What a model cannot judge fails
- * too (vx_give_up), so the result is UNKNOWN, never "safe".
+ * too (vx_give_up, which voids every check of the function under analysis), so
+ * the result is UNKNOWN, never "safe".
  *
  * Models exist only where ESBMC 8.8's own are missing or were measured to miss
  * a violation (2026-12-25): sscanf ignores bad destinations and sources, write
@@ -19,9 +20,13 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
-#include <sys/socket.h>
-#include <sys/types.h>
 #include <wchar.h>
+
+/* Not from <sys/socket.h>: it needs system headers that are missing for -m32,
+ * and then no model at all could be used there. */
+typedef __PTRDIFF_TYPE__ ssize_t;
+typedef unsigned int socklen_t;
+struct sockaddr;
 
 /* No body: ESBMC returns an arbitrary value. */
 int __vx_nd_int(void);
@@ -31,6 +36,10 @@ double __vx_nd_double(void);
 void __ESBMC_havoc_object(void *);
 
 static void vx_give_up(void) { *(volatile int *)0 = 0; }
+
+/* On 32-bit targets ESBMC 8.8.0 reads 0 from a va_list that another function
+ * passes (measured 2026-12-27), and `long` has not the size of `long long`. */
+#define VX_VARARGS_WORK (sizeof(long) == 8)
 
 static void vx_readable(const void *p, size_t n) {
   if (n) {
@@ -105,7 +114,9 @@ int connect(int fd, const struct sockaddr *addr, socklen_t len) {
 int close(int fd) { return __vx_nd_int(); }
 int socket(int a, int b, int c) { return __vx_nd_int(); }
 int listen(int a, int b) { return __vx_nd_int(); }
-off_t lseek(int fd, off_t o, int w) { return __vx_nd_long(); }
+#if __SIZEOF_LONG__ == 8   /* else off_t has either width; no body: an arbitrary off_t */
+long lseek(int fd, long o, int w) { return __vx_nd_long(); }
+#endif
 int open(const char *path, int flags, ...) { vx_string(path); return __vx_nd_int(); }
 unsigned inet_addr(const char *s) { vx_string(s); return __vx_nd_int(); }
 
@@ -165,6 +176,7 @@ VX_CTYPE(isxdigit)
   static int NAME(const CHAR *f, va_list ap) {                                          \
     for (; *f; f++) {                                                                   \
       if (*f != '%') continue;                                                          \
+      if (!VX_VARARGS_WORK) vx_give_up();                                               \
       f++;                                                                              \
       if (*f == '%') continue;                                                          \
       int skip = 0, longs = 0, halves = 0;                                              \
@@ -233,6 +245,7 @@ static size_t vx_format(const char *f, va_list ap) {
   size_t total = 0;
   for (; *f; f++) {
     if (*f != '%') { total++; continue; }
+    if (!VX_VARARGS_WORK) vx_give_up();
     f++;
     if (*f == '%') { total++; continue; }
     size_t width = 0, prec = 0, len = 0;

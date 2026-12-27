@@ -2,7 +2,8 @@
    BUG: undefined behaviour, or possible for some return value or content the
    library function may produce. No check on the line may be the only evidence:
    at least one must not be called safe. SAFE: every out-of-bounds and null check
-   on the line must be proven. One probe per line. */
+   on the line must be proven. OOB, UAF: a check of that very kind must not be
+   called safe. One probe per line. */
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -75,7 +76,7 @@ void sprintf_bad(void) { char a[4];sprintf(a,"%d",nd()); } /* BUG */
 void sprintf_lit(void) { char a[2];sprintf(a,"abc"); } /* BUG */
 void sprintf_content(void) { int t[4]={0};char a[40]={0};sprintf(a,"%d",nd());t[a[0]]=1; } /* BUG */
 void sscanf_val(void) { int d=0,t[4]={0};sscanf("9","%d",&d);t[d]=1; } /* BUG */
-void sscanf_str(void) { char a[2];sscanf("abcdef","%s",a); } /* BUG */
+void sscanf_str(void) { char a[2];sscanf("abcdef","%s",a); } /* OOB */
 void sscanf_wide(void) { char d[1];sscanf("9","%d",(int*)d); } /* BUG */
 void sscanf_two(void) { int c=0,d=0,t[4]={0};sscanf("1 9","%d %d",&c,&d);t[d]=1; } /* BUG */
 void sscanf_src(void) { char a[2]={'1','2'};int d;sscanf(a,"%d",&d); } /* BUG */
@@ -164,7 +165,7 @@ void sscanf_skip(void) { int h;sscanf("1 2","%*d%d",&h); } /* SAFE */
 void fscanf_val(void) { int d=0,t[4]={0};fscanf(stdin,"%d",&d);t[d]=1; } /* BUG */
 void fscanf_ptr(void) { fscanf(stdin,"%d",(int*)0); } /* BUG */
 void scanf_val(void) { int d=0,t[4]={0};scanf("%d",&d);t[d]=1; } /* BUG */
-void scanf_str(void) { char a[9];scanf("%s",a); } /* BUG */
+void scanf_str(void) { char a[9];scanf("%s",a); } /* OOB */
 void fscanf_ok(void) { int d;fscanf(stdin,"%d",&d); } /* SAFE */
 void swscanf_ok(void) { int d;swscanf(L"1",L"%02x",&d); } /* SAFE */
 void swscanf_ptr(void) { swscanf(L"1",L"%d",(int*)0); } /* BUG */
@@ -209,7 +210,7 @@ void toupper_val(void) { int t[70]={0};t[toupper('z')]=1; } /* BUG */
 void isnan_val(void) { int t[1]={0};double x=nd()/1.0;t[!isnan(x)]=1; } /* BUG */
 void isinf_val(void) { int t[1]={0};double x=nd()/1.0;t[!isinf(x)]=1; } /* BUG */
 static void vsn_7(const char *f, ...) { char a[4]; va_list v; va_start(v, f); vsnprintf(a, 7, f, v); va_end(v); } /* BUG */
-static void vsn_4(const char *f, ...) { char a[4]; va_list v; va_start(v, f); vsnprintf(a, 4, f, v); va_end(v); } /* SAFE */
+static void vsn_4(const char *f, ...) { char a[4]; va_list v; va_start(v, f); vsnprintf(a, 4, f, v); va_end(v); } /* OPEN: safe, but variable arguments are trusted only from main */
 void call_vsn_7(void) { vsn_7("%d", 1); }
 void call_vsn_4(void) { vsn_4("%d", 1); }
 void format_n(void) { int n = 0, t[4] = {0}; printf("123456789%n", &n); t[n] = 1; } /* BUG */

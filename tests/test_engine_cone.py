@@ -77,6 +77,13 @@ def test_each_blocker() -> None:
         assert c.blockers() == [expected]
 
 
+def test_variable_arguments_are_trusted_only_from_the_program_entry() -> None:
+    why = ["variable arguments in an arbitrary state"]
+    for c in (dict(features=("va-arg",)), dict(external=("vsnprintf",))):
+        assert cone(**c).esbmc_blockers(linked=False) == why
+        assert cone(**c, program_entry=True).esbmc_blockers(linked=False) == []
+
+
 def test_static_local_is_fine_from_the_program_entry() -> None:
     assert cone(features=("mutable-static-local",), program_entry=True).blockers() == []
 

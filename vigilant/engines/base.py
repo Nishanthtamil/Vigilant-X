@@ -105,7 +105,9 @@ class Engine(Protocol):
 # 10: no proofs past a call through a comma expression.
 # 11: realloc to size 0 frees the old block.
 # 12: calls through const tables; callback contracts.
-ADAPTER_REVISION = 12
+# 13: a library model that gives up voids every kind; no proofs from variable
+#     arguments that no analysed call passes.
+ADAPTER_REVISION = 13
 
 
 def config_hash(engine: Engine) -> str:

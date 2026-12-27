@@ -55,6 +55,9 @@ STUBBED_VALUES = frozenset({
 CTYPE = frozenset({"isalnum", "isalpha", "iscntrl", "isdigit", "isgraph", "islower", "isprint",
                    "ispunct", "isspace", "isupper", "isxdigit"})
 
+# Models that read the arguments behind a va_list.
+VA_LIST_MODELS = frozenset({"vsnprintf", "vsprintf"})
+
 # Write no program memory: their only effect on the program is an arbitrary
 # return value (or not returning). Recorded as an assumption on every verdict
 # whose cone calls them. printf with %n does write: the frontend marks calls

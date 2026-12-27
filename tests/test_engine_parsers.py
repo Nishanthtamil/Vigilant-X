@@ -254,3 +254,11 @@ def test_esbmc_version_match_ignores_only_the_platform_suffix() -> None:
     assert not supported("ESBMC version 8.8.01")
     assert not supported("ESBMC version 8.8.1 64-bit x86_64 linux")
     assert not supported("unavailable")
+
+
+def test_a_model_that_gives_up_voids_every_kind() -> None:
+    """Regression: it fails as a null dereference, and `scanf("%s", a)` was in bounds."""
+    out = ("  FAILED       [vx_give_up.null-pointer-dereference.1]  line 37  "
+           "dereference failure: NULL pointer\n** 1 of 1 properties failed\nVERIFICATION FAILED\n")
+    _, claims, _ = parse_output(out)
+    assert claims[0].kinds == ALL_KINDS

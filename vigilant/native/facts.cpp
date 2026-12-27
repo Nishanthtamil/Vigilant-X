@@ -630,6 +630,11 @@ public:
     return true;
   }
 
+  bool VisitVAArgExpr(VAArgExpr *) {
+    addFeature("va-arg");
+    return true;
+  }
+
   bool VisitAsmStmt(AsmStmt *S) {
     addFeature("inline-asm");
     return true;
