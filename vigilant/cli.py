@@ -149,10 +149,13 @@ def verify_cmd(
     revision: str = typer.Option("", "--revision", help="Commit being analysed (recorded)."),
     since: str = typer.Option("", "--since", help="PR mode: only functions affected by the "
                               "changes since this revision, which --store must hold a run of."),
-    jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel workers (0 = all cores)."),
+    jobs: int = typer.Option(0, "--jobs", "-j", help="Parallel workers (0 = one per "
+                             "core). More make time limits depend on the load."),
     timeout: float = typer.Option(120.0, "--timeout", help="Frontend seconds per TU."),
-    t0_budget: float = typer.Option(10.0, "--t0-budget", help="IKOS seconds per function."),
-    t1_budget: float = typer.Option(60.0, "--t1-budget", help="ESBMC seconds per function."),
+    t0_budget: float = typer.Option(10.0, "--t0-budget", help="IKOS seconds per function. Half of "
+                                   "it must do when nothing else runs."),
+    t1_budget: float = typer.Option(60.0, "--t1-budget", help="ESBMC seconds per function, for two "
+                                   "runs. Half of it must do when nothing else runs."),
     ikos: str = typer.Option("ikos", "--ikos", help="IKOS binary."),
     clang: str = typer.Option("clang-14", "--clang", help="Clang for IKOS's LLVM bitcode."),
     esbmc: str = typer.Option("esbmc", "--esbmc", help="ESBMC binary."),
@@ -189,10 +192,9 @@ def verify_cmd(
     Exit 0 only if every obligation in scope is proven or bounded safe, 1 if a bug was
     verified, 3 otherwise.
     """
-    import os
-
     from vigilant.contracts import callbacks as cb
     from vigilant.contracts.dirty import affected, fingerprints
+    from vigilant.engines.base import default_jobs
     from vigilant.engines.esbmc import EsbmcEngine
     from vigilant.engines.ikos import IkosEngine
     from vigilant.frontend.compile_db import CompileDBError
@@ -216,7 +218,7 @@ def verify_cmd(
 
     t0, t1 = IkosEngine(ikos, clang), EsbmcEngine(esbmc, unwind=unwind)
     names = set(function)
-    workers = jobs or os.cpu_count() or 1
+    workers = jobs or default_jobs()
     root = root.resolve()
     held = None
     if contracts is not None:

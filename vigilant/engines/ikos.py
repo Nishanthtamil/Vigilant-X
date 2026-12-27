@@ -35,6 +35,7 @@ from vigilant.engines.base import (
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
+    run_limited,
     run_tool,
     unknown_for,
 )
@@ -168,7 +169,7 @@ class IkosEngine:
                    *args.preprocessor, "-c", "-emit-llvm", "-g", "-O0",
                    "-Xclang", "-disable-O0-optnone", "-Xclang", "-femit-all-decls",
                    "-D_FORTIFY_SOURCE=0", "-o", str(bc), str(task.unit.file)]
-            cc = run_tool(cmd, min(60.0, budget_s), cwd=task.unit.directory)
+            cc = run_tool(cmd, 60, cwd=task.unit.directory)
             if cc.timed_out or cc.returncode != 0:
                 return unknown_for(task, self.name, version,
                                    "clang-14 could not compile the unit: "
@@ -180,10 +181,9 @@ class IkosEngine:
                    "-o", str(Path(tmp, "output.db"))]
             if not task.cone.program_entry:
                 cmd += ["--no-init-globals", fn]
-            remaining = max(1.0, budget_s - cc.seconds)
-            r = run_tool(cmd, remaining, cwd=Path(tmp))
+            r = run_limited(cmd, budget_s, cwd=Path(tmp))
             if r.timed_out:
-                return unknown_for(task, self.name, version, f"timeout after {remaining:.0f}s")
+                return unknown_for(task, self.name, version, "timeout")
             if r.returncode != 0 or not report.is_file():
                 err = (r.stderr.strip().splitlines() or [f"exit {r.returncode}"])[-1]
                 return unknown_for(task, self.name, version, f"ikos failed: {err[:200]}")

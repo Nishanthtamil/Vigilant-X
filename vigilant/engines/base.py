@@ -14,7 +14,10 @@ import json
 import os
 import signal
 import subprocess
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -114,7 +117,8 @@ class Engine(Protocol):
 # 13: a library model that gives up voids every kind; no proofs from variable
 #     arguments that no analysed call passes.
 # 14: library models read strings of up to 80 characters.
-ADAPTER_REVISION = 14
+# 15: time limits that do not depend on what else is running.
+ADAPTER_REVISION = 15
 
 
 def config_hash(engine: Engine) -> str:
@@ -142,10 +146,70 @@ class ToolRun:
     timed_out: bool
 
 
+class _Machine:
+    """Lets tools run side by side, or one on its own."""
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._running = 0
+        self._alone = 0         # running alone, or waiting to
+
+    @contextmanager
+    def use(self, alone: bool) -> Iterator[None]:
+        with self._cond:
+            if alone:
+                self._alone += 1        # from here on nothing else starts
+                self._cond.wait_for(lambda: self._running == 0)
+            else:
+                self._cond.wait_for(lambda: self._alone == 0)
+            self._running += 1
+        try:
+            yield
+        finally:
+            with self._cond:
+                self._running -= 1
+                self._alone -= alone
+                self._cond.notify_all()
+
+
+_MACHINE = _Machine()
+
+# How much longer a run may take because others run too. Measured 2026-12-27 on
+# 8 cores with 16 hardware threads, ESBMC: 1.4 with 5 runs in parallel, 1.7 with
+# 8, 3.2 with 16. Hence at most one worker per core (default_jobs).
+SLOWDOWN = 2.0
+
+
+def default_jobs() -> int:
+    """One worker per core, taking two hardware threads for a core."""
+    return max(1, (os.cpu_count() or 1) // 2)
+
+
+def run_limited(cmd: list[str], cap_s: float, cwd: Path | None = None) -> ToolRun:
+    """Run a tool so that whether it times out does not depend on what else runs.
+
+    What counts is the time it needs alone: at most cap_s / SLOWDOWN. Other work
+    only slows it down, so a run within that limit is fine, and one that takes
+    cap_s would not have made it alone. In between it is run again, alone. No
+    engine can be limited by work done instead of time, so a run that needs just
+    about the limit can still go either way."""
+    limit = cap_s / SLOWDOWN
+    r = run_tool(cmd, cap_s, cwd)
+    if r.timed_out or r.seconds <= limit:
+        return r
+    return run_tool(cmd, limit, cwd, alone=True)
+
+
 def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None,
-             stdin: str = "") -> ToolRun:
+             stdin: str = "", *, alone: bool = False) -> ToolRun:
     """Run an external tool with a hard wall-clock budget. The tool runs in
-    its own process group so a timeout kills its children too."""
+    its own process group so a timeout kills its children too. `alone`: with no
+    other tool of this process running."""
+    with _MACHINE.use(alone):
+        return _run_tool(cmd, timeout_s, cwd, stdin)
+
+
+def _run_tool(cmd: list[str], timeout_s: float, cwd: Path | None, stdin: str) -> ToolRun:
     start = time.monotonic()
     try:
         proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE,

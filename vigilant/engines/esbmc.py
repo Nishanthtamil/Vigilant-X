@@ -59,6 +59,7 @@ from vigilant.engines.base import (
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
+    run_limited,
     run_tool,
     unknown_for,
 )
@@ -347,27 +348,23 @@ class EsbmcEngine:
                 others.append(str(STUBS))
                 stubs = stub_args()
             base = [self.esbmc, source, *others, *entry, *self.common_args(args), *stubs]
-            half = max(1.0, budget_s / 2)
-            r = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
-                          "--timeout", f"{int(half)}s"], half + 15, cwd=task.unit.directory)
+            half = budget_s / 2      # at most two runs, each with a limit of its own
+            r = run_limited([*base, "--multi-property", "--unwind", str(self.unwind)], half,
+                            cwd=task.unit.directory)
             result, claims, unwinding = parse_output(r.stdout + r.stderr)
             if r.timed_out or not result:
-                timeout = r.timed_out or "ERROR: Timed out" in r.stderr + r.stdout
-                return "timeout" if timeout else "ESBMC gave no verdict"
+                return "timeout" if r.timed_out else "ESBMC gave no verdict"
             if unwinding and any(c.status is Status.FAIL for c in claims):
-                left = max(1.0, budget_s - r.seconds)
-                c = run_tool([*base, "--multi-property", "--unwind", str(self.unwind),
-                              "--no-unwinding-assertions", "--timeout", f"{int(left)}s"],
-                             left + 15, cwd=task.unit.directory)
+                c = run_limited([*base, "--multi-property", "--unwind", str(self.unwind),
+                                 "--no-unwinding-assertions"], half, cwd=task.unit.directory)
                 cut_result, cut, _ = parse_output(c.stdout + c.stderr)
                 if cut_result and not c.timed_out:   # else keep every failure as it is
                     claims = mark_past_bound(claims, cut)
             claims = mark_foreign(claims, task)
             complete, upgraded = not unwinding, False
             if unwinding and all(c.status is Status.PASS for c in claims):
-                left = max(1.0, budget_s - r.seconds)
-                k = run_tool([*base, "--k-induction", "--max-k-step", str(self.max_k),
-                              "--timeout", f"{int(left)}s"], left + 15, cwd=task.unit.directory)
+                k = run_limited([*base, "--k-induction", "--max-k-step", str(self.max_k)], half,
+                                cwd=task.unit.directory)
                 if not k.timed_out and "VERIFICATION SUCCESSFUL" in k.stdout + k.stderr:
                     complete = upgraded = True
         return _Run(claims, complete, upgraded)
@@ -383,10 +380,9 @@ class EsbmcEngine:
         with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
             h = Path(tmp, "harness.c")
             h.write_text(source)
-            r = run_tool([self.esbmc, str(h), str(STUBS), "--function", HARNESS,
-                          *self.common_args(args), *stub_args(), "--multi-property",
-                          "--unwind", str(self.unwind), "--timeout", f"{int(budget_s)}s"],
-                         budget_s + 15, cwd=unit.directory)
+            r = run_limited([self.esbmc, str(h), str(STUBS), "--function", HARNESS,
+                             *self.common_args(args), *stub_args(), "--multi-property",
+                             "--unwind", str(self.unwind)], budget_s, cwd=unit.directory)
         result, claims, unwinding = parse_output(r.stdout + r.stderr)
         if r.timed_out or not result:
             return "ESBMC gave no verdict"

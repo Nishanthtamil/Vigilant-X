@@ -110,6 +110,7 @@ def _from_cache(row: tuple[str, str, str], oid: str) -> ObligationResult:
 def _run_cached(engine: Engine, task: FunctionTask, ctx: str, budget_s: float,
                 store: Store | None, runs: dict[str, int]) -> list[ObligationResult]:
     cfg = config_hash(engine)
+    ctx += f":{budget_s:g}s"
     version = engine.version()
     ids = [o.id for o in task.obligations]
     if store is not None:
