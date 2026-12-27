@@ -51,9 +51,11 @@ import threading
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from vigilant.contracts.preconditions import describe
 from vigilant.engines.base import (
     NO_EARLIER_UB,
     PAST_BOUND,
+    POSSIBLE_VIOLATION,
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
@@ -93,6 +95,7 @@ def supported(version: str) -> bool:
 CHECKED = frozenset({K.OUT_OF_BOUNDS, K.NULL_DEREF, K.USE_AFTER_FREE, K.DOUBLE_FREE,
                      K.DIV_BY_ZERO, K.SIGNED_OVERFLOW, K.INVALID_SHIFT})
 HARNESS = "__vx_harness"
+INFERRED = "inferred-precondition"  # assumption kind: see contracts/preconditions.py
 DECLARED = "declared-contract"      # assumption kind: rests on a promise nobody could check
 
 _CLAIM = re.compile(r"^\s+(?P<status>[A-Z][A-Z ]*?)\s+\[(?P<id>[^\]]+)\]\s+line +(?P<line>\d+)"
@@ -216,6 +219,8 @@ def harness_source(task: FunctionTask) -> str | None:
                      f"*(__typeof__(__vx_nd) *)&{n} = __vx_nd; }}")
     for p in fn.params:
         lines.append(f"  {p};")
+    for i in task.valid_pointers:   # contents are arbitrary, as of any new block
+        lines.append(f"  __vx_p{i} = __builtin_malloc(sizeof *__vx_p{i}); if (!__vx_p{i}) return;")
     args = ", ".join(f"__vx_p{i}" for i in range(len(fn.params)))
     lines += [f"  (void){fn.name}({args});", "}", ""]
     return "\n".join(lines)
@@ -285,7 +290,7 @@ class EsbmcEngine:
         Computed once per harness: the run also covers every callee, and
         caller contexts read those results."""
         fn = task.harnessed
-        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s,
+        key = (task.unit, task.linked, fn.usr, fn.function_hash, budget_s, task.valid_pointers,
                task.callbacks.digest if task.callbacks else "")
         with self._lock:
             slot = self._runs.setdefault(key, _Slot())
@@ -420,6 +425,8 @@ class EsbmcEngine:
             of = f" of {task.caller.name}" if task.caller else ""
             assumptions.append(Assumption(
                 kind="arbitrary-inputs", detail=f"parameters{of} and non-const globals arbitrary"))
+        if task.valid_pointers:
+            assumptions.append(Assumption(kind=INFERRED, detail=describe(task.valid_pointers)))
         for p in task.cone.contracts:
             if task.callbacks and p in task.callbacks.applied:
                 a = task.callbacks.applied[p]
@@ -439,8 +446,7 @@ class EsbmcEngine:
             if d.verdict is None:
                 out.append(ObligationResult(o.id, Verdict.UNKNOWN, ev, [
                     *assumptions, Assumption(kind="unknown-reason",
-                                             detail="ESBMC found a possible violation of this "
-                                                    "kind in the function")]))
+                                             detail=POSSIBLE_VIOLATION)]))
             else:
                 if d.message:
                     ev.trace.append(TraceStep(location=o.location, message=d.message))

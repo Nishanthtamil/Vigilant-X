@@ -18,6 +18,10 @@ For each function with obligations:
      obligation safe. It is not tried where the engines disagree or where IKOS
      itself reports a violation.
 
+  Preconditions (contracts/preconditions.py), for what is still open in a public
+     function: would it be safe on sensible arguments? The answer is kept apart
+     in `if_precondition` and changes no verdict.
+
 The final verdict of each obligation carries the deciding engine's evidence
 and assumptions. Results are cached by obligation, engine, version, config and
 the function's call-cone hash.
@@ -29,11 +33,12 @@ import hashlib
 import json
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from vigilant.contracts.callbacks import Callbacks
 from vigilant.contracts.escalate import Callers, escalate
+from vigilant.contracts.preconditions import may_help, pointer_params
 from vigilant.engines.base import (
     PAST_BOUND,
     Engine,
@@ -57,6 +62,9 @@ class FunnelResult:
     engine_runs: dict[str, int] = field(default_factory=dict)  # engine -> uncached runs
     # Obligation ID -> its verdict before T2 made it safe.
     escalated: dict[str, Verdict] = field(default_factory=dict)
+    # Obligation ID -> safe result under an inferred precondition nobody checked.
+    # Its verdict in `results` stays CANDIDATE or UNKNOWN.
+    if_precondition: dict[str, ObligationResult] = field(default_factory=dict)
 
 
 def context_hash(fn: Function, cone: Cone) -> str:
@@ -123,7 +131,7 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
            jobs: int = 4, t0_budget_s: float = 10.0, t1_budget_s: float = 60.0,
            only: Callable[[Function], bool] | None = None,
            closed: bool = False, levels: int = 3,
-           callbacks: Callbacks | None = None) -> FunnelResult:
+           callbacks: Callbacks | None = None, preconditions: bool = True) -> FunnelResult:
     """`closed`: the analysed sources are the whole program. `levels`: how many
     caller levels T2 climbs (0 = no escalation)."""
     by_usr = {f.usr: f for f in analysis.facts.functions}
@@ -205,6 +213,22 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
                 if r.obligation_id in closed_by:
                     out.escalated[r.obligation_id] = r.verdict
             final = [closed_by.get(r.obligation_id, r) for r in final]
+        contradicted = {i for i, _ in disagree}
+        ask = tuple(o for o, a, b, r in zip(obls, r0, r1, final, strict=True)
+                    if r.verdict in (Verdict.UNKNOWN, Verdict.CANDIDATE) and may_help(b)
+                    and a.verdict is not Verdict.CANDIDATE and o.id not in contradicted)
+        pointers = pointer_params(fn)
+        if (preconditions and ask and pointers and fn.externally_visible
+                and not fn.is_main and not callers.closed
+                and fn.usr not in callers.ambiguous and callers.of(fn) is None):
+            asked = replace(task, obligations=ask, valid_pointers=pointers)
+            where = f"{context_hash(fn, task.cone)}:{statements_hash(fn, ask)}"
+            if task.cone.contracts:
+                where += ":" + analysis.contracts
+            for r in _run_cached(t1, asked, f"{where}:valid-pointers:{pointers}", t1_budget_s,
+                                 store, out.engine_runs):
+                if r.verdict in (Verdict.PROVEN_SAFE, Verdict.BOUNDED_SAFE):
+                    out.if_precondition[r.obligation_id] = r
         return final, disagree
 
     fns = [f for f in analysis.facts.functions

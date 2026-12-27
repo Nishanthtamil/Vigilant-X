@@ -51,6 +51,9 @@ class VerifyReport:
     escalated: dict[str, Verdict] = field(default_factory=dict)   # made safe by T2 -> before
     contracts: list[str] = field(default_factory=list)      # what became of each contract
     contract_rejected: bool = False
+    # Safe only under an inferred precondition that nobody checked. The verdict
+    # in `results` is still CANDIDATE or UNKNOWN: these are in none of `counts`.
+    if_precondition: dict[str, ObligationResult] = field(default_factory=dict)
 
     def on_declared_contract(self, oid: str) -> bool:
         """Safe only if a callback nobody could check keeps its promise."""
@@ -110,6 +113,13 @@ class VerifyReport:
             "counts": {v.value: n for v, n in self.counts.items()},
             "of_these_on_declared_contracts": {v.value: n for v, n in self.conditional.items()},
             "contracts": self.contracts,
+            "safe_if_inferred_precondition": [{
+                "id": o.id, "kind": o.kind.value, "function": o.function_name,
+                "file": o.location.file, "line": o.location.line, "col": o.location.column,
+                "would_be": r.verdict.value, "bound": r.evidence.bound,
+                "assumptions": [a.model_dump() for a in r.assumptions]}
+                for o in self.obligations if o.id in self.if_precondition
+                for r in [self.if_precondition[o.id]]],
             "candidates_hidden": 0 if show_candidates else self.counts.get(Verdict.CANDIDATE, 0),
             "disagreements": [{"id": i, "detail": d} for i, d in sorted(self.disagreements)],
             "units_not_analysed": self.units_not_analysed,
@@ -126,11 +136,12 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
         only: Callable[[Function], bool] | None = None,
         replay: Callable[[Function, list[Obligation]], SearchResult] | None = None,
         closed: bool = False, levels: int = 3,
-        callbacks: Callbacks | None = None) -> VerifyReport:
+        callbacks: Callbacks | None = None, preconditions: bool = True) -> VerifyReport:
     """`replay` searches for a crash from one program entry; None = stages 1-3."""
     funnel: FunnelResult = verify(analysis, root, t0, t1, store=store, jobs=jobs,
                                   t0_budget_s=t0_budget_s, t1_budget_s=t1_budget_s, only=only,
-                                  closed=closed, levels=levels, callbacks=callbacks)
+                                  closed=closed, levels=levels, callbacks=callbacks,
+                                  preconditions=preconditions)
     by_usr = {f.usr: f for f in analysis.facts.functions}
     scope = [o for o in analysis.obligations
              if only is None or (o.function_usr in by_usr and only(by_usr[o.function_usr]))]
@@ -159,6 +170,9 @@ def run(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Store 
     return VerifyReport(
         soundness_violations=violations, replays=replays, replay_notes=notes,
         obligations=scope, escalated=funnel.escalated,
+        if_precondition={o.id: funnel.if_precondition[o.id] for o in scope
+                         if o.id in funnel.if_precondition
+                         and results[o.id].verdict is not Verdict.VERIFIED_BUG},
         results={o.id: results[o.id] for o in scope},
         disagreements=funnel.disagreements,
         contracts=callbacks.lines() if callbacks else [],
@@ -189,6 +203,11 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
     lines.append(f"coverage: {safe}/{total} obligations safe"
                  f" ({proven} proven, {bounded} bounded),{more}"
                  " single-threaded semantics; per-verdict assumptions in --out")
+    if rep.if_precondition:
+        proven = sum(r.verdict is Verdict.PROVEN_SAFE for r in rep.if_precondition.values())
+        lines.append(f"not counted as safe: {len(rep.if_precondition)} checks in public functions "
+                     f"would be ({proven} proven, {len(rep.if_precondition) - proven} bounded) if "
+                     "every pointer argument is valid (inferred, not checked)")
     lines += rep.contracts
     if rep.escalated:
         lines.append(f"decided from calling contexts: {len(rep.escalated)}")

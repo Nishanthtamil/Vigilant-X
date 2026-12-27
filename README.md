@@ -22,6 +22,8 @@ Other engine traces stay `CANDIDATE` and are hidden by default. Replay needs a
 their calling contexts (`--closed-program` if the sources are the whole program),
 `--contracts FILE` states what callbacks supplied by a library's user promise
 (verdicts that rest on a promise nobody could check are counted apart),
+public functions are also judged on valid pointer arguments, listed apart and
+never counted as safe (`--no-preconditions` turns this off),
 and `--since REV --store DB` limits a run to what a change can affect.
 `vigilant-x review` is not wired to the
 engines yet and still reports 0% coverage. IKOS ships only in the Docker image

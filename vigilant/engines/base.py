@@ -44,6 +44,10 @@ PAST_BOUND = Assumption(kind="trace-past-bound",
                                "be infeasible")
 
 
+# Reason for UNKNOWN: the engine finished, and a violation it found may be this one.
+POSSIBLE_VIOLATION = "ESBMC found a possible violation of this kind in the function"
+
+
 @dataclass(frozen=True)
 class FunctionTask:
     """What an engine gets: one function, its obligations, and the exact
@@ -61,6 +65,8 @@ class FunctionTask:
     # of them has no compile command.
     linked: tuple[CompileUnit, ...] = ()
     callbacks: Callbacks | None = None      # needed if cone.contracts is not empty
+    # Parameters assumed to point to one valid object (contracts/preconditions.py).
+    valid_pointers: tuple[int, ...] = ()
 
     @property
     def harnessed(self) -> Function:

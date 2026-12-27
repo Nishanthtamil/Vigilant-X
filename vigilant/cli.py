@@ -168,6 +168,9 @@ def verify_cmd(
                                         "promise nobody could check are counted apart."),
     caller_levels: int = typer.Option(3, "--caller-levels",
                                       help="Caller levels to climb for undecided checks."),
+    preconditions: bool = typer.Option(
+        True, "--preconditions/--no-preconditions", help="Also judge public functions on valid "
+        "pointer arguments. Reported apart; changes no verdict."),
     replay: bool = typer.Option(True, "--replay/--no-replay",
                                 help="Run the program from main under sanitizers to confirm "
                                      "bugs. Only in a sandbox (the Docker image)."),
@@ -253,7 +256,8 @@ def verify_cmd(
             lambda fn: (not names or fn.name in names) and (scope is None or fn.usr in scope))
         rep = run(analysis, root, t0, t1, store=s, jobs=workers, t0_budget_s=t0_budget,
                   t1_budget_s=t1_budget, only=only, replay=replayer,
-                  closed=closed_program, levels=caller_levels, callbacks=held)
+                  closed=closed_program, levels=caller_levels, callbacks=held,
+                  preconditions=preconditions)
     finally:
         if s is not None:
             s.close()

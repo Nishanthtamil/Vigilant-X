@@ -134,6 +134,10 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    the contract is a promise about the callback, and every implementation in the
    project must be proven to keep it. A verdict that depends on a callback
    nobody could check is counted apart from the others.
+   Inferred so far (`contracts/preconditions.py`): every pointer argument of a
+   public function points to one valid object of its own. The user of a library
+   cannot be checked, so this changes no verdict: the check stays `CANDIDATE` or
+   `UNKNOWN`, and "safe if the precondition holds" is listed and counted apart.
 3. **Loops.** IKOS invariants are injected into ESBMC as `assume`s to
    strengthen k-induction. Loops that still won't close stay `BOUNDED_SAFE`.
 4. **STL, libc, third-party code.** ESBMC's C++ operational models, plus our
