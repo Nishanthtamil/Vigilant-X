@@ -1,7 +1,7 @@
 {
  "date": "2026-12-27",
- "commit": "4195629",
- "seconds": 1812.3,
+ "commit": "f0608d4",
+ "seconds": 1833.4,
  "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
  "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
  "score": {
