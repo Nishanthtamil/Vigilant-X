@@ -23,13 +23,15 @@ from vigilant.engines.libc import (
     MODELLED,
     STUBBED,
     STUBBED_VALUES,
+    STUBS,
+    stub_args,
 )
 
 REPO = Path(__file__).resolve().parent.parent
 CORPUS = REPO / "tests" / "data" / "soundness"
 IMAGE = "vigilant-x:dev"
 SAFE = {"PROVEN_SAFE", "BOUNDED_SAFE"}
-_NOTE = re.compile(r"/\* (BUG|SAFE|DEEP): ([a-z, -]+) \*/")
+_NOTE = re.compile(r"/\* (BUG|SAFE|DEEP|TRACE): ([a-z, -]+) \*/")
 
 
 def annotations(tag: str) -> set[tuple[str, int, str]]:
@@ -96,6 +98,28 @@ def test_safe_lines_are_proven_by_some_engine(rows: list[dict[str, object]]) -> 
     missing = annotations("SAFE") - proven
     detail = [r for r in rows if _key(r) in missing]
     assert not missing, "\n".join(map(str, detail))
+
+
+@pytest.mark.integration
+def test_strings_longer_than_the_bound_do_not_hide_what_follows(
+        rows: list[dict[str, object]]) -> None:
+    """Regression: BOUNDED_SAFE for a definite violation after a 13-character file name."""
+    found = {_key(r) for r in rows if r["engine"] == "esbmc" and r["verdict"] == "CANDIDATE"}
+    assert annotations("TRACE") and not annotations("TRACE") - found
+
+
+def test_every_loop_of_a_string_model_has_its_own_bound() -> None:
+    """ESBMC numbers them from 0; a missing one is cut at the general bound."""
+    text = STUBS.read_text()
+    bounds = stub_args()[-1].split(",")
+    for name, start in (("vx_format", "static size_t vx_format("), ("vx_scan", "#define VX_SCAN("),
+                        ("vx_string", "static void vx_string("),
+                        ("vx_length", "static size_t vx_length(")):
+        body = text[text.index(start):]
+        body = body[:body.index("\n", body.index("}"))] if name == "vx_string" \
+            else re.split(r"\n}|\n  }\n", body)[0]
+        loops = len(re.findall(r"\b(?:for|while) \(", body))
+        assert loops and sum(f"@{name}:" in b for b in bounds) == loops, name
 
 
 PROBES = REPO / "tests" / "data" / "libc" / "probes.c"

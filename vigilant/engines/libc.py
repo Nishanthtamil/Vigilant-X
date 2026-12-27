@@ -86,10 +86,13 @@ def needs_stubs(external: tuple[str, ...]) -> bool:
 
 
 def stub_args() -> list[str]:
-    """ESBMC arguments that go with stubs/libc.c. Its loops over a format
-    string end with the string, so they may run longer than the bound."""
+    """ESBMC arguments that go with stubs/libc.c. Its loops over a string end
+    with the string, so they may run longer than the bound: else a file name of 9
+    characters cuts every path at `fopen`. ESBMC numbers the loops of a function
+    by where they end, so the outer one is last."""
     loops = [f"libc.c@{f}:{i}:80" for f, n in (
-        ("vx_format", 5), ("vx_scan", 4), ("vx_wscan", 4)) for i in range(n)]
+        ("vx_format", 7), ("vx_scan", 4), ("vx_wscan", 4),
+        ("vx_string", 1), ("vx_wstring", 1), ("vx_length", 1)) for i in range(n)]
     return [*(f"-D{a}={b}" for a, b in sorted(RENAMED.items())),
             "--unwindsetname", ",".join(loops)]
 

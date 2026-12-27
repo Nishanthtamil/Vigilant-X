@@ -107,7 +107,8 @@ class Engine(Protocol):
 # 12: calls through const tables; callback contracts.
 # 13: a library model that gives up voids every kind; no proofs from variable
 #     arguments that no analysed call passes.
-ADAPTER_REVISION = 13
+# 14: library models read strings of up to 80 characters.
+ADAPTER_REVISION = 14
 
 
 def config_hash(engine: Engine) -> str:
