@@ -124,7 +124,8 @@ class Engine(Protocol):
 # 16: engines see the macros that -O, -std, -march and other flags define.
 # 17: more library models; constant tables of other units.
 # 18: limits of CPU time.
-ADAPTER_REVISION = 18
+# 19: IKOS does not prove the bounds of arrays inside larger objects.
+ADAPTER_REVISION = 19
 
 
 def config_hash(engine: Engine) -> str:

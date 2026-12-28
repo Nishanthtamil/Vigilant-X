@@ -25,7 +25,7 @@ from typing import Any
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/9"
+FACTS_SCHEMA = "vigilant-facts/10"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -50,6 +50,8 @@ class Site:
     col: int
     # First and last line of the statement it belongs to; (0, 0) = not known.
     statement: tuple[int, int] = (0, 0)
+    # Indexes an array inside a larger object, or selects what such an array is in.
+    inner_array: bool = False
 
 
 @dataclass(frozen=True)
@@ -226,7 +228,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
             calls=tuple(_call(c, root) for c in f["calls"]),
             sites=tuple(Site(kind=s["kind"], detail=s["detail"], file=_rel(s["file"], root),
                              line=s["line"], col=s["col"],
-                             statement=(s["stmt_begin"], s["stmt_end"]))
+                             statement=(s["stmt_begin"], s["stmt_end"]),
+                             inner_array=s["inner_array"])
                         for s in f["sites"]),
             globals=tuple(GlobalVar(usr=g["usr"], name=g["name"], type=g["type"],
                                     is_const=g["is_const"], init_hash=g["init_hash"],

@@ -268,3 +268,31 @@ def test_globals_and_static_locals(tmp_path: Path) -> None:
     reach = a.graph.reachable(fns["next"].usr)
     reached = {g.name for f in a.facts.functions if f.usr in reach for g in f.globals}
     assert reached == {"table", "limit", "counter"}
+
+
+INNER = """
+struct s { char b[4]; char tail[8]; int x; }; struct f { int n; char data[]; };
+int whole(int i) { int a[4] = {0}; return a[i] + "abc"[i]; }
+int pointer(struct s *p, int i) { return p[i].x; }
+int flexible(struct f *p, int i) { return p->data[i]; }
+int fits(struct s *p, int i) { return p[i].b[3]; }
+int member(struct s *p, int i) { return p->b[i]; }
+int too_far(struct s *p) { return p->b[4]; }
+int both(struct s (*p)[3], int i) { return (*p)[i].b[i]; }
+int rows(int i) { int m[4][4] = {{0}}; return m[i][i]; }
+int row_fits(int i) { int m[4][4] = {{0}}; return m[i][0]; }
+int through_pointer(int i) { int *t[4] = {0}; return t[i][i]; }
+"""
+
+
+@needs_helper
+def test_subscripts_of_arrays_inside_larger_objects(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"a.c": INNER}))
+    got: dict[str, list[bool]] = {}
+    for o in a.obligations:
+        if o.kind.value == "out-of-bounds" and o.detail == "subscript":
+            got.setdefault(o.function_name, []).append(o.inner_array)
+    assert got == {
+        "whole": [False, False], "pointer": [False], "flexible": [False], "fits": [False, False],
+        "member": [True], "too_far": [True], "both": [True, True], "rows": [True, True],
+        "row_fits": [False, False], "through_pointer": [False, False]}

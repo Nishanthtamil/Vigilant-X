@@ -53,7 +53,7 @@
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/9";
+static const char *const kSchema = "vigilant-facts/10";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -428,6 +428,7 @@ struct SiteFact {
   Loc At;
   // Lines of the statement it belongs to (see StatementLines); 0 = not known.
   unsigned StmtBegin = 0, StmtEnd = 0;
+  bool InnerArray = false;  // see VisitArraySubscriptExpr
 };
 
 struct GlobalFact {
@@ -781,11 +782,16 @@ public:
   }
 
   bool VisitArraySubscriptExpr(ArraySubscriptExpr *AE) {
+    // The index of an array inside a larger object can leave the array and stay
+    // in the object: p.b[20], or m[0][9]. It can also make up for an outer one:
+    // m[4][-1]. A tool that knows whole objects only sees no violation there.
+    bool Inner = InnerSubscripts.count(AE) || (isInnerArray(AE) && !hasFittingIndex(AE));
+    if (Inner) markOuterSubscripts(AE);
     if (AddressOnly.count(AE)) return true;
     const Expr *BaseE = AE->getBase();
     if (BaseE->getType()->isVectorType()) return true;
     bool IsArray = BaseE->IgnoreParenImpCasts()->getType()->isArrayType();
-    addSite("out-of-bounds", "subscript", AE->getExprLoc());
+    addSite("out-of-bounds", "subscript", AE->getExprLoc(), Inner);
     if (!IsArray) {
       addSite("null-deref", "subscript", AE->getExprLoc());
       addSite("use-after-free", "subscript", AE->getExprLoc());
@@ -893,6 +899,39 @@ private:
   Locator &Locs;
   FunctionFact &Out;
   llvm::SmallPtrSet<const Expr *, 16> AddressOnly;
+  llvm::SmallPtrSet<const Expr *, 16> InnerSubscripts;
+
+  // Whether the subscript is into an array (not through a pointer) that is not
+  // known to be a whole object. A flexible array member ends where its object does.
+  static bool isInnerArray(const ArraySubscriptExpr *AE) {
+    const Expr *B = AE->getBase()->IgnoreParenImpCasts();
+    return B->getType()->isArrayType() && !B->getType()->isIncompleteArrayType() &&
+           !isa<DeclRefExpr, StringLiteral, CompoundLiteralExpr, PredefinedExpr>(B);
+  }
+
+  bool hasFittingIndex(const ArraySubscriptExpr *AE) const {
+    const auto *T = Ctx.getAsConstantArrayType(AE->getBase()->IgnoreParenImpCasts()->getType());
+    Expr::EvalResult R;
+    if (!T || AE->getIdx()->isValueDependent() || !AE->getIdx()->EvaluateAsInt(R, Ctx)) return false;
+    const llvm::APSInt &I = R.Val.getInt();
+    return !I.isNegative() && I.getActiveBits() <= 64 && T->getSize().ugt(I.getZExtValue());
+  }
+
+  // The subscripts that select the object AE's array is in. Visited after AE.
+  void markOuterSubscripts(const ArraySubscriptExpr *AE) {
+    for (const Expr *E = AE->getBase()->IgnoreParenImpCasts();;) {
+      if (const auto *ME = dyn_cast<MemberExpr>(E)) {
+        if (ME->isArrow()) return;
+        E = ME->getBase()->IgnoreParenImpCasts();
+      } else if (const auto *Outer = dyn_cast<ArraySubscriptExpr>(E)) {
+        InnerSubscripts.insert(Outer);
+        E = Outer->getBase()->IgnoreParenImpCasts();
+        if (!E->getType()->isArrayType()) return;
+      } else {
+        return;
+      }
+    }
+  }
   llvm::StringSet<> SeenGlobals;
   StatementLines Statements;
   StatementLines::Range Current;
@@ -1009,8 +1048,9 @@ private:
     addSite("use-after-free", Detail, L);
   }
 
-  void addSite(StringRef Kind, StringRef Detail, SourceLocation L) {
+  void addSite(StringRef Kind, StringRef Detail, SourceLocation L, bool InnerArray = false) {
     SiteFact S;
+    S.InnerArray = InnerArray;
     S.Kind = Kind.str();
     S.Detail = Detail.str();
     S.At = Locs.at(L);
@@ -1349,6 +1389,7 @@ int main(int argc, const char **argv) {
                 writeLoc(J, S.At);
                 J.attribute("stmt_begin", S.StmtBegin);
                 J.attribute("stmt_end", S.StmtEnd);
+                J.attribute("inner_array", S.InnerArray);
               });
             }
           });

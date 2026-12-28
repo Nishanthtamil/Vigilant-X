@@ -107,6 +107,8 @@ _SIDE_EFFECT = {"ignored-call-side-effect-pointer-param", "ignored-call-side-eff
 
 def no_proof(o: Obligation) -> bool:
     """Obligations a passing IKOS check does not establish."""
+    if o.inner_array:       # IKOS compares with the end of the whole object
+        return True
     if o.kind is K.OUT_OF_BOUNDS and o.detail.startswith("call:"):
         return o.detail not in _SIZED_CALLS
     if o.kind is K.SIGNED_OVERFLOW and o.detail.startswith("call:"):
