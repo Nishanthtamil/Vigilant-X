@@ -142,8 +142,15 @@ evidence, tool versions), persisted between CI runs as a cache entry.
    `(buf, len)`. The user of a library
    cannot be checked, so this changes no verdict: the check stays `CANDIDATE` or
    `UNKNOWN`, and "safe if the precondition holds" is listed and counted apart.
-3. **Loops.** IKOS invariants are injected into ESBMC as `assume`s to
-   strengthen k-induction. Loops that still won't close stay `BOUNDED_SAFE`.
+3. **Loops.** IKOS runs with a domain that relates variables (`i <= n - 1`),
+   which proves walks over arrays of unknown length by itself. Loops that no
+   engine closes stay `BOUNDED_SAFE`. The plan was to inject IKOS invariants into
+   ESBMC as `assume`s for k-induction. Not built, for want of a gain (measured
+   2026-12-28): ESBMC's own intervals as assumes proved nothing more on 14
+   SV-COMP programs and 8 functions of zlib, and k-induction judges a function
+   as a whole, so one open check blocks it. Relational facts as assumes are
+   untested. Where the bound times out, a run at a small one still looks for
+   violations; what it does not find is not called safe.
 4. **STL, libc, third-party code.** ESBMC's C++ operational models, plus our
    stub library for libc/POSIX where each stub carries a memory-safety contract
    (e.g. `memcpy` requires both ranges valid for `n` bytes). Unmodelled calls are

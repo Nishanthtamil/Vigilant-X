@@ -17,6 +17,9 @@ How a function is analysed:
   ignored side effect of a call to a function that writes no memory
   (libc.NO_WRITE), which is recorded as an assumption instead.
 
+The domain relates variables (`i <= n - 1`), which walking an array of unknown
+length needs. If that takes too long, the interval domain gets the same time.
+
 IKOS is sound and unbounded, so a discharged obligation is PROVEN_SAFE. It
 only reports possible errors as warnings; a definite error ("error" status)
 becomes a CANDIDATE.
@@ -31,13 +34,13 @@ from pathlib import Path
 from typing import Any
 
 from vigilant.engines.base import (
+    LOAD,
     NO_EARLIER_UB,
     SINGLE_THREADED,
     FunctionTask,
     ObligationResult,
     run_limited,
     run_tool,
-    timeout_reason,
     unknown_for,
 )
 from vigilant.engines.claims import Claim, Status, decide
@@ -97,6 +100,9 @@ _SIZED_CALLS = frozenset({"call:memcpy", "call:memmove", "call:memset"})
 # it to non-null. Everything after that call would rest on an allocation that
 # cannot fail. calloc and alloca are not affected.
 _NEVER_NULL = frozenset({"malloc", "realloc"})
+# Best first. On 8 SV-COMP programs with string loops the first leaves 33 to 55 %
+# fewer checks open than the second (measured 2026-12-28).
+DOMAINS = ("var-pack-dbm", "interval")
 _SOUNDNESS = {"unexpected-operand", "ignored-store", "ignored-memory-copy",
               "ignored-memory-move", "ignored-memory-set", "ignored-free",
               "ignored-call-side-effect-pointer-param", "ignored-call-side-effect",
@@ -133,7 +139,7 @@ class IkosEngine:
         return self._version
 
     def config(self) -> dict[str, object]:
-        return {"domain": "interval", "opt": "none", "analyses": "default",
+        return {"domains": list(DOMAINS), "opt": "none", "analyses": "default",
                 "globals": "arbitrary unless program entry", "proc": "inter",
                 "clang": self.clang, "checked": sorted(CHECKED)}
 
@@ -184,9 +190,14 @@ class IkosEngine:
                    "-o", str(Path(tmp, "output.db"))]
             if not task.cone.program_entry:
                 cmd += ["--no-init-globals", fn]
-            r = run_limited(cmd, budget_s, cwd=Path(tmp))
+            disturbed = False
+            for domain in DOMAINS:
+                r = run_limited([*cmd, "-d", domain], budget_s / len(DOMAINS), cwd=Path(tmp))
+                disturbed |= r.disturbed
+                if not r.timed_out:
+                    break
             if r.timed_out:
-                return unknown_for(task, self.name, version, timeout_reason(r))
+                return unknown_for(task, self.name, version, LOAD if disturbed else "timeout")
             if r.returncode != 0 or not report.is_file():
                 err = (r.stderr.strip().splitlines() or [f"exit {r.returncode}"])[-1]
                 return unknown_for(task, self.name, version, f"ikos failed: {err[:200]}")
@@ -198,8 +209,10 @@ class IkosEngine:
                            per_line=True, complete=True, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
         assumptions = [SINGLE_THREADED, NO_EARLIER_UB,
-                       Assumption(kind="ikos-domain", detail="interval domain, --opt=none"),
+                       Assumption(kind="ikos-domain", detail=f"{domain} domain, --opt=none"),
                        *build_variant(args)]
+        if disturbed:
+            assumptions.append(Assumption(kind="further-run", detail=LOAD))
         for name in sorted(no_write):
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))
