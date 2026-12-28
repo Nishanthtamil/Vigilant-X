@@ -40,7 +40,7 @@ from vigilant.engines.base import (
     unknown_for,
 )
 from vigilant.engines.claims import Claim, Status, decide
-from vigilant.engines.flags import has_line_directives, tool_args
+from vigilant.engines.flags import build_variant, compiled_args, has_line_directives
 from vigilant.engines.libc import writes_nothing
 from vigilant.models import Assumption, Evidence, Verdict
 from vigilant.models import ObligationKind as K
@@ -147,7 +147,7 @@ class IkosEngine:
         if never_null:
             return unknown_for(task, self.name, version, "IKOS 3.5 assumes "
                                + "/".join(never_null) + " never fails")
-        args = tool_args(task.unit)
+        args = compiled_args(task.unit)
         if not args.ok:
             return unknown_for(task, self.name, version,
                                "unsupported compile flags: " + " ".join(args.rejected))
@@ -168,7 +168,7 @@ class IkosEngine:
             cmd = [self.clang, f"-m{args.word_size}", *([f"-std={args.std}"] if args.std else []),
                    *args.preprocessor, "-c", "-emit-llvm", "-g", "-O0",
                    "-Xclang", "-disable-O0-optnone", "-Xclang", "-femit-all-decls",
-                   "-D_FORTIFY_SOURCE=0", "-o", str(bc), str(task.unit.file)]
+                   "-o", str(bc), str(task.unit.file)]
             cc = run_tool(cmd, 60, cwd=task.unit.directory)
             if cc.timed_out or cc.returncode != 0:
                 return unknown_for(task, self.name, version,
@@ -195,7 +195,8 @@ class IkosEngine:
                            per_line=True, complete=True, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
         assumptions = [SINGLE_THREADED, NO_EARLIER_UB,
-                       Assumption(kind="ikos-domain", detail="interval domain, --opt=none")]
+                       Assumption(kind="ikos-domain", detail="interval domain, --opt=none"),
+                       *build_variant(args)]
         for name in sorted(no_write):
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))

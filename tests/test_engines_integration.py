@@ -34,9 +34,9 @@ SAFE = {"PROVEN_SAFE", "BOUNDED_SAFE"}
 _NOTE = re.compile(r"/\* (BUG|SAFE|DEEP|TRACE): ([a-z, -]+) \*/")
 
 
-def annotations(tag: str) -> set[tuple[str, int, str]]:
+def annotations(tag: str, corpus: Path = CORPUS) -> set[tuple[str, int, str]]:
     out = set()
-    for f in sorted(CORPUS.glob("*.c")):
+    for f in sorted(corpus.glob("*.c")):
         for n, line in enumerate(f.read_text().splitlines(), 1):
             for m in _NOTE.finditer(line):
                 if m[1] == tag:
@@ -50,8 +50,7 @@ def test_every_modelled_function_has_a_violation_in_the_corpus() -> None:
         assert re.search(rf"\b{name}\s*\(", text), name
 
 
-@pytest.fixture(scope="module")
-def rows() -> list[dict[str, object]]:
+def probe(corpus: Path, *flags: str) -> list[dict[str, object]]:
     if not shutil.which("docker") or subprocess.run(
             ["docker", "image", "inspect", IMAGE], capture_output=True).returncode:
         pytest.skip(f"needs the {IMAGE} Docker image")
@@ -59,11 +58,16 @@ def rows() -> list[dict[str, object]]:
         ["docker", "run", "--rm", "--network", "none", "--entrypoint",
          "/opt/vigilant/venv/bin/python", "-e", "PYTHONPATH=/src",
          "-e", "PYTHONDONTWRITEBYTECODE=1", "-v", f"{REPO}:/src:ro", IMAGE,
-         "/src/tests/engine_probe.py", "/src/tests/data/soundness"],
+         "/src/tests/engine_probe.py", f"/src/{corpus.relative_to(REPO)}", *flags],
         capture_output=True, text=True, timeout=1200)
     assert p.returncode == 0, p.stderr[-2000:]
     result: list[dict[str, object]] = json.loads(p.stdout)
     return result
+
+
+@pytest.fixture(scope="module")
+def rows() -> list[dict[str, object]]:
+    return probe(CORPUS)
 
 
 def _key(r: dict[str, object]) -> tuple[object, object, object]:
@@ -122,6 +126,25 @@ def test_every_loop_of_a_string_model_has_its_own_bound() -> None:
         assert loops and sum(f"@{name}:" in b for b in bounds) == loops, name
 
 
+FLAGS = ("-O3", "-std=c99", "-march=haswell", "-pthread", "-Wp,-DFROM_WP=1", "-DGIVEN_THEN_TAKEN",
+         "-UGIVEN_THEN_TAKEN", "-Wp,-D_FORTIFY_SOURCE=2", "-fsanitize=address")
+
+
+@pytest.mark.integration
+def test_engines_see_the_macros_that_flags_define() -> None:
+    """Regression: -O3 was dropped, and with it __OPTIMIZE__. What ESBMC then
+    called safe was the branch that is not compiled."""
+    corpus = REPO / "tests" / "data" / "flags"
+    rows = probe(corpus, *FLAGS)
+    assert not {r["function"] for r in rows} & {"fortify_is_seen", "sanitizer_is_seen"}
+    bugs, safe = annotations("BUG", corpus), annotations("SAFE", corpus)
+    assert bugs | safe <= {_key(r) for r in rows}
+    for engine in ("ikos", "esbmc"):
+        got = {_key(r): r["verdict"] for r in rows if r["engine"] == engine}
+        assert {k for k in bugs if got[k] in SAFE} == set(), engine
+        assert {k for k in safe if got[k] != "PROVEN_SAFE"} == set(), engine
+
+
 PROBES = REPO / "tests" / "data" / "libc" / "probes.c"
 PROBES32 = PROBES.with_name("probes32.c")
 _PROBE = re.compile(r"/\* (BUG|SAFE|OOB|UAF) \*/$")
@@ -138,8 +161,11 @@ def test_every_library_model_has_a_probe() -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("probes, width", [(PROBES, "-m64"), (PROBES32, "-m32")])
-def test_library_probes(tmp_path: Path, probes: Path, width: str) -> None:
+@pytest.mark.parametrize("probes, flags", [
+    (PROBES, ("-m64",)), (PROBES32, ("-m32",)),
+    # glibc then defines some functions in its headers.
+    (PROBES, ("-O2",)), (PROBES, ("-O2", "-D_FORTIFY_SOURCE=2"))])
+def test_library_probes(tmp_path: Path, probes: Path, flags: tuple[str, ...]) -> None:
     """The whole funnel on ~190 library calls, with good and bad arguments.
     Regression for -m32: the models did not parse there, so nothing was decided."""
     if not shutil.which("docker") or subprocess.run(
@@ -148,13 +174,13 @@ def test_library_probes(tmp_path: Path, probes: Path, width: str) -> None:
     shutil.copy(probes, tmp_path)
     (tmp_path / "compile_commands.json").write_text(json.dumps([
         {"directory": "/w", "file": probes.name,
-         "arguments": ["cc", "-std=gnu11", width, "-w", "-c", probes.name]}]))
+         "arguments": ["cc", "-std=gnu11", *flags, "-w", "-c", probes.name]}]))
     p = subprocess.run(
         ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
          "-e", "HOME=/tmp", "-e", "PYTHONPATH=/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
          "-v", f"{REPO}:/src:ro", "-v", f"{tmp_path}:/w", "-w", "/src", "--entrypoint",
          "/opt/vigilant/venv/bin/python", IMAGE, "-m", "vigilant.cli", "verify", "-p", "/w",
-         "-r", "/w", "-j", "8", "--no-replay", "--show-candidates", "--out", "/w/o.json"],
+         "-r", "/w", "-j", "4", "--no-replay", "--show-candidates", "--out", "/w/o.json"],
         capture_output=True, text=True, timeout=600)
     assert p.returncode == 3, p.stderr[-2000:]
     verdicts: dict[tuple[int, str], set[str]] = {}

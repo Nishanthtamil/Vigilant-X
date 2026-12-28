@@ -67,8 +67,10 @@ from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
 from vigilant.engines.flags import (
     ToolArgs,
     absolute_preprocessor,
+    build_variant,
+    compiled_args,
     has_line_directives,
-    tool_args,
+    macro_header,
 )
 from vigilant.engines.libc import (
     ESBMC_CHECKED_CALLS,
@@ -199,7 +201,7 @@ def mark_foreign(claims: list[Claim], task: FunctionTask) -> list[Claim]:
 
 def linked_args(units: tuple[CompileUnit, ...]) -> ToolArgs | None:
     """The arguments all units share, with absolute paths, or None if they differ."""
-    parsed = [tool_args(u) for u in units]
+    parsed = [compiled_args(u) for u in units]
     flags = {(tuple(absolute_preprocessor(u, a.preprocessor)), a.word_size, a.language, a.std)
              for u, a in zip(units, parsed, strict=True)}
     if len(flags) != 1 or not all(a.ok for a in parsed):
@@ -267,16 +269,19 @@ class EsbmcEngine:
                            "--no-assertions"], "malloc": "may fail",
                 "checked": sorted(CHECKED), "stubs": stubs_hash()}
 
-    def common_args(self, args: ToolArgs) -> list[str]:
+    def common_args(self, args: ToolArgs, work: Path) -> list[str]:
+        """`work`: a directory for the macros. ESBMC 8.8.0 has no -U."""
         out = [f"--{self.solver}", f"--{args.word_size}", "--no-assertions",
                "--overflow-check", "--ub-shift-check", "--memlimit", self.memlimit]
         i = 0
-        pre = args.preprocessor
+        macros, pre = macro_header(args.preprocessor)
+        header = work / "__vx_macros.h"
+        header.write_text(macros)
+        out += ["--include-file", str(header)]
         while i < len(pre):
             a = pre[i]
-            if a in ("-D", "-U", "-I", "-isystem", "-iquote", "-idirafter"):
-                flag = {"-D": "-D", "-U": "-U"}.get(a, "-I")
-                out += [flag, pre[i + 1]]
+            if a in ("-I", "-isystem", "-iquote", "-idirafter"):
+                out += ["-I", pre[i + 1]]
                 i += 2
             elif a == "-include":
                 out += ["--include-file", pre[i + 1]]
@@ -306,7 +311,7 @@ class EsbmcEngine:
         blockers = task.cone.esbmc_blockers(linked=bool(task.linked))
         if blockers:
             return "; ".join(blockers)
-        args = tool_args(task.unit)
+        args = compiled_args(task.unit)
         if not args.ok:
             return "unsupported compile flags: " + " ".join(args.rejected)
         if task.linked:   # one ESBMC run has one set of flags
@@ -347,7 +352,7 @@ class EsbmcEngine:
                     return f"library models not found at {STUBS}"
                 others.append(str(STUBS))
                 stubs = stub_args()
-            base = [self.esbmc, source, *others, *entry, *self.common_args(args), *stubs]
+            base = [self.esbmc, source, *others, *entry, *self.common_args(args, Path(tmp)), *stubs]
             half = budget_s / 2      # at most two runs, each with a limit of its own
             r = run_limited([*base, "--multi-property", "--unwind", str(self.unwind)], half,
                             cwd=task.unit.directory)
@@ -373,7 +378,7 @@ class EsbmcEngine:
         """"" if the harness has no violation at all, or why that is not proven."""
         if not supported(self.version()):
             return f"unsupported ESBMC version {self.version()!r}"
-        args = tool_args(unit)
+        args = compiled_args(unit)
         if not args.ok or args.language != "c":
             return "its unit is not C with plain compile flags"
         args = replace(args, preprocessor=absolute_preprocessor(unit, args.preprocessor))
@@ -381,7 +386,7 @@ class EsbmcEngine:
             h = Path(tmp, "harness.c")
             h.write_text(source)
             r = run_limited([self.esbmc, str(h), str(STUBS), "--function", HARNESS,
-                             *self.common_args(args), *stub_args(), "--multi-property",
+                             *self.common_args(args, Path(tmp)), *stub_args(), "--multi-property",
                              "--unwind", str(self.unwind)], budget_s, cwd=unit.directory)
         result, claims, unwinding = parse_output(r.stdout + r.stderr)
         if r.timed_out or not result:
@@ -409,7 +414,7 @@ class EsbmcEngine:
         decisions = decide(task.function, fn_file, obligations, run.claims,
                            CHECKED, per_line=False, complete=run.complete, obligation_file=files,
                            no_proof=frozenset(o.id for o in task.obligations if no_proof(o)))
-        assumptions = [SINGLE_THREADED, NO_EARLIER_UB]
+        assumptions = [SINGLE_THREADED, NO_EARLIER_UB, *build_variant(compiled_args(task.unit))]
         for name in task.cone.no_write_calls():
             assumptions.append(Assumption(kind="havoc-call",
                                           detail=f"{name}: assumed to write no program memory"))

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from vigilant.engines.base import ToolRun, run_tool
-from vigilant.engines.flags import absolute_preprocessor, tool_args
+from vigilant.engines.flags import absolute_preprocessor, compiled_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.replay.crash import Crash, parse_crash
 
@@ -167,7 +167,7 @@ class Program:
         error = ""
         self.commands[cc] = []
         for i, u in enumerate(self.units):
-            args = tool_args(u)
+            args = compiled_args(u)
             if not args.ok or args.language != "c" or args.word_size != 64:
                 error = f"cannot replay {u.file.name}: only 64-bit C with plain flags"
                 break

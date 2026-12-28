@@ -26,7 +26,7 @@ from pathlib import Path
 
 from vigilant.engines.base import SINGLE_THREADED, ObligationResult, run_tool
 from vigilant.engines.esbmc import EsbmcEngine, supported
-from vigilant.engines.flags import absolute_preprocessor, tool_args
+from vigilant.engines.flags import absolute_preprocessor, compiled_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.models import Evidence, TraceStep, Verdict
@@ -101,7 +101,7 @@ def read_testcases(directory: Path) -> list[tuple[str, ...]]:
 def propose_inputs(units: list[CompileUnit], esbmc: EsbmcEngine, unwind: int,
                    budget_s: float) -> tuple[list[tuple[str, ...]], str]:
     """Inputs of the counterexamples ESBMC finds from `main`, or a reason."""
-    parsed = [tool_args(u) for u in units]
+    parsed = [compiled_args(u) for u in units]
     if not all(a.ok and a.language == "c" for a in parsed):
         return [], "only C with plain compile flags is searched"
     flags = {tuple(absolute_preprocessor(u, a.preprocessor)) for u, a in
@@ -111,7 +111,7 @@ def propose_inputs(units: list[CompileUnit], esbmc: EsbmcEngine, unwind: int,
     common = parsed[0]
     common.preprocessor = list(next(iter(flags)))
     with tempfile.TemporaryDirectory(prefix="vx_search_") as tmp:
-        cmd = [esbmc.esbmc, *(str(u.file) for u in units), *esbmc.common_args(common),
+        cmd = [esbmc.esbmc, *(str(u.file) for u in units), *esbmc.common_args(common, Path(tmp)),
                "--multi-property", "--unwind", str(unwind), "--no-unwinding-assertions",
                "--force-malloc-success", "--generate-testcase", "--timeout", f"{int(budget_s)}s"]
         r = run_tool(cmd, budget_s + 15, cwd=Path(tmp))

@@ -66,7 +66,10 @@ call sites (class-hierarchy analysis for virtual calls), memory operations,
 arithmetic, locals. Hash each function's normalised AST + compile flags. Each
 engine receives the source plus that translation unit's compile command (not
 shared bitcode), so each tool's pinned LLVM version doesn't constrain the
-others.
+others. Flags an engine does not take, such as `-O2`, still define macros:
+these are read from Clang and passed on, so that every stage sees the same
+`#if` branches. `_FORTIFY_SOURCE` and sanitizers are left out for all of them,
+and the verdict says so.
 
 **2. Obligations.** One obligation per check site: in-bounds access, null
 dereference, use-after-free, double-free, mismatched `new[]`/`delete`, signed

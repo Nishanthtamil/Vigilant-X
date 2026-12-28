@@ -35,7 +35,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from vigilant.engines.base import run_tool
-from vigilant.engines.flags import absolute_preprocessor, tool_args
+from vigilant.engines.flags import absolute_preprocessor, compiled_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
 from vigilant.obligations.model import Obligation
@@ -71,7 +71,7 @@ def build(units: list[CompileUnit], work: Path,
     ignore.write_text("".join(f"fun:{name}\n" for name in sorted(skip)))
     objects = []
     for i, u in enumerate(units):
-        args = tool_args(u)
+        args = compiled_args(u)
         if not args.ok or args.language != "c" or args.word_size != 64:
             return None, f"cannot fuzz {u.file.name}: only 64-bit C with plain flags", []
         obj = str(work / f"fuzz-{i}.o")

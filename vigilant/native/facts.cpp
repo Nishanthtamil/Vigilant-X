@@ -1227,6 +1227,9 @@ int main(int argc, const char **argv) {
   tooling::ClangTool Tool(*DB, {SourceFile.getValue()});
   Tool.appendArgumentsAdjuster(tooling::getInsertArgumentAdjuster(
       "-resource-dir=" VIGILANT_CLANG_RESOURCE_DIR, tooling::ArgumentInsertPosition::END));
+  // Engines do not see these either (engines/flags.py). -Wp comes after every -D.
+  Tool.appendArgumentsAdjuster(tooling::getInsertArgumentAdjuster(
+      {"-fno-sanitize=all", "-Wp,-U_FORTIFY_SOURCE"}, tooling::ArgumentInsertPosition::END));
   CountingDiagnostics Diags;
   Tool.setDiagnosticConsumer(&Diags);
 

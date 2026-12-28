@@ -1,4 +1,4 @@
-"""Run every engine on its own over the soundness corpus. Runs inside the
+"""Run every engine on its own over a corpus, built with the given flags. Runs inside the
 vigilant-x Docker image (see test_engines_integration.py), prints JSON:
 [{engine, file, line, function, kind, verdict, reason}]."""
 
@@ -18,13 +18,13 @@ from vigilant.frontend.facts import Function
 from vigilant.pipeline import analyze
 
 
-def main(corpus: Path) -> None:
+def main(corpus: Path, flags: list[str]) -> None:
     files = sorted(corpus.glob("*.c"))
     with tempfile.TemporaryDirectory() as tmp:
         db = Path(tmp, "compile_commands.json")
         db.write_text(json.dumps([
             {"directory": str(corpus), "file": f.name,
-             "arguments": ["cc", "-std=gnu11", "-c", f.name]} for f in files]))
+             "arguments": ["cc", *flags, "-c", f.name]} for f in files]))
         analysis = analyze(db, corpus)
     if not analysis.summary()["coverage_complete"]:
         sys.exit("corpus does not compile")
@@ -49,4 +49,4 @@ def main(corpus: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve())
+    main(Path(sys.argv[1]).resolve(), sys.argv[2:] or ["-std=gnu11"])
