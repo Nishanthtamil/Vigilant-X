@@ -125,7 +125,8 @@ class Engine(Protocol):
 # 17: more library models; constant tables of other units.
 # 18: limits of CPU time.
 # 19: IKOS does not prove the bounds of arrays inside larger objects.
-ADAPTER_REVISION = 19
+# 20: violations at a small bound where the bound proper times out.
+ADAPTER_REVISION = 20
 
 
 def config_hash(engine: Engine) -> str:

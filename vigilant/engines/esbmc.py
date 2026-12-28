@@ -33,6 +33,8 @@ Runs.
    are marked `past_bound`.
 2. If 1 was bounded, `--k-induction` on the same harness; VERIFICATION
    SUCCESSFUL upgrades to PROVEN_SAFE.
+3. If 1 timed out, once more at a small bound (SHALLOW), paths cut there. Its
+   failures are traces like any other; what does not fail stays UNKNOWN.
 
 Mapping is per statement and kind (claims.py): ESBMC reports a check on one of
 its statement's lines, not on its own. With `#line` directives it is per
@@ -234,12 +236,20 @@ def harness_source(task: FunctionTask) -> str | None:
     return "\n".join(lines)
 
 
+# Where the bound proper times out, violations are still looked for at this one.
+# Of 12 programs that time out at 8, 10 are done at 2 within the same limit
+# (measured 2026-12-28); most of their time goes into a trace per violation.
+SHALLOW = 2
+NOT_DEEP = f"timeout; no violation found with loops cut after {SHALLOW} iterations"
+
+
 @dataclass(frozen=True)
 class _Run:
     claims: list[Claim]
     complete: bool          # no loop was cut, or k-induction closed them
     upgraded: bool          # by k-induction
     disturbed: bool = False # a further run timed out because of other programs
+    shallow: bool = False   # timed out; these claims are of a run at SHALLOW
 
 
 @dataclass
@@ -269,8 +279,8 @@ class EsbmcEngine:
         return self._version
 
     def config(self) -> dict[str, object]:
-        return {"unwind": self.unwind, "max_k": self.max_k, "solver": self.solver,
-                "memlimit": self.memlimit,
+        return {"unwind": self.unwind, "max_k": self.max_k, "shallow": SHALLOW,
+                "solver": self.solver, "memlimit": self.memlimit,
                 "checks": ["default", "--overflow-check", "--ub-shift-check",
                            "--no-assertions"], "malloc": "may fail",
                 "checked": sorted(CHECKED), "stubs": stubs_hash()}
@@ -365,6 +375,13 @@ class EsbmcEngine:
             r = run_limited([*base, "--multi-property", "--unwind", str(self.unwind)], half,
                             cwd=task.unit.directory)
             result, claims, unwinding = parse_output(r.stdout + r.stderr)
+            if r.timed_out and self.unwind > SHALLOW:
+                s = run_limited([*base, "--multi-property", "--unwind", str(SHALLOW),
+                                 "--no-unwinding-assertions"], half, cwd=task.unit.directory)
+                result, claims, _ = parse_output(s.stdout + s.stderr)
+                if s.timed_out or not result:
+                    return LOAD if r.disturbed or s.disturbed else "timeout"
+                return _Run(mark_foreign(claims, task), False, False, r.disturbed, shallow=True)
             if r.timed_out or not result:
                 return timeout_reason(r) if r.timed_out else "ESBMC gave no verdict"
             disturbed = False
@@ -412,7 +429,7 @@ class EsbmcEngine:
         run = self._analyse(task, budget_s)
         if isinstance(run, str):
             return unknown_for(task, self.name, version, run)
-        bound = None if run.complete else self.unwind
+        bound = None if run.complete else SHALLOW if run.shallow else self.unwind
         files = {o.id: str((task.root / o.location.file).resolve()) for o in task.obligations}
         fn_file = str((task.root / task.function.file).resolve())
         obligations = task.obligations
@@ -458,11 +475,16 @@ class EsbmcEngine:
         out = []
         for o, d in zip(task.obligations, decisions, strict=True):
             ev = Evidence(engine=self.name, engine_version=version,
-                          bound=bound if d.verdict is Verdict.BOUNDED_SAFE else None)
-            if d.verdict is None:
-                out.append(ObligationResult(o.id, Verdict.UNKNOWN, ev, [
-                    *assumptions, Assumption(kind="unknown-reason",
-                                             detail=POSSIBLE_VIOLATION)]))
+                          bound=bound if d.verdict is Verdict.BOUNDED_SAFE
+                          and not run.shallow else None)
+            # So few iterations may not even reach the check: that is no "safe".
+            shallow = run.shallow and d.verdict is not None and d.verdict is not Verdict.CANDIDATE
+            if d.verdict is None or shallow:
+                out.append(ObligationResult(
+                    o.id, Verdict.UNKNOWN, ev, [
+                        *assumptions, Assumption(
+                            kind="unknown-reason",
+                            detail=NOT_DEEP if shallow else POSSIBLE_VIOLATION)]))
             else:
                 if d.message:
                     ev.trace.append(TraceStep(location=o.location, message=d.message))
