@@ -53,6 +53,7 @@ from pathlib import Path
 
 from vigilant.contracts.preconditions import describe, harness_lines
 from vigilant.engines.base import (
+    LOAD,
     NO_EARLIER_UB,
     PAST_BOUND,
     POSSIBLE_VIOLATION,
@@ -61,6 +62,7 @@ from vigilant.engines.base import (
     ObligationResult,
     run_limited,
     run_tool,
+    timeout_reason,
     unknown_for,
 )
 from vigilant.engines.claims import ALL_KINDS, Claim, Status, decide
@@ -237,6 +239,7 @@ class _Run:
     claims: list[Claim]
     complete: bool          # no loop was cut, or k-induction closed them
     upgraded: bool          # by k-induction
+    disturbed: bool = False # a further run timed out because of other programs
 
 
 @dataclass
@@ -363,10 +366,12 @@ class EsbmcEngine:
                             cwd=task.unit.directory)
             result, claims, unwinding = parse_output(r.stdout + r.stderr)
             if r.timed_out or not result:
-                return "timeout" if r.timed_out else "ESBMC gave no verdict"
+                return timeout_reason(r) if r.timed_out else "ESBMC gave no verdict"
+            disturbed = False
             if unwinding and any(c.status is Status.FAIL for c in claims):
                 c = run_limited([*base, "--multi-property", "--unwind", str(self.unwind),
                                  "--no-unwinding-assertions"], half, cwd=task.unit.directory)
+                disturbed = c.disturbed
                 cut_result, cut, _ = parse_output(c.stdout + c.stderr)
                 if cut_result and not c.timed_out:   # else keep every failure as it is
                     claims = mark_past_bound(claims, cut)
@@ -375,9 +380,10 @@ class EsbmcEngine:
             if unwinding and all(c.status is Status.PASS for c in claims):
                 k = run_limited([*base, "--k-induction", "--max-k-step", str(self.max_k)], half,
                                 cwd=task.unit.directory)
+                disturbed = k.disturbed
                 if not k.timed_out and "VERIFICATION SUCCESSFUL" in k.stdout + k.stderr:
                     complete = upgraded = True
-        return _Run(claims, complete, upgraded)
+        return _Run(claims, complete, upgraded, disturbed)
 
     def prove_harness(self, source: str, unit: CompileUnit, budget_s: float) -> str:
         """"" if the harness has no violation at all, or why that is not proven."""
@@ -395,7 +401,7 @@ class EsbmcEngine:
                              "--unwind", str(self.unwind)], budget_s, cwd=unit.directory)
         result, claims, unwinding = parse_output(r.stdout + r.stderr)
         if r.timed_out or not result:
-            return "ESBMC gave no verdict"
+            return timeout_reason(r) if r.timed_out else "ESBMC gave no verdict"
         bad = sorted({c.message for c in claims if c.status is not Status.PASS})
         if bad or unwinding or result != "successful":
             return bad[0] if bad else "a loop was cut"
@@ -444,6 +450,8 @@ class EsbmcEngine:
         if bound is not None:
             assumptions.append(Assumption(kind="loop-bound",
                                           detail=f"loops and recursion unwound {bound} times"))
+        if run.disturbed:
+            assumptions.append(Assumption(kind="further-run", detail=LOAD))
         if run.upgraded:
             assumptions.append(Assumption(kind="k-induction",
                                           detail=f"proved by k-induction, k <= {self.max_k}"))

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from vigilant.contracts.callbacks import Callbacks
-from vigilant.engines.base import Engine, ObligationResult
+from vigilant.engines.base import Engine, ObligationResult, hit_by_load
 from vigilant.engines.esbmc import DECLARED
 from vigilant.engines.funnel import FunnelResult, verify
 from vigilant.frontend.facts import Function, UnitStatus
@@ -226,6 +226,9 @@ def render_summary(rep: VerifyReport, *, show_candidates: bool = False) -> str:
     if rep.disagreements:
         lines.append(f"ENGINE DISAGREEMENTS: {len(rep.disagreements)} (marked UNKNOWN)")
         lines += [f"  {i}: {d}" for i, d in sorted(rep.disagreements)[:10]]
+    if n := sum(hit_by_load([r]) for r in rep.results.values()):
+        lines.append(f"DISTURBED BY OTHER PROGRAMS: {n} checks may be decided on a quiet machine "
+                     "(not cached, tried again next time)")
     reasons = rep.unknown_reasons()
     if reasons:
         lines.append("top reasons for UNKNOWN:")

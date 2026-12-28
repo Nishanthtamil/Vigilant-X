@@ -37,6 +37,7 @@ from vigilant.engines.base import (
     ObligationResult,
     run_limited,
     run_tool,
+    timeout_reason,
     unknown_for,
 )
 from vigilant.engines.claims import Claim, Status, decide
@@ -183,7 +184,7 @@ class IkosEngine:
                 cmd += ["--no-init-globals", fn]
             r = run_limited(cmd, budget_s, cwd=Path(tmp))
             if r.timed_out:
-                return unknown_for(task, self.name, version, "timeout")
+                return unknown_for(task, self.name, version, timeout_reason(r))
             if r.returncode != 0 or not report.is_file():
                 err = (r.stderr.strip().splitlines() or [f"exit {r.returncode}"])[-1]
                 return unknown_for(task, self.name, version, f"ikos failed: {err[:200]}")

@@ -12,15 +12,17 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import select
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol
+from typing import IO, TYPE_CHECKING, Protocol
 
 from vigilant.engines.cone import Cone
 from vigilant.frontend.compile_db import CompileUnit
@@ -121,7 +123,8 @@ class Engine(Protocol):
 # 15: time limits that do not depend on what else is running.
 # 16: engines see the macros that -O, -std, -march and other flags define.
 # 17: more library models; constant tables of other units.
-ADAPTER_REVISION = 17
+# 18: limits of CPU time.
+ADAPTER_REVISION = 18
 
 
 def config_hash(engine: Engine) -> str:
@@ -147,6 +150,8 @@ class ToolRun:
     stderr: str
     seconds: float
     timed_out: bool
+    cpu_seconds: float = 0.0    # of the tool and the children it waited for
+    disturbed: bool = False     # timed out while programs of others kept the machine busy
 
 
 class _Machine:
@@ -177,10 +182,28 @@ class _Machine:
 
 _MACHINE = _Machine()
 
-# How much longer a run may take because others run too. Measured 2026-12-27 on
-# 8 cores with 16 hardware threads, ESBMC: 1.4 with 5 runs in parallel, 1.7 with
-# 8, 3.2 with 16. Hence at most one worker per core (default_jobs).
+# How much more CPU time a run may take because others run too: two hardware
+# threads share a core, and the clock slows down. Measured 2026-12-27 on 8 cores
+# with 16 hardware threads, ESBMC: 1.4 with 5 runs in parallel, 1.7 with 8, 3.2
+# with 16. Hence at most one worker per core (default_jobs).
 SLOWDOWN = 2.0
+# The same run, alone, took 9.5 to 18.2 s of CPU time (measured 2026-12-28). The
+# fastest of several is closest to what it needs.
+TRIES = 3
+# Elapsed time only ends a run that hangs or hardly gets a CPU.
+WALL = 4.0
+# This many CPUs busy with programs of others can slow a run down.
+BUSY_CPUS = 1.0
+LOAD = "timeout while other programs used the machine"
+
+
+def timeout_reason(r: ToolRun) -> str:
+    return LOAD if r.disturbed else "timeout"
+
+
+def hit_by_load(results: list[ObligationResult]) -> bool:
+    """Whether these results may be better on a quiet machine: not for the cache."""
+    return any(a.detail == LOAD for r in results for a in r.assumptions)
 
 
 def default_jobs() -> int:
@@ -189,44 +212,122 @@ def default_jobs() -> int:
 
 
 def run_limited(cmd: list[str], cap_s: float, cwd: Path | None = None) -> ToolRun:
-    """Run a tool so that whether it times out does not depend on what else runs.
+    """Run a tool so that whether it times out depends little on what else runs.
 
-    What counts is the time it needs alone: at most cap_s / SLOWDOWN. Other work
-    only slows it down, so a run within that limit is fine, and one that takes
-    cap_s would not have made it alone. In between it is run again, alone. No
-    engine can be limited by work done instead of time, so a run that needs just
-    about the limit can still go either way."""
+    What counts is the CPU time it needs alone: at most cap_s / SLOWDOWN. Other
+    work only adds to it, so a run within that limit is fine, and one that takes
+    cap_s would not have made it alone. In between it is run again, alone, up to
+    TRIES times. No engine can be limited by work done instead of time, and
+    counting instructions needs privileges a container does not have, so a run
+    that needs just about the limit can still go either way. `disturbed` tells
+    when programs that are not ours may be the reason for a timeout."""
     limit = cap_s / SLOWDOWN
-    r = run_tool(cmd, cap_s, cwd)
-    if r.timed_out or r.seconds <= limit:
+    r = run_tool(cmd, WALL * cap_s, cwd, cpu_s=cap_s)
+    if not r.timed_out and r.cpu_seconds <= limit:
         return r
-    return run_tool(cmd, limit, cwd, alone=True)
+    if r.timed_out and r.cpu_seconds >= cap_s:
+        return r
+    for _ in range(TRIES):
+        r = run_tool(cmd, WALL * limit, cwd, alone=True, cpu_s=limit)
+        if not r.timed_out:
+            break
+    return r
 
 
 def run_tool(cmd: list[str], timeout_s: float, cwd: Path | None = None,
-             stdin: str = "", *, alone: bool = False) -> ToolRun:
-    """Run an external tool with a hard wall-clock budget. The tool runs in
-    its own process group so a timeout kills its children too. `alone`: with no
-    other tool of this process running."""
+             stdin: str = "", *, alone: bool = False, cpu_s: float | None = None) -> ToolRun:
+    """Run an external tool with a hard budget of elapsed time, and of CPU time
+    if `cpu_s` is given. The tool runs in its own process group so a timeout
+    kills its children too. `alone`: with no other tool of this process running."""
     with _MACHINE.use(alone):
-        return _run_tool(cmd, timeout_s, cwd, stdin)
+        return _run_tool(cmd, timeout_s, cwd, stdin, cpu_s)
 
 
-def _run_tool(cmd: list[str], timeout_s: float, cwd: Path | None, stdin: str) -> ToolRun:
-    start = time.monotonic()
+def _busy_cpu_s() -> float:
+    """CPU seconds the whole machine has worked, also outside a container."""
     try:
-        proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                text=True, errors="replace", start_new_session=True)
-    except OSError as exc:   # not installed, not executable: a tool failure, not a crash
-        return ToolRun(127, "", f"{cmd[0]}: {exc.strerror or exc}", 0.0, False)
-    try:
-        out, err = proc.communicate(stdin, timeout=timeout_s)
-        return ToolRun(proc.returncode, out, err, time.monotonic() - start, False)
-    except subprocess.TimeoutExpired:
+        v = [int(x) for x in Path("/proc/stat").read_text().split("\n", 1)[0].split()[1:9]]
+    except (OSError, ValueError):
+        return 0.0
+    return (sum(v) - v[3] - v[4]) / os.sysconf("SC_CLK_TCK")     # all but idle and iowait
+
+
+_LIVE: set[int] = set()     # process groups of the tools running now
+
+
+def _own_cpu_s() -> float:
+    t = os.times()      # its children count once they have ended
+    return t.user + t.system + t.children_user + t.children_system + _cpu_of_groups({*_LIVE})
+
+
+def _cpu_of_groups(pgids: set[int]) -> float:
+    """CPU seconds of process groups so far, with the children they waited for."""
+    ticks = 0
+    for d in os.scandir("/proc"):
+        if d.name.isdigit():
+            try:
+                f = Path(d.path, "stat").read_text().rpartition(")")[2].split()
+            except OSError:         # gone
+                continue
+            if int(f[2]) in pgids:
+                ticks += sum(map(int, f[11:15]))
+    return ticks / os.sysconf("SC_CLK_TCK")
+
+
+def _run_tool(cmd: list[str], timeout_s: float, cwd: Path | None, stdin: str,
+              cpu_s: float | None) -> ToolRun:
+    start, busy, own = time.monotonic(), _busy_cpu_s(), _own_cpu_s()
+    with tempfile.TemporaryFile() as fin, tempfile.TemporaryFile() as fout, \
+            tempfile.TemporaryFile() as ferr:
+        fin.write(stdin.encode())
+        fin.seek(0)
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        out, err = proc.communicate()
-        return ToolRun(-9, out, err, time.monotonic() - start, True)
+            proc = subprocess.Popen(cmd, cwd=cwd, stdin=fin, stdout=fout, stderr=ferr,
+                                    start_new_session=True)
+        except OSError as exc:   # not installed, not executable: a tool failure, not a crash
+            return ToolRun(127, "", f"{cmd[0]}: {exc.strerror or exc}", 0.0, False)
+        _LIVE.add(proc.pid)
+        fd = os.pidfd_open(proc.pid)
+        try:
+            timed_out, cpu = _wait(fd, proc.pid, start + timeout_s, cpu_s)
+            # Not waited for yet, so the group still exists and is this one.
+            if timed_out:
+                os.killpg(proc.pid, signal.SIGKILL)
+            _, status, used = os.wait4(proc.pid, 0)
+        finally:
+            _LIVE.discard(proc.pid)
+            os.close(fd)
+        proc.returncode = os.waitstatus_to_exitcode(status)
+        seconds = time.monotonic() - start
+        # What killed children used is only in the first of the two.
+        cpu = max(cpu, used.ru_utime + used.ru_stime)
+        out, err = (_text(f) for f in (fout, ferr))
+    if cpu_s is not None and cpu >= cpu_s:
+        timed_out = True
+    others = _busy_cpu_s() - busy - (_own_cpu_s() - own)
+    return ToolRun(-9 if timed_out else proc.returncode, out, err, seconds, timed_out,
+                   cpu, timed_out and others > BUSY_CPUS * seconds)
+
+
+def _wait(fd: int, pid: int, deadline: float, cpu_s: float | None) -> tuple[bool, float]:
+    """Until the process ends or has used up its elapsed or CPU time (True).
+    Also the CPU time of its group when last looked at."""
+    poll = select.poll()
+    poll.register(fd, select.POLLIN)
+    left_cpu, cpu = cpu_s, 0.0
+    while (left := deadline - time.monotonic()) > 0:
+        # One thread cannot use CPU time faster than time passes; children can.
+        step = left if left_cpu is None else min(left, max(0.05, left_cpu / 4))
+        if poll.poll(step * 1000):
+            return False, cpu
+        if cpu_s is not None:
+            cpu = _cpu_of_groups({pid})
+            left_cpu = cpu_s - cpu
+            if left_cpu <= 0:
+                return True, cpu
+    return True, cpu
+
+
+def _text(f: IO[bytes]) -> str:
+    f.seek(0)
+    return f.read().decode(errors="replace").replace("\r\n", "\n")

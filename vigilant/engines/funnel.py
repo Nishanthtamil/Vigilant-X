@@ -45,6 +45,7 @@ from vigilant.engines.base import (
     FunctionTask,
     ObligationResult,
     config_hash,
+    hit_by_load,
 )
 from vigilant.engines.cone import Cone, cone_of, shared_usrs
 from vigilant.frontend.compile_db import CompileUnit
@@ -119,7 +120,7 @@ def _run_cached(engine: Engine, task: FunctionTask, ctx: str, budget_s: float,
             return [_from_cache(cached[i], i) for i in ids]
     results = engine.run(task, budget_s)
     runs[engine.name] = runs.get(engine.name, 0) + 1
-    if store is not None:
+    if store is not None and not hit_by_load(results):   # else try again next time
         store.put_verdicts(
             (r.obligation_id, engine.name, version, cfg, ctx, r.verdict.value,
              r.evidence.model_dump_json(),

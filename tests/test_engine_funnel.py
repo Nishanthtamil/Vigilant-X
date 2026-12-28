@@ -9,7 +9,7 @@ from __future__ import annotations
 import dataclasses
 from pathlib import Path
 
-from vigilant.engines.base import PAST_BOUND, FunctionTask, ObligationResult
+from vigilant.engines.base import LOAD, PAST_BOUND, FunctionTask, ObligationResult
 from vigilant.engines.funnel import verify
 from vigilant.frontend.callgraph import CallGraph
 from vigilant.frontend.compile_db import CompileUnit
@@ -182,6 +182,21 @@ def test_second_run_is_served_from_the_store(tmp_path: Path) -> None:
     assert {k: r.verdict for k, r in second.results.items()} == \
         {k: r.verdict for k, r in first.results.items()}
     assert second.results["o1"].assumptions == first.results["o1"].assumptions
+
+
+def test_a_timeout_under_load_is_not_served_from_the_store(tmp_path: Path) -> None:
+    class Loaded(Scripted):
+        def run(self, task: FunctionTask, budget_s: float) -> list[ObligationResult]:
+            return [dataclasses.replace(r, assumptions=[Assumption(kind="x", detail=LOAD)])
+                    for r in super().run(task, budget_s)]
+
+    a = _analysis(tmp_path, [F], OBLS)
+    with _store(tmp_path, a) as store:
+        verify(a, tmp_path, Scripted("ikos", {}), Loaded("esbmc", {}), store=store)
+        out = verify(a, tmp_path, Scripted("ikos", {}),
+                     Scripted("esbmc", {"o1": V.BOUNDED_SAFE}), store=store)
+    assert out.engine_runs == {"esbmc": 1}
+    assert out.results["o1"].verdict is V.BOUNDED_SAFE
 
 
 def test_changed_callee_invalidates_the_cached_verdict(tmp_path: Path) -> None:
