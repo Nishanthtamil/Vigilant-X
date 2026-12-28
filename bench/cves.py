@@ -11,10 +11,11 @@ EXCLUDED: CVEs that are not memory-safety bugs, and incomplete duplicates.
 Scoring needs no labels of ours. The parent of the fix commit is verified; the
 case counts as FOUND only if a bug verified there (a replayed sanitizer crash
 that matches an obligation) no longer crashes, on the same input, on the fix
-commit, and a function the commit changes is on the stack of the crash. Without
-the second condition a fix that makes the library reject the input earlier would
-count for any bug behind that point. Every other bug is counted apart. The
-parent may hold more than one bug that the commit fixes, so the function is shown.
+commit built with the same checks, and a function the commit changes is on the
+stack of the crash. Without the second condition a fix that makes the library
+reject the input earlier would count for any bug behind that point. Every other
+bug is counted apart. The parent may hold more than one bug that the commit fixes,
+so the function is shown.
 
 Disclosure. Every crashing input also runs on the newest upstream commit
 ("latest"). A bug that still crashes there may be unknown to the project: it is
@@ -284,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
                   "random seeds, sample files from before each fix and generic ones; replay "
                   f"with clang-18 and gcc, ASan+UBSan; image `{IMAGE}`",
         "score": {**score(rows), "withheld": withheld}, "rows": rows}
+    (WORK / "last.json").write_text(json.dumps(result, indent=1))    # not in git
     if args.no_publish:
         print("\n".join(render(result)))
     else:

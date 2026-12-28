@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -64,25 +65,45 @@ def test_nothing_is_fuzzed_outside_a_sandbox(tmp_path: Path,
     assert "not in a sandbox" in Program([], tmp_path, tmp_path).run_fuzz_target(b"")[0].error
 
 
-@pytest.mark.integration
-def test_both_bugs_behind_a_fuzz_target_are_verified(tmp_path: Path) -> None:
+def _verify(data: str, files: tuple[str, ...], tmp_path: Path) -> dict[str, Any]:
     if not shutil.which("docker") or subprocess.run(
             ["docker", "image", "inspect", IMAGE], capture_output=True).returncode:
         pytest.skip(f"needs the {IMAGE} Docker image")
-    shutil.copytree(REPO / "tests/data/fuzz", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(REPO / "tests/data" / data, tmp_path, dirs_exist_ok=True)
     (tmp_path / "compile_commands.json").write_text(json.dumps([
-        {"directory": "/w", "file": f, "arguments": ["cc", "-I.", "-c", f]}
-        for f in ("target.c", "lib.c")]))
+        {"directory": "/w", "file": f, "arguments": ["cc", "-I.", "-c", f]} for f in files]))
     p = subprocess.run(
         ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
          "-e", "HOME=/tmp", "-e", "PYTHONPATH=/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
          "-v", f"{REPO}:/src:ro", "-v", f"{tmp_path}:/w", "-w", "/w", IMAGE,
-         "verify", "-p", ".", "--root", ".", "--out", "out.json"],
+         "verify", "-p", ".", "--root", ".", "--out", "out.json",
+         "--fuzz-runs", "20000"],
         capture_output=True, text=True, timeout=300)
     assert p.returncode == 1, p.stdout + p.stderr
-    report = json.loads((tmp_path / "out.json").read_text())
+    report: dict[str, Any] = json.loads((tmp_path / "out.json").read_text())
+    assert report["soundness_violations"] == []
+    return report
+
+
+@pytest.mark.integration
+def test_both_bugs_behind_a_fuzz_target_are_verified(tmp_path: Path) -> None:
+    report = _verify("fuzz", ("target.c", "lib.c"), tmp_path)
     bugs = [v for v in report["verdicts"] if v["verdict"] == "VERIFIED_BUG"]
     assert [(b["function"], b["kind"], b["line"]) for b in bugs] == [
         ("first", "out-of-bounds", 4), ("second", "out-of-bounds", 9)]
     assert all(TARGET in b["replay_test"] and "libFuzzer" in b["engine_version"] for b in bugs)
-    assert report["soundness_violations"] == []
+
+
+@pytest.mark.integration
+def test_bugs_that_hide_behind_each_other_are_verified(tmp_path: Path) -> None:
+    report = _verify("fuzz_hidden", ("target.c",), tmp_path)
+    bugs = {(v["function"], v["kind"], v["line"]): v for v in report["verdicts"]
+            if v["verdict"] == "VERIFIED_BUG"}
+    assert set(bugs) == {
+        ("order", "invalid-shift", 10), ("one_function", "out-of-bounds", 14),
+        ("one_function", "out-of-bounds", 15), ("after_shift", "out-of-bounds", 20),
+        ("in_libc", "out-of-bounds", 27), ("in_libc", "out-of-bounds", 28)}
+    # What comes first on the input is said with the verdict, and only there.
+    kinds = {k[0]: {a["kind"] for a in b["assumptions"]} for k, b in bugs.items()}
+    assert "earlier-undefined-behaviour" in kinds["after_shift"]
+    assert "earlier-undefined-behaviour" not in kinds["order"]

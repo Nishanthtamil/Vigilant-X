@@ -32,9 +32,15 @@ from vigilant.frontend.compile_db import CompileUnit
 from vigilant.replay.crash import Crash, parse_crash
 
 COMPILERS = ("clang-18", "gcc")
-_CHECKS = "address,bounds,null,signed-integer-overflow,shift,integer-divide-by-zero"
-SANITIZE = ["-O0", "-g", "-w", "-fno-omit-frame-pointer", f"-fsanitize={_CHECKS}",
+MEMORY_CHECKS = "address,bounds,null,integer-divide-by-zero"
+CHECKS = f"{MEMORY_CHECKS},signed-integer-overflow,shift"
+
+
+def sanitize(checks: str) -> list[str]:
+    return ["-O0", "-g", "-w", "-fno-omit-frame-pointer", f"-fsanitize={checks}",
             "-fno-sanitize-recover=all"]
+
+
 # Position-dependent, so that link() can place missing symbols.
 LINK = ["-no-pie", "-lm", "-lpthread"]
 # Unmapped in a sanitized program, and not null.
@@ -150,7 +156,9 @@ class Program:
     """The units of one program, built once per compiler, run once per input."""
 
     def __init__(self, units: list[CompileUnit], root: Path, workdir: Path,
-                 build_timeout_s: float = 60, run_timeout_s: float = 10) -> None:
+                 build_timeout_s: float = 60, run_timeout_s: float = 10,
+                 checks: str = CHECKS) -> None:
+        self.sanitize = sanitize(checks)
         self.units = units
         self.root = root
         self.work = workdir
@@ -172,7 +180,7 @@ class Program:
                 error = f"cannot replay {u.file.name}: only 64-bit C with plain flags"
                 break
             obj = str(self.work / f"{cc}-{i}.o")
-            cmd = [cc, *([f"-std={args.std}"] if args.std else []), *SANITIZE,
+            cmd = [cc, *([f"-std={args.std}"] if args.std else []), *self.sanitize,
                    *absolute_preprocessor(u, args.preprocessor), "-c", str(u.file), "-o", obj]
             self.commands[cc].append(shlex.join(cmd).replace(f"{self.work}/", ""))
             r = run_tool(cmd, self.build_timeout_s, cwd=self.work)
@@ -207,7 +215,8 @@ class Program:
             with tempfile.TemporaryDirectory(dir=self.work) as tmp:
                 shim, exe = Path(tmp, "vx_inputs.c"), Path(tmp, "replay")
                 shim.write_text(generated)
-                linked, missing = link([cc, *SANITIZE, str(shim), *objects, "-o", str(exe), *LINK],
+                linked, missing = link([cc, *self.sanitize, str(shim), *objects, "-o", str(exe),
+                                        *LINK],
                                        self.build_timeout_s, Path(tmp))
                 self.missing[cc] = missing
                 if linked.returncode != 0:
@@ -236,6 +245,6 @@ class Program:
     def _recipe(self, generated: str, cc: str, feed: str) -> str:
         args = shlex.join([*LINK, *missing_args(self.missing.get(cc, []))])
         steps = [*self.commands.get(cc, []),
-                 f"{cc} {shlex.join(SANITIZE)} vx_inputs.c *.o -o replay {args}",
+                 f"{cc} {shlex.join(self.sanitize)} vx_inputs.c *.o -o replay {args}",
                  f"{feed}env {' '.join(_ENV)} ./replay"]
         return "/*\n" + "\n".join(f" * $ {s}" for s in steps) + "\n */\n" + generated

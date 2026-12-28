@@ -29,7 +29,7 @@ from vigilant.engines.esbmc import EsbmcEngine, supported
 from vigilant.engines.flags import absolute_preprocessor, compiled_args
 from vigilant.frontend.compile_db import CompileUnit
 from vigilant.frontend.facts import Function
-from vigilant.models import Evidence, TraceStep, Verdict
+from vigilant.models import Assumption, Evidence, TraceStep, Verdict
 from vigilant.obligations.model import Obligation
 from vigilant.pipeline import Analysis
 from vigilant.replay.crash import match, unplaced
@@ -51,7 +51,8 @@ class SearchResult:
 
 
 def record(out: SearchResult, runs: list[ReplayRun], candidates: list[Obligation], root: Path,
-           inputs: tuple[str, ...], recipe: Callable[[str], str], proposer: str) -> None:
+           inputs: tuple[str, ...], recipe: Callable[[str], str], proposer: str,
+           assumptions: Iterable[Assumption] = ()) -> None:
     """Turn the crashes of one input into verdicts. The first input that verifies
     an obligation is kept. `recipe` gives the crashing test for a compiler."""
     out.replays += sum(not r.error for r in runs)
@@ -74,7 +75,7 @@ def record(out: SearchResult, runs: list[ReplayRun], candidates: list[Obligation
                 Evidence(engine="replay", engine_version=f"{r.compiler}; {proposer}",
                          trace=[TraceStep(location=o.location, message=r.crash.message)],
                          replay_test=recipe(r.compiler), sanitizer_output=r.output),
-                [SINGLE_THREADED])
+                [SINGLE_THREADED, *assumptions])
 
 
 def entry_units(entry: Function, analysis: Analysis, root: Path) -> list[CompileUnit]:
