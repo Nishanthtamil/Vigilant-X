@@ -1,7 +1,7 @@
 {
- "date": "2026-12-27",
- "commit": "f0608d4",
- "seconds": 1833.4,
+ "date": "2026-12-28",
+ "commit": "9c34185",
+ "seconds": 1829.1,
  "corpus": "sv-benchmarks svcomp26, `valid-memsafety.prp`",
  "config": "IKOS 3.5 10s then ESBMC 8.8.0 30s per function, unwind 8, 2g per ESBMC run, 5 tasks in parallel, image `vigilant-x:dev`",
  "score": {
@@ -19,9 +19,9 @@
   },
   "obligations": {
    "PROVEN_SAFE": 2809,
-   "BOUNDED_SAFE": 5194,
-   "CANDIDATE": 6584,
-   "UNKNOWN": 8498
+   "BOUNDED_SAFE": 5094,
+   "CANDIDATE": 6637,
+   "UNKNOWN": 8545
   },
   "by_kind": {
    "contract": {
@@ -38,9 +38,9 @@
    },
    "double-free": {
     "PROVEN_SAFE": 74,
-    "BOUNDED_SAFE": 138,
-    "CANDIDATE": 100,
-    "UNKNOWN": 289
+    "BOUNDED_SAFE": 130,
+    "CANDIDATE": 104,
+    "UNKNOWN": 293
    },
    "invalid-shift": {
     "PROVEN_SAFE": 41,
@@ -56,15 +56,15 @@
    },
    "null-deref": {
     "PROVEN_SAFE": 820,
-    "BOUNDED_SAFE": 1168,
-    "CANDIDATE": 2279,
-    "UNKNOWN": 1974
+    "BOUNDED_SAFE": 1129,
+    "CANDIDATE": 2301,
+    "UNKNOWN": 1991
    },
    "out-of-bounds": {
     "PROVEN_SAFE": 823,
-    "BOUNDED_SAFE": 1411,
-    "CANDIDATE": 2161,
-    "UNKNOWN": 2116
+    "BOUNDED_SAFE": 1400,
+    "CANDIDATE": 2163,
+    "UNKNOWN": 2125
    },
    "signed-overflow": {
     "PROVEN_SAFE": 202,
@@ -80,14 +80,14 @@
    },
    "use-after-free": {
     "PROVEN_SAFE": 761,
-    "BOUNDED_SAFE": 1688,
-    "CANDIDATE": 1828,
-    "UNKNOWN": 2035
+    "BOUNDED_SAFE": 1646,
+    "CANDIDATE": 1853,
+    "UNKNOWN": 2052
    }
   },
   "unknown_reasons": {
-   "timeout": 6106,
-   "ESBMC found a possible violation of this kind in the function": 1877,
+   "timeout": 6143,
+   "ESBMC found a possible violation of this kind in the function": 1887,
    "unmodelled external calls: strtoul, strtoull": 154,
    "ESBMC gave no verdict": 106,
    "unmodelled external calls: fseek": 88,
@@ -101,8 +101,8 @@
    "ikos CANDIDATE, esbmc BOUNDED_SAFE (bound reached)": 1
   },
   "escalated": {
-   "CANDIDATE": 2684,
-   "UNKNOWN": 260
+   "CANDIDATE": 2604,
+   "UNKNOWN": 244
   },
   "wrong": [],
   "disagreements": [],
@@ -2800,9 +2800,9 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 61,
-    "CANDIDATE": 52,
-    "UNKNOWN": 7
+    "BOUNDED_SAFE": 16,
+    "CANDIDATE": 96,
+    "UNKNOWN": 8
    }
   },
   "c/memsafety-cve/netatalkFixed.yml": {
@@ -3046,8 +3046,8 @@
    ],
    "verdicts": {
     "BOUNDED_SAFE": 14,
-    "CANDIDATE": 30,
-    "UNKNOWN": 44
+    "CANDIDATE": 3,
+    "UNKNOWN": 71
    }
   },
   "c/memsafety-cve/smartdns.yml": {
@@ -3247,9 +3247,9 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 35,
-    "CANDIDATE": 31,
-    "UNKNOWN": 30
+    "BOUNDED_SAFE": 14,
+    "CANDIDATE": 33,
+    "UNKNOWN": 49
    }
   },
   "c/memory-alloca/c.03-alloca-2.yml": {
@@ -4011,8 +4011,8 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 17,
-    "CANDIDATE": 7,
+    "BOUNDED_SAFE": 8,
+    "CANDIDATE": 16,
     "PROVEN_SAFE": 4,
     "UNKNOWN": 2
    }
@@ -4083,8 +4083,8 @@
    "claimed_safe": false,
    "blockers": [],
    "verdicts": {
-    "BOUNDED_SAFE": 49,
-    "CANDIDATE": 16,
+    "BOUNDED_SAFE": 24,
+    "CANDIDATE": 41,
     "PROVEN_SAFE": 4,
     "UNKNOWN": 3
    }
