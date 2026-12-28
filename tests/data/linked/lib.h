@@ -5,3 +5,7 @@ int read_view(const struct view *v, int i);
 extern int shared;
 extern int *const to_hidden;
 void set_hidden(int v);
+extern const char *const words[3];
+extern int *const boxes[1];
+int word_count(void);
+void set_box(int v);

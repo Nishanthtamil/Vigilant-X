@@ -73,7 +73,10 @@ from vigilant.engines.flags import (
     macro_header,
 )
 from vigilant.engines.libc import (
+    CONSTANT_P,
+    CONSTANT_P_MODEL,
     ESBMC_CHECKED_CALLS,
+    MODEL_LIMITS,
     STUBBED,
     STUBBED_VALUES,
     STUBS,
@@ -334,6 +337,8 @@ class EsbmcEngine:
                 return moved
             (unit, *linked), args = moved
             task = replace(task, unit=unit, linked=tuple(linked))
+        if CONSTANT_P in task.cone.external:
+            args = replace(args, preprocessor=[CONSTANT_P_MODEL, *args.preprocessor])
 
         with tempfile.TemporaryDirectory(prefix="vx_esbmc_") as tmp:
             if task.cone.program_entry:
@@ -422,6 +427,8 @@ class EsbmcEngine:
         if models:
             assumptions.append(Assumption(
                 kind="library-model", detail="stubs/libc.c stands in for " + ", ".join(models)))
+            assumptions += [Assumption(kind="library-model", detail=f"{e}: {MODEL_LIMITS[e]}")
+                            for e in models if e in MODEL_LIMITS]
         if not task.cone.program_entry:
             of = f" of {task.caller.name}" if task.caller else ""
             assumptions.append(Assumption(

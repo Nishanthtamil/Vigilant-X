@@ -25,7 +25,7 @@ from typing import Any
 
 from vigilant.frontend.compile_db import CompileUnit, flags_hash
 
-FACTS_SCHEMA = "vigilant-facts/8"
+FACTS_SCHEMA = "vigilant-facts/9"
 _REPO = Path(__file__).resolve().parents[2]
 DEFAULT_HELPER = _REPO / "vigilant" / "native" / "build" / "vigilant-facts"
 
@@ -136,6 +136,10 @@ class UnitResult:
     functions: list[Function] = field(default_factory=list)
     address_taken: list[str] = field(default_factory=list)
     taken: list[FunctionRef] = field(default_factory=list)   # the same, with types
+    # USRs of the file-scope variables it defines: constants whose value refers
+    # to no variable or function, and all others.
+    literal_globals: list[str] = field(default_factory=list)
+    other_globals: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -146,6 +150,9 @@ class ProjectFacts:
     functions: list[Function]          # deduplicated, sorted
     address_taken: frozenset[str]
     taken: tuple[FunctionRef, ...] = ()    # the same with types, sorted
+    # Constants that every unit defining them gives a value without pointers to
+    # variables or functions, such as a table of messages.
+    literal_globals: frozenset[str] = frozenset()
 
     @property
     def unit_counts(self) -> dict[UnitStatus, int]:
@@ -203,6 +210,8 @@ def _parse(raw: dict[str, object], unit: CompileUnit, root: Path, fh: str) -> Un
         return result
     result.taken = [FunctionRef(**r) for r in raw["address_taken"]]  # type: ignore[attr-defined]
     result.address_taken = [r.usr for r in result.taken]
+    result.literal_globals = list(raw["literal_globals"])  # type: ignore[call-overload]
+    result.other_globals = list(raw["other_globals"])  # type: ignore[call-overload]
     for f in raw["functions"]:  # type: ignore[attr-defined]
         result.functions.append(Function(
             usr=f["usr"], name=f["name"], signature=f["signature"],
@@ -284,4 +293,7 @@ def extract(units: Iterable[CompileUnit], root: Path, jobs: int | None = None,
     return ProjectFacts(root=root, clang_version=",".join(versions),
                         units=[r for r, _ in results], functions=functions,
                         address_taken=frozenset(address_taken),
-                        taken=tuple(sorted(taken, key=lambda r: (r.usr, r.signature))))
+                        taken=tuple(sorted(taken, key=lambda r: (r.usr, r.signature))),
+                        literal_globals=frozenset(
+                            u for r, _ in results for u in r.literal_globals).difference(
+                            *(r.other_globals for r, _ in results)))

@@ -46,13 +46,14 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 using namespace clang;
 namespace json = llvm::json;
 
-static const char *const kSchema = "vigilant-facts/8";
+static const char *const kSchema = "vigilant-facts/9";
 
 static llvm::cl::OptionCategory Category("vigilant-facts");
 static llvm::cl::opt<std::string> BuildPath("p", llvm::cl::desc("Directory holding compile_commands.json"),
@@ -110,7 +111,8 @@ static bool isLibcBufferFunction(StringRef N) {
       "recv",    "write",   "send",    "gets",    "sscanf",  "fscanf",  "scanf",
       "swscanf", "swprintf", "atoi",   "atof",    "strtod",  "strtof",  "strtol",
       "strtoul", "strcspn", "strspn",  "strpbrk", "strcasecmp", "wcschr", "fopen",
-      "fclose",  "open",    "inet_addr", "accept", "bind",   "connect", "time"};
+      "fclose",  "open",    "inet_addr", "accept", "bind",   "connect", "time",    "perror",
+      "unlink"};
   return Names.contains(N);
 }
 
@@ -1025,6 +1027,18 @@ private:
 // TU visitor: functions and address-taken functions
 // ─────────────────────────────────────────────────────────────────────────────
 
+// An initialiser that no pointer to a variable can come from. Lists what is
+// allowed: a compound literal, for example, is a variable without a name.
+static bool onlyLiterals(const Stmt *S) {
+  if (!S || isa<UnaryExprOrTypeTraitExpr>(S)) return true;
+  if (const auto *DR = dyn_cast<DeclRefExpr>(S)) return isa<EnumConstantDecl>(DR->getDecl());
+  if (!isa<InitListExpr, CastExpr, ParenExpr, ConstantExpr, StringLiteral, IntegerLiteral,
+           FloatingLiteral, CharacterLiteral, ImplicitValueInitExpr, UnaryOperator,
+           BinaryOperator>(S))
+    return false;
+  return llvm::all_of(S->children(), [](const Stmt *C) { return onlyLiterals(C); });
+}
+
 class FactsVisitor : public RecursiveASTVisitor<FactsVisitor> {
 public:
   FactsVisitor(ASTContext &Ctx, Locator &Locs) : Ctx(Ctx), Locs(Locs), Globals(Ctx) {}
@@ -1061,13 +1075,21 @@ public:
   bool VisitVarDecl(VarDecl *VD) {
     if (const auto *A = VD->getAttr<CleanupAttr>()) takeAddress(A->getFunctionDecl());
     if (VD->isFileVarDecl() && VD->isThisDeclarationADefinition() != VarDecl::DeclarationOnly &&
-        !VD->getDeclContext()->isDependentContext() && Locs.inProject(VD->getLocation()))
-      Globals.addGlobal(VD);
+        !VD->getDeclContext()->isDependentContext()) {
+      if (Locs.inProject(VD->getLocation())) Globals.addGlobal(VD);
+      const Expr *Init = VD->getAnyInitializer();
+      bool Literal = VD->getType().isConstQualified() && Init && onlyLiterals(Init);
+      if (std::string U = usrOf(VD); !U.empty()) (Literal ? LiteralGlobals : OtherGlobals).insert(U);
+    }
     return true;
   }
 
   // Of every file-scope variable this unit defines, with its value.
   std::string globalsHash() const { return Globals.digest(); }
+
+  // The same variables, also of files outside the project: constants whose value
+  // refers to no variable or function, and all others.
+  std::set<std::string> LiteralGlobals, OtherGlobals;
 
   bool VisitFunctionDecl(FunctionDecl *FD) {
     bool OutsideMain = FD->hasAttr<ConstructorAttr>() || FD->hasAttr<DestructorAttr>();
@@ -1165,6 +1187,7 @@ struct TUResult {
   std::vector<FunctionFact> Functions;
   std::vector<FunctionRef> AddressTaken;
   std::string GlobalsHash;
+  std::set<std::string> LiteralGlobals, OtherGlobals;
 };
 
 class FactsConsumer : public ASTConsumer {
@@ -1178,6 +1201,8 @@ public:
     R.Functions = std::move(V.Functions);
     R.AddressTaken = std::move(V.AddressTaken);
     R.GlobalsHash = V.globalsHash();
+    R.LiteralGlobals = std::move(V.LiteralGlobals);
+    R.OtherGlobals = std::move(V.OtherGlobals);
   }
 
 private:
@@ -1252,6 +1277,12 @@ int main(int argc, const char **argv) {
       });
     });
     J.attribute("globals_hash", R.GlobalsHash);
+    J.attributeArray("literal_globals", [&] {
+      for (const std::string &U : R.LiteralGlobals) J.value(json::fixUTF8(U));
+    });
+    J.attributeArray("other_globals", [&] {
+      for (const std::string &U : R.OtherGlobals) J.value(json::fixUTF8(U));
+    });
     J.attributeArray("address_taken", [&] {
       for (const FunctionRef &F : R.AddressTaken) writeRef(J, F);
     });

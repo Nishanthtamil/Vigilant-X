@@ -50,7 +50,8 @@ class Cone:
     # unit has no declaration to make them arbitrary with.
     unreachable_globals: tuple[str, ...] = ()
     # Const globals with pointers defined in another unit. Linked in, they may
-    # point to a mutable global that no harness here makes arbitrary.
+    # point to a mutable global that no harness here makes arbitrary. Not those
+    # whose definition is known to hold nothing but literals.
     extern_consts: tuple[str, ...] = ()
     # Functions of the project named like one in stubs/libc.c, which therefore
     # cannot be linked.
@@ -130,9 +131,11 @@ def shared_usrs(functions: Iterable[Function]) -> frozenset[str]:
 
 
 def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
-            shared: frozenset[str] = frozenset()) -> Cone:
+            shared: frozenset[str] = frozenset(),
+            literal: frozenset[str] = frozenset()) -> Cone:
     """`shared`: shared_usrs of the project. The call graph cannot tell which
-    body a call reaches, so a cone that calls one is not decided."""
+    body a call reaches, so a cone that calls one is not decided.
+    `literal`: ProjectFacts.literal_globals."""
     usrs = graph.reachable(fn.usr)
     members = [fn if u == fn.usr else by_usr[u] for u in usrs if u in by_usr or u == fn.usr]
     here = {g.usr for m in members if m.unit == fn.unit for g in m.globals}
@@ -167,7 +170,7 @@ def cone_of(fn: Function, graph: CallGraph, by_usr: dict[str, Function],
                                           if g.usr not in here})),
         extern_consts=tuple(sorted({g.name for m in members for g in m.globals
                                     if g.is_const and g.init_hash == "extern"
-                                    and g.holds_pointer})),
+                                    and g.holds_pointer and g.usr not in literal})),
         redefined=tuple(sorted({f.name for f in by_usr.values()}
                                & (STUBBED | STUBBED_VALUES | CTYPE))),
         contracts=tuple(sorted(contracts)),

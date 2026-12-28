@@ -116,7 +116,10 @@ int socket(int a, int b, int c) { return __vx_nd_int(); }
 int listen(int a, int b) { return __vx_nd_int(); }
 #if __SIZEOF_LONG__ == 8   /* else off_t has either width; no body: an arbitrary off_t */
 long lseek(int fd, long o, int w) { return __vx_nd_long(); }
+long lseek64(int fd, long o, int w) { return __vx_nd_long(); }
 #endif
+int unlink(const char *path) { vx_string(path); return __vx_nd_int(); }
+void perror(const char *s) { if (s) vx_string(s); }
 int open(const char *path, int flags, ...) { vx_string(path); return __vx_nd_int(); }
 unsigned inet_addr(const char *s) { vx_string(s); return __vx_nd_int(); }
 
@@ -127,6 +130,7 @@ FILE *fopen(const char *path, const char *mode) {
   return __vx_nd_int() ? &vx_file : (FILE *)0;
 }
 int fclose(FILE *f) { vx_readable(f, 1); return __vx_nd_int(); }
+int fileno(FILE *f) { return __vx_nd_int(); }
 int fgetc(FILE *f) { return __vx_nd_int(); }
 int getc(FILE *f) { return __vx_nd_int(); }
 int feof(FILE *f) { return __vx_nd_int(); }
@@ -141,6 +145,25 @@ char *strerror(int e) {
   return s;
 }
 
+#if __SIZEOF_LONG__ == 8   /* else <locale.h> may be missing; no body: an arbitrary pointer */
+#include <locale.h>
+/* Every string is the same one: a program must not write to any (C17 7.11.2.1p8).
+ * Only decimal_point cannot be empty. Assumption: they are shorter than 16. */
+struct lconv *localeconv(void) {
+  static struct lconv l;
+  static char point[16], s[16];
+  __ESBMC_havoc_object(point);
+  __ESBMC_havoc_object(s);
+  __ESBMC_havoc_object(&l);
+  if (!point[0]) point[0] = '.';
+  point[sizeof point - 1] = s[sizeof s - 1] = 0;
+  l.decimal_point = point;
+  l.thousands_sep = l.grouping = l.int_curr_symbol = l.currency_symbol = l.mon_decimal_point =
+      l.mon_thousands_sep = l.mon_grouping = l.positive_sign = l.negative_sign = s;
+  return &l;
+}
+#endif
+
 long time(long *t) {
   long r = __vx_nd_long();
   if (t) *t = r;
@@ -154,6 +177,16 @@ static int vx_ctype(int c) {
   volatile char x = table[c + 128];
   return __vx_nd_int();
 }
+/* What the macros tolower() and toupper() index, from -128 to 255. */
+static int vx_case[384];
+static const int *vx_case_at;
+static const int **vx_case_loc(void) {
+  __ESBMC_havoc_object(vx_case);
+  vx_case_at = vx_case + 128;
+  return &vx_case_at;
+}
+const int **__ctype_tolower_loc(void) { return vx_case_loc(); }
+const int **__ctype_toupper_loc(void) { return vx_case_loc(); }
 #define VX_CTYPE(name) int name(int c) { return vx_ctype(c); }
 #undef isalnum
 #undef isalpha

@@ -44,14 +44,23 @@ RENAMED = {n: f"__vx_{n}" for n in (
 # Defined in stubs/libc.c, which checks every pointer argument.
 STUBBED = frozenset(RENAMED) | {
     "accept", "atof", "bind", "connect", "fclose", "fopen", "fwrite", "inet_addr", "open",
-    "recv", "send", "strtod", "strtof", "time", "write",
+    "perror", "recv", "send", "strtod", "strtof", "time", "unlink", "write",
 }
 # Also there, but with nothing to check, or in the case of `__ctype_b_loc`
 # (what glibc's isdigit() and friends expand to) under the macros' names.
 STUBBED_VALUES = frozenset({
     "__ctype_b_loc", "__errno_location", "close", "feof", "ferror", "fflush", "fgetc", "getc",
-    "listen", "lseek", "socket", "strerror",
+    "listen", "lseek", "lseek64", "socket", "strerror", "fileno", "localeconv",
+    "__ctype_tolower_loc", "__ctype_toupper_loc",
 })
+# What a model assumes beyond the C standard; shown on every verdict that uses it.
+MODEL_LIMITS = {
+    "localeconv": "its strings are shorter than 16 characters",
+    "strerror": "its messages are shorter than 64 characters",
+}
+# Write nothing, but with optimisation on glibc defines them in <ctype.h>, and
+# these definitions call the two functions above.
+USES_STUBS = frozenset({"tolower", "toupper"})
 CTYPE = frozenset({"isalnum", "isalpha", "iscntrl", "isdigit", "isgraph", "islower", "isprint",
                    "ispunct", "isspace", "isupper", "isxdigit"})
 
@@ -71,10 +80,17 @@ NO_WRITE = frozenset({
 NO_WRITE_PREFIXES = ("__VERIFIER_nondet_",)
 
 IKOS_ALLOWED = MODELLED
-ESBMC_ALLOWED = ESBMC_MODELLED | STUBBED | STUBBED_VALUES
+ESBMC_ALLOWED = ESBMC_MODELLED | STUBBED | STUBBED_VALUES | {"__builtin_constant_p"}
 # A `call:NAME` obligation outside this set is never proven: the engine does
 # not check all of NAME's arguments.
 ESBMC_CHECKED_CALLS = ESBMC_MODELLED | STUBBED
+
+
+# Which value it has depends on the optimiser, so ESBMC gets any: its own answer
+# is 0 unless the argument is a constant, and hides the other branch.
+CONSTANT_P = "__builtin_constant_p"
+CONSTANT_P_MODEL = (f"-D{CONSTANT_P}(x)=(__extension__({{ extern int __vx_nd_int(void); "
+                    "__vx_nd_int(); }))")
 
 
 def writes_nothing(name: str) -> bool:
@@ -82,7 +98,7 @@ def writes_nothing(name: str) -> bool:
 
 
 def needs_stubs(external: tuple[str, ...]) -> bool:
-    return any(e in STUBBED or e in STUBBED_VALUES for e in external)
+    return any(e in STUBBED or e in STUBBED_VALUES or e in USES_STUBS for e in external)
 
 
 def stub_args() -> list[str]:

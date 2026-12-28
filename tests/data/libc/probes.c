@@ -9,6 +9,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <locale.h>
 #include <math.h>
 #include <netinet/in.h>
 #include <stdarg.h>
@@ -25,6 +26,8 @@ int __VERIFIER_nondet_int(void);
 char __VERIFIER_nondet_char(void);
 #define nd __VERIFIER_nondet_int
 #define ndc __VERIFIER_nondet_char
+const int **__ctype_tolower_loc(void);   /* not in ESBMC's own <ctype.h> */
+const int **__ctype_toupper_loc(void);
 void strcmp_bad(void) { char a[2]={'a','b'};strcmp(a,"abc"); } /* BUG */
 void strcmp_ok(void) { int t[3]={0};t[strcmp("a","a")]=1; } /* SAFE */
 void strcmp_val(void) { int t[1]={0};t[strcmp("b","a")]=1; } /* BUG */
@@ -215,3 +218,27 @@ void call_vsn_7(void) { vsn_7("%d", 1); }
 void call_vsn_4(void) { vsn_4("%d", 1); }
 void format_n(void) { int n = 0, t[4] = {0}; printf("123456789%n", &n); t[n] = 1; } /* BUG */
 void format_arg(const char *f) { int n = 0, t[4] = {0}; printf(f, &n); t[n] = 1; } /* BUG */
+void localeconv_val(void) { int t[4]={0};t[localeconv()->decimal_point[0]&7]=1; } /* BUG */
+void localeconv_ok(void) { char c=localeconv()->decimal_point[0]; } /* SAFE */
+void localeconv_empty(void) { char a[2]={0};a[2-(localeconv()->decimal_point[0]!=0)]=1; } /* SAFE */
+void localeconv_sep(void) { char a[2]={0};a[2-(localeconv()->thousands_sep[0]!=0)]=1; } /* BUG */
+void localeconv_term(void) { strlen(localeconv()->grouping); } /* SAFE */
+void localeconv_past(void) { char c=localeconv()->decimal_point[16]; } /* BUG */
+void localeconv_flag(void) { int t[4]={0};t[localeconv()->frac_digits&7]=1; } /* BUG */
+void tolower_loc_ok(unsigned char c) { int v=(*__ctype_tolower_loc())[c]; } /* SAFE */
+void tolower_loc_low(signed char c) { int v=(*__ctype_tolower_loc())[c]; } /* SAFE */
+void tolower_loc_bad(int c) { int v=(*__ctype_tolower_loc())[c]; } /* BUG */
+void toupper_loc_past(void) { int v=(*__ctype_toupper_loc())[256]; } /* BUG */
+void toupper_loc_val(void) { int t[70]={0};t[(*__ctype_toupper_loc())['z']]=1; } /* BUG */
+void tolower_ok(const char *s) { char b[2]="A";b[1]=(char)tolower((unsigned char)b[0]); } /* SAFE */
+void tolower_arg(void) { char b[2]="Z";int t[100]={0};t[tolower((unsigned char)b[0])]=1; } /* BUG */
+void constant_p_if(int c) { int t[2]={0};if(__builtin_constant_p(c))t[2]=1; } /* BUG */
+void constant_p_else(int c) { int t[2]={0};if(!__builtin_constant_p(c))t[2]=1; } /* BUG */
+void constant_p_ok(int c) { int t[2]={0};t[__builtin_constant_p(c)?1:0]=1; } /* SAFE */
+void perror_bad(void) { char a[2]={'a','b'};perror(a); } /* BUG */
+void perror_ok(void) { char a[3]="ab";char *p=0;perror(p);perror(a);a[2]=0; } /* SAFE */
+void unlink_bad(void) { char a[2]={'a','b'};unlink(a); } /* BUG */
+void unlink_null(void) { unlink(0); } /* BUG */
+void unlink_ok(void) { char a[3]="ab";unlink(a);a[2]=0; } /* SAFE */
+void lseek64_val(int f) { int t[4]={0};t[lseek64(f,0,SEEK_END)&7]=1; } /* BUG */
+void fileno_val(FILE *f) { int t[4]={0};t[fileno(f)&7]=1; } /* BUG */

@@ -20,6 +20,7 @@ import pytest
 
 from vigilant.engines.libc import (
     ESBMC_MODELLED,
+    MODEL_LIMITS,
     MODELLED,
     STUBBED,
     STUBBED_VALUES,
@@ -158,6 +159,22 @@ def test_every_library_model_has_a_probe() -> None:
             "__builtin_va_start", "__builtin_va_end"}:
         # vsprintf shares everything but the size with sprintf and vsnprintf
         assert name == "vsprintf" or re.search(rf"\b{name}\s*\(", text + corpus), name
+
+
+def test_model_limits_match_the_models() -> None:
+    text = STUBS.read_text()
+    for name, limit in MODEL_LIMITS.items():
+        body = text[text.index(f"{name}(") :]
+        size = re.search(r"characters?$", limit) and re.search(r"\d+", limit)
+        assert size and f"[{size[0]}]" in body[:body.index("\n}")], name
+
+
+def test_calls_of_every_checking_model_are_obligations() -> None:
+    """Else a bad argument fails inside the model and no check reports it."""
+    text = (REPO / "vigilant" / "native" / "facts.cpp").read_text()
+    listed = text[text.index("isLibcBufferFunction"):]
+    listed = listed[:listed.index("};")]
+    assert not {n for n in STUBBED - {"realloc"} if f'"{n}"' not in listed}
 
 
 @pytest.mark.integration

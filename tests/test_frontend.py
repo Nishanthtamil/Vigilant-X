@@ -218,6 +218,45 @@ int next(int i) {
 """
 
 
+LITERALS = """
+enum { N = 2 };
+int target;
+const char *const words[3] = {"ab", (const char *)0, "c" "d"};
+const int sizes[2] = {N, -(int)sizeof target};
+int *const to_variable = &target;
+int (*const to_function)(void) = 0;
+int f(void);
+int (*const calls_f)(void) = f;
+int *const unnamed = (int[1]){0};
+int changes = 3;
+extern const char *const elsewhere[2];
+int f(void) {
+  return words[0] && sizes[0] && to_variable && to_function && calls_f && unnamed && changes
+         && elsewhere[0];
+}
+"""
+
+
+@needs_helper
+def test_constants_that_hold_only_literals(tmp_path: Path) -> None:
+    a = _run(_project(tmp_path, {"a.c": LITERALS}))
+    names = {g.usr: g.name for f in a.facts.functions for g in f.globals}
+    assert {names[u] for u in a.facts.literal_globals} == {"words", "sizes", "to_function"}
+
+
+@needs_helper
+@pytest.mark.parametrize("other, literal", [
+    ('const char *const t[1] = {"b"};', True),
+    ("char c; const char *const t[1] = {&c}; int g(void) { return t[0][0]; }", False),
+    ("char c; const char *const t[1] = {&c}; int g(void) { return 0; }", False),   # no use of it
+    ("const char *const t[1];", False)])
+def test_a_table_is_literal_only_if_every_definition_is(
+        tmp_path: Path, other: str, literal: bool) -> None:
+    a = _run(_project(tmp_path, {
+        "a.c": 'const char *const t[1] = {"a"}; int f(void) { return t[0][0]; }', "b.c": other}))
+    assert a.facts.literal_globals == ({"c:@t"} if literal else set())
+
+
 @needs_helper
 def test_globals_and_static_locals(tmp_path: Path) -> None:
     a = _run(_project(tmp_path, {"a.c": GLOBALS}))

@@ -88,3 +88,17 @@ def test_file_built_twice_with_different_macros(tmp_path: Path) -> None:
         "int user(void) { int a[4] = {0}; return a[idx()]; }\n")
     got = _verify(tmp_path, builds=[["-DN=3"], ["-DN=9"]])
     assert "PROVEN_SAFE" not in got["prog.c", 2]
+
+
+def test_table_with_another_definition_in_a_linked_unit(tmp_path: Path) -> None:
+    """Two programs define `t`. Linked with b.c it points to a variable, which no
+    harness makes arbitrary, and nothing in b.c but the definition says so."""
+    (tmp_path / "a.c").write_text(
+        'const char *const t[1] = {"a"};\nint first(void) { return t[0][0]; }\n')
+    (tmp_path / "b.c").write_text(
+        "static char buf[2];\nconst char *const t[1] = {buf};\n"
+        "void set(char c) { buf[0] = c; }\nint helper(void) { return 0; }\n")
+    (tmp_path / "use.c").write_text(
+        "extern const char *const t[1]; int helper(void);\n"
+        "int bad(void) { int a[1] = {0}; helper(); if (t[0][0]) return a[1]; return 0; }\n")
+    assert not _verify(tmp_path)["use.c", 2] <= {"PROVEN_SAFE", "BOUNDED_SAFE"}

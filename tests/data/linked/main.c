@@ -8,6 +8,11 @@ int viewed(void) {
 }
 int by_hidden(void) { int a[4] = {0}; at(1); return a[*to_hidden]; } /* BUG */
 int by_shared(void) { int a[4] = {0}; at(1); return a[shared]; } /* BUG */
+/* A table of literals keeps its value; one that points to a variable does not. */
+int by_word(void) { word_count(); return words[0][1]; }                /* SAFE */
+int past_word(void) { word_count(); return words[1][2]; }              /* BUG */
+int by_no_word(void) { int a[1] = {0}; word_count(); return a[words[2] ? 0 : 1]; } /* BUG */
+int by_box(void) { int a[4] = {0}; at(1); return a[*boxes[0]]; } /* BUG */
 int main(void) {
   int a[4] = {0};
   struct view v = {a, 4};

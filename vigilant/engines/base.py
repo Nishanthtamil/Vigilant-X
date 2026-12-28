@@ -120,7 +120,8 @@ class Engine(Protocol):
 # 14: library models read strings of up to 80 characters.
 # 15: time limits that do not depend on what else is running.
 # 16: engines see the macros that -O, -std, -march and other flags define.
-ADAPTER_REVISION = 16
+# 17: more library models; constant tables of other units.
+ADAPTER_REVISION = 17
 
 
 def config_hash(engine: Engine) -> str:

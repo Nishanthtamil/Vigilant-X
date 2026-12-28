@@ -146,7 +146,8 @@ def verify(analysis: Analysis, root: Path, t0: Engine, t1: Engine, *, store: Sto
     def task_for(harnessed: Function, fn: Function,
                  obls: tuple[Obligation, ...]) -> tuple[FunctionTask, str] | None:
         """The task and its context hash; None without a compile command."""
-        cone = cone_of(harnessed, analysis.graph, by_usr, shared)
+        cone = cone_of(harnessed, analysis.graph, by_usr, shared,
+                       analysis.facts.literal_globals)
         unit = _unit_for(harnessed, analysis, root)
         if unit is None:
             return None
